@@ -1,0 +1,131 @@
+<template>
+  <lightning-modal-header label={label}></lightning-modal-header>
+
+  <lightning-modal-body>
+    <template lwc:if={error}>
+      <div
+        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+        role="alert"
+      >
+        {error}
+      </div>
+    </template>
+
+    <div class="grid">
+      <lightning-input
+        data-field="name"
+        label="Account name"
+        placeholder="e.g. Platinum CC, Salary Account, Savings Fund"
+        required
+        max-length="80"
+        value={draft.name}
+        onchange={handleChange}
+      ></lightning-input>
+      <lightning-combobox
+        data-field="accountType"
+        label="Type"
+        required
+        options={typeOptions}
+        value={draft.accountType}
+        onchange={handleChange}
+      ></lightning-combobox>
+    </div>
+
+    <div class="grid">
+      <lightning-input
+        data-field="institution"
+        label="Bank / issuer / broker"
+        max-length="80"
+        value={draft.institution}
+        onchange={handleChange}
+      ></lightning-input>
+      <lightning-input
+        data-field="openingBalance"
+        type="number"
+        step="0.01"
+        label={openingLabel}
+        field-level-help={openingHelp}
+        value={draft.openingBalance}
+        onchange={handleChange}
+      ></lightning-input>
+    </div>
+
+    <template lwc:if={isCredit}>
+      <div class="grid grid_three">
+        <lightning-input
+          data-field="creditLimit"
+          type="number"
+          step="0.01"
+          min="0"
+          label="Credit limit"
+          value={draft.creditLimit}
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-input
+          data-field="statementDay"
+          type="number"
+          min="1"
+          max="31"
+          step="1"
+          label="Statement day"
+          value={draft.statementDay}
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-input
+          data-field="paymentDueDay"
+          type="number"
+          min="1"
+          max="31"
+          step="1"
+          label="Payment due day"
+          value={draft.paymentDueDay}
+          onchange={handleChange}
+        ></lightning-input>
+      </div>
+    </template>
+
+    <lightning-textarea
+      data-field="description"
+      label="Description"
+      max-length="255"
+      value={draft.description}
+      onchange={handleChange}
+    ></lightning-textarea>
+
+    <lightning-input
+      class="slds-m-top_small"
+      data-field="isActive"
+      type="toggle"
+      label="Active"
+      message-toggle-active="Offered for new transactions"
+      message-toggle-inactive="Hidden from new transactions, history kept"
+      checked={draft.isActive}
+      onchange={handleChange}
+    ></lightning-input>
+  </lightning-modal-body>
+
+  <lightning-modal-footer>
+    <div class="footer-actions">
+      <button
+        class="gloss gbtn"
+        data-id="cancel"
+        onclick={handleCancel}
+        disabled={isSaving}
+      >
+        Cancel
+      </button>
+      <button
+        class="gloss gbtn gloss_save"
+        data-id="save"
+        onclick={handleSave}
+        disabled={isSaving}
+      >
+        <lightning-icon
+          icon-name="utility:check"
+          size="x-small"
+        ></lightning-icon>
+        {saveLabel}
+      </button>
+    </div>
+  </lightning-modal-footer>
+</template>

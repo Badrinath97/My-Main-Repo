@@ -1,0 +1,84 @@
+<template>
+  <template lwc:if={hasData}>
+    <div class="totals">
+      <template for:each={totals} for:item="total">
+        <div key={total.key} class="total glass">
+          <span class="total-label">{total.label}</span>
+          <span class={total.className}>{total.value}</span>
+        </div>
+      </template>
+    </div>
+
+    <section class="chart glass">
+      <header class="chart-head">
+        <h3 class="section-title">
+          <lightning-icon
+            icon-name="utility:chart"
+            size="x-small"
+          ></lightning-icon>
+          Month by month
+        </h3>
+        <ul class="legend">
+          <template for:each={legend} for:item="item">
+            <li key={item.key}>
+              <span class={item.className}></span>{item.label}
+            </li>
+          </template>
+        </ul>
+      </header>
+      <template lwc:if={isEmpty}>
+        <p class="empty">No transactions recorded for this year yet.</p>
+      </template>
+      <div class="columns" role="group" aria-label="Months">
+        <template for:each={months} for:item="m">
+          <button
+            key={m.key}
+            class={m.columnClass}
+            data-month={m.month}
+            aria-label={m.ariaLabel}
+            title={m.fullLabel}
+            onclick={handleMonthClick}
+          >
+            <span class="bars">
+              <template for:each={m.bars} for:item="bar">
+                <span
+                  key={bar.key}
+                  class={bar.className}
+                  style={bar.style}
+                ></span>
+              </template>
+            </span>
+            <span class="column-label">{m.shortLabel}</span>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <section class="table glass">
+      <div class="table-row table-head" aria-hidden="true">
+        <span>Month</span>
+        <span>Income</span>
+        <span>Spent</span>
+        <span>Saved</span>
+        <span>Left over</span>
+      </div>
+      <template for:each={months} for:item="m">
+        <button
+          key={m.key}
+          class={m.rowClass}
+          data-month={m.month}
+          title="Open this month"
+          onclick={handleMonthClick}
+        >
+          <span class="table-month">{m.fullLabel}</span>
+          <span class="amount amount_income" data-label="Income"
+            >{m.income}</span
+          >
+          <span class="amount" data-label="Spent">{m.spent}</span>
+          <span class="amount amount_saved" data-label="Saved">{m.saved}</span>
+          <span class={m.netClass} data-label="Left over">{m.net}</span>
+        </button>
+      </template>
+    </section>
+  </template>
+</template>

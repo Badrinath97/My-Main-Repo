@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Cash_Flow__c</fullName>
+    <label>Cash Flow</label>
+    <description
+  >Transaction types only. Inflow = money in, Outflow = money out, Transfer = moved between your own accounts.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Inflow</fullName><default>false</default><label
+        >Inflow</label></value>
+            <value><fullName>Outflow</fullName><default>false</default><label
+        >Outflow</label></value>
+            <value><fullName>Transfer</fullName><default>false</default><label
+        >Transfer</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

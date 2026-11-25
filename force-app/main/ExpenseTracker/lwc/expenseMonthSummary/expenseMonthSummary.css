@@ -1,0 +1,134 @@
+@import "c/expenseTrackerStyles";
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.tile {
+  --tile-accent: var(--x-transfer);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  overflow: hidden;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Accent strip along the top edge. */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--tile-accent);
+  opacity: 0.85;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px var(--tile-accent);
+}
+
+.tile:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+.tile_active {
+  box-shadow:
+    0 0 0 2px var(--tile-accent),
+    0 10px 24px -12px var(--tile-accent);
+}
+
+.tile_income {
+  --tile-accent: var(--x-income);
+}
+
+.tile_spent {
+  --tile-accent: var(--x-spent);
+}
+
+.tile_saved {
+  --tile-accent: var(--x-saved);
+}
+
+.tile_credit {
+  --tile-accent: var(--x-credit);
+}
+
+.tile_net {
+  --tile-accent: #0ea5e9;
+}
+
+.tile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tile-icon {
+  --slds-c-icon-color-foreground-default: var(--tile-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tile-accent) 14%, white);
+}
+
+.tile-label {
+  color: var(--x-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tile-value {
+  color: var(--x-ink);
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-hint {
+  color: var(--x-ink-faint);
+  font-size: 0.75rem;
+}
+
+.tile .track {
+  display: block;
+  width: 100%;
+}
+
+.tile .fill {
+  display: block;
+}
+
+.partial {
+  margin: -0.5rem 0 1rem;
+  color: #92400e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}

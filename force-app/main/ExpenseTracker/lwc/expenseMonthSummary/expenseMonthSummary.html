@@ -1,0 +1,47 @@
+<template>
+  <div class="tiles" role="group" aria-label="Month summary">
+    <template for:each={tiles} for:item="tile">
+      <button
+        key={tile.key}
+        class={tile.className}
+        data-key={tile.key}
+        aria-pressed={tile.pressed}
+        title={tile.title}
+        onclick={handleTileClick}
+      >
+        <span class="tile-head">
+          <span class="tile-icon">
+            <lightning-icon
+              icon-name={tile.iconName}
+              size="x-small"
+            ></lightning-icon>
+          </span>
+          <span class="tile-label">{tile.label}</span>
+        </span>
+        <span class={tile.valueClass}>{tile.value}</span>
+        <template lwc:if={tile.showBar}>
+          <span
+            class="track"
+            role="progressbar"
+            aria-label={tile.barLabel}
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={tile.barPercent}
+          >
+            <span class={tile.barClass} style={tile.barStyle}></span>
+          </span>
+          <span class="tile-hint">{tile.barLabel}</span>
+        </template>
+        <template lwc:else>
+          <span class="tile-hint">{tile.hint}</span>
+        </template>
+      </button>
+    </template>
+  </div>
+  <template lwc:if={showPartialWarning}>
+    <p class="partial slds-text-body_small">
+      This month has more transactions than can be loaded at once, so these
+      totals are partial.
+    </p>
+  </template>
+</template>

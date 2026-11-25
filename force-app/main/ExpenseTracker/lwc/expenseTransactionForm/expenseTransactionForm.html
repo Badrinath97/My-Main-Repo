@@ -1,0 +1,191 @@
+<template>
+  <lightning-modal-header label={label}></lightning-modal-header>
+
+  <lightning-modal-body>
+    <template lwc:if={error}>
+      <div
+        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+        role="alert"
+      >
+        {error}
+      </div>
+    </template>
+    <template lwc:if={notice}>
+      <div class="notice slds-m-bottom_small" role="status">{notice}</div>
+    </template>
+
+    <div class="types" role="group" aria-label="Transaction type">
+      <template for:each={typeButtons} for:item="type">
+        <button
+          key={type.value}
+          class={type.className}
+          style={type.style}
+          data-value={type.value}
+          aria-pressed={type.pressed}
+          onclick={handleTypeClick}
+        >
+          <lightning-icon
+            icon-name={type.iconName}
+            size="xx-small"
+          ></lightning-icon>
+          {type.label}
+        </button>
+      </template>
+    </div>
+
+    <div class="grid">
+      <lightning-input
+        data-field="amount"
+        type="number"
+        label="Amount"
+        required
+        min="0.01"
+        step="0.01"
+        message-when-range-underflow="Enter an amount greater than zero."
+        value={draft.amount}
+        onchange={handleChange}
+      ></lightning-input>
+      <lightning-input
+        data-field="transactionDate"
+        type="date"
+        label="Date"
+        required
+        value={draft.transactionDate}
+        onchange={handleChange}
+      ></lightning-input>
+    </div>
+
+    <lightning-input
+      data-field="description"
+      label="Description"
+      placeholder="e.g. Eggs (1 tray), Airtel WiFi bill"
+      required
+      max-length="80"
+      value={draft.description}
+      onchange={handleChange}
+    ></lightning-input>
+
+    <lightning-combobox
+      data-field="category"
+      label="Category"
+      options={categoryOptions}
+      value={draft.category}
+      onchange={handleChange}
+    ></lightning-combobox>
+
+    <div class="grid">
+      <lightning-combobox
+        data-field="paymentMethod"
+        label={methodLabel}
+        options={methodOptions}
+        value={draft.paymentMethod}
+        onchange={handleChange}
+      ></lightning-combobox>
+      <lightning-combobox
+        data-field="accountId"
+        label={accountLabel}
+        options={accountOptions}
+        value={draft.accountId}
+        required={accountRequired}
+        field-level-help={accountHelp}
+        onchange={handleChange}
+      ></lightning-combobox>
+    </div>
+
+    <template lwc:if={showToAccount}>
+      <lightning-combobox
+        data-field="toAccountId"
+        label="To account"
+        options={toAccountOptions}
+        value={draft.toAccountId}
+        required={toAccountRequired}
+        field-level-help="Where the money went, e.g. the card being paid off or your brokerage account."
+        onchange={handleChange}
+      ></lightning-combobox>
+    </template>
+
+    <template lwc:if={noMatchingAccounts}>
+      <div class="add-account">
+        <span class="hint slds-text-body_small">{noMatchingAccountsText}</span>
+        <button
+          class="chip"
+          data-id="add-account"
+          onclick={handleAddAccount}
+          disabled={isSaving}
+        >
+          + {addAccountLabel}
+        </button>
+      </div>
+    </template>
+
+    <lightning-input
+      data-field="tag"
+      label="Tag"
+      placeholder="Who or what it was for, e.g. a family member or trip"
+      max-length="80"
+      value={draft.tag}
+      onchange={handleChange}
+    ></lightning-input>
+    <template lwc:if={hasTagSuggestions}>
+      <div class="tags" aria-label="Recent tags">
+        <template for:each={tagSuggestions} for:item="tag">
+          <button
+            key={tag.value}
+            class="chip"
+            data-value={tag.value}
+            onclick={handleTagSuggestion}
+          >
+            {tag.label}
+          </button>
+        </template>
+      </div>
+    </template>
+
+    <lightning-textarea
+      data-field="notes"
+      label="Notes"
+      max-length="255"
+      value={draft.notes}
+      onchange={handleChange}
+    ></lightning-textarea>
+  </lightning-modal-body>
+
+  <lightning-modal-footer>
+    <div class="footer-actions">
+      <button
+        class="gloss gbtn"
+        data-id="cancel"
+        onclick={handleCancel}
+        disabled={isSaving}
+      >
+        Close
+      </button>
+      <template lwc:if={showAddAnother}>
+        <button
+          class="gloss gbtn gloss_add"
+          data-id="save-new"
+          onclick={handleSaveAndNew}
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:add"
+            size="x-small"
+          ></lightning-icon>
+          Save &amp; add another
+        </button>
+      </template>
+      <button
+        class="gloss gbtn gloss_save"
+        data-id="save"
+        onclick={handleSave}
+        disabled={isSaving}
+      >
+        <lightning-icon
+          icon-name="utility:check"
+          size="x-small"
+        ></lightning-icon>
+        {saveLabel}
+      </button>
+    </div>
+  </lightning-modal-footer>
+</template>

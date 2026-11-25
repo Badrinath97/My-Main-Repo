@@ -1,0 +1,208 @@
+<template>
+  <lightning-card title={cardTitle} icon-name="standard:pricebook">
+    <template lwc:if={showAddButton}>
+      <button
+        class="gloss gbtn gloss_add"
+        slot="actions"
+        data-id="add"
+        onclick={handleAdd}
+      >
+        <lightning-icon icon-name="utility:add" size="x-small"></lightning-icon>
+        Add
+      </button>
+    </template>
+
+    <div class="surface">
+      <div class="toolbar glass">
+        <div class="period">
+          <button
+            class="gloss"
+            data-id="previous"
+            title={previousLabel}
+            aria-label={previousLabel}
+            onclick={handlePrevious}
+          >
+            <lightning-icon
+              icon-name="utility:chevronleft"
+              size="x-small"
+            ></lightning-icon>
+          </button>
+          <h2 class="period-label" aria-live="polite">{periodLabel}</h2>
+          <button
+            class="gloss"
+            data-id="next"
+            title={nextLabel}
+            aria-label={nextLabel}
+            onclick={handleNext}
+          >
+            <lightning-icon
+              icon-name="utility:chevronright"
+              size="x-small"
+            ></lightning-icon>
+          </button>
+          <button
+            class="gloss gbtn gloss_small"
+            data-id="today"
+            onclick={handleToday}
+            disabled={isCurrentPeriod}
+          >
+            {todayLabel}
+          </button>
+        </div>
+
+        <template lwc:if={showViewToggle}>
+          <div class="views" role="group" aria-label="Views">
+            <template for:each={viewOptions} for:item="option">
+              <button
+                key={option.value}
+                class={option.className}
+                data-view={option.value}
+                aria-pressed={option.pressed}
+                title={option.label}
+                onclick={handleViewChange}
+              >
+                <lightning-icon
+                  icon-name={option.iconName}
+                  size="xx-small"
+                ></lightning-icon>
+                <span class="view-label">{option.label}</span>
+              </button>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <template lwc:if={error}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+          role="alert"
+        >
+          {error}
+        </div>
+      </template>
+
+      <div class="slds-is-relative content">
+        <template lwc:if={showSpinner}>
+          <lightning-spinner
+            size="small"
+            alternative-text="Loading"
+          ></lightning-spinner>
+        </template>
+
+        <template lwc:if={showSummary}>
+          <c-expense-month-summary
+            summary={summary}
+            currency-code={currencyCode}
+            active-focus={filter.focus}
+            onfocusselect={handleFocusSelect}
+          ></c-expense-month-summary>
+        </template>
+
+        <template lwc:if={showCreditSplit}>
+          <c-expense-credit-split
+            buckets={creditBuckets}
+            accounts={accounts}
+            currency-code={currencyCode}
+            month-label={monthLabelText}
+            active-account-id={filter.accountId}
+            onselect={handleCreditCardSelect}
+          ></c-expense-credit-split>
+        </template>
+
+        <template lwc:if={isDailyView}>
+          <c-expense-filter-bar
+            config={scopedConfig}
+            accounts={accounts}
+            tags={tags}
+            filter={filter}
+            sort-direction={sortDirection}
+            onfilterchange={handleFilterChange}
+            onsorttoggle={handleSortToggle}
+            onclear={handleClearFilters}
+          ></c-expense-filter-bar>
+
+          <template lwc:if={hasDays}>
+            <c-expense-ledger
+              days={days}
+              config={config}
+              currency-code={currencyCode}
+              onedit={handleEdit}
+              onduplicate={handleDuplicate}
+              ondelete={handleDelete}
+              onaddforday={handleAddForDay}
+              onchipselect={handleChipSelect}
+            ></c-expense-ledger>
+          </template>
+          <template lwc:elseif={showEmptyState}>
+            <div class="empty-state glass">
+              <lightning-icon
+                icon-name="utility:moneybag"
+                size="large"
+              ></lightning-icon>
+              <p class="slds-m-vertical_small">{emptyMessage}</p>
+              <template lwc:if={showAddButton}>
+                <button
+                  class="gloss gbtn gloss_add"
+                  data-id="add-empty"
+                  onclick={handleAdd}
+                >
+                  <lightning-icon
+                    icon-name="utility:add"
+                    size="x-small"
+                  ></lightning-icon>
+                  Add transaction
+                </button>
+              </template>
+            </div>
+          </template>
+        </template>
+
+        <template lwc:elseif={isInsightsView}>
+          <div class="insights">
+            <template for:each={insightPanels} for:item="panel">
+              <c-expense-breakdown
+                key={panel.key}
+                title={panel.title}
+                icon-name={panel.iconName}
+                buckets={panel.buckets}
+                dimension={panel.dimension}
+                focus={panel.focus}
+                show-budget={panel.showBudget}
+                empty-message={panel.emptyMessage}
+                currency-code={currencyCode}
+                onselect={handleBreakdownSelect}
+              ></c-expense-breakdown>
+            </template>
+          </div>
+        </template>
+
+        <template lwc:elseif={isAccountsView}>
+          <c-expense-account-list
+            accounts={accounts}
+            currency-code={currencyCode}
+            month-label={monthLabelText}
+            onadd={handleAddAccount}
+            onedit={handleEditAccount}
+            ondelete={handleDeleteAccount}
+            onselect={handleAccountSelect}
+          ></c-expense-account-list>
+        </template>
+
+        <template lwc:elseif={isYearView}>
+          <c-expense-year-view
+            year-data={yearData}
+            currency-code={currencyCode}
+            active-month={month}
+            onmonthselect={handleMonthSelect}
+          ></c-expense-year-view>
+        </template>
+      </div>
+    </div>
+
+    <template lwc:if={footerText}>
+      <p slot="footer" class="slds-text-body_small slds-text-color_weak">
+        {footerText}
+      </p>
+    </template>
+  </lightning-card>
+</template>

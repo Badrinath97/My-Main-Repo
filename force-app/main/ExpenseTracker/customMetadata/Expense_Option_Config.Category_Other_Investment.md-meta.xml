@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomMetadata
+  xmlns="http://soap.sforce.com/2006/04/metadata"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+>
+    <label>Category: Other Investment</label>
+    <protected>false</protected>
+    <values>
+        <field>Applies_To__c</field>
+        <value xsi:type="xsd:string">Investment</value>
+    </values>
+    <values>
+        <field>Cash_Flow__c</field>
+        <value xsi:nil="true" />
+    </values>
+    <values>
+        <field>Color__c</field>
+        <value xsi:type="xsd:string">#a78bfa</value>
+    </values>
+    <values>
+        <field>Icon_Name__c</field>
+        <value xsi:type="xsd:string">utility:target</value>
+    </values>
+    <values>
+        <field>Is_Active__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Is_Credit__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Is_Savings__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Monthly_Budget__c</field>
+        <value xsi:nil="true" />
+    </values>
+    <values>
+        <field>Option_Set__c</field>
+        <value xsi:type="xsd:string">Category</value>
+    </values>
+    <values>
+        <field>Requires_Account__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Sort_Order__c</field>
+        <value xsi:type="xsd:double">320</value>
+    </values>
+    <values>
+        <field>Uses_To_Account__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Value__c</field>
+        <value xsi:type="xsd:string">Other Investment</value>
+    </values>
+</CustomMetadata>

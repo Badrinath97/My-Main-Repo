@@ -1,0 +1,99 @@
+@import "c/expenseTrackerStyles";
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.panel {
+  height: 100%;
+  padding: 1rem;
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panel-total {
+  color: var(--x-ink-soft);
+  font-size: 0.8125rem;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.row_selectable {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.row_selectable:hover {
+  background: rgba(99, 102, 241, 0.07);
+}
+
+.row:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 1px;
+}
+
+.row-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.row-label {
+  overflow: hidden;
+  color: var(--x-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row .track,
+.row .fill {
+  display: block;
+}
+
+.row-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--x-ink-faint);
+  font-size: 0.75rem;
+}
+
+.toggle {
+  margin-top: 0.5rem;
+}

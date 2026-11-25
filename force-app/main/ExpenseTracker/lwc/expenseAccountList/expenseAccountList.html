@@ -1,0 +1,129 @@
+<template>
+  <div class="head">
+    <p class="slds-text-body_small muted">
+      Balances include every transaction; monthly figures are for {monthLabel}.
+    </p>
+    <button
+      class="gloss gbtn gloss_add"
+      data-id="add-account"
+      onclick={handleAdd}
+    >
+      <lightning-icon icon-name="utility:add" size="x-small"></lightning-icon>
+      Add account
+    </button>
+  </div>
+
+  <template lwc:if={hasAccounts}>
+    <template for:each={groups} for:item="group">
+      <section key={group.key} class="group">
+        <header class="group-head">
+          <h3 class="section-title">
+            <lightning-icon
+              icon-name={group.iconName}
+              size="x-small"
+            ></lightning-icon>
+            {group.title}
+          </h3>
+          <span class="group-total">
+            {group.totalLabel}
+            <span class="amount">{group.totalText}</span>
+          </span>
+        </header>
+        <div class="cards">
+          <template for:each={group.cards} for:item="card">
+            <article key={card.id} class={card.className}>
+              <header class="card-head">
+                <span class="icon-badge" style={card.iconStyle}>
+                  <lightning-icon
+                    icon-name={card.iconName}
+                    size="x-small"
+                  ></lightning-icon>
+                </span>
+                <div class="card-title">
+                  <button
+                    class="card-name"
+                    data-id={card.id}
+                    title="Show this account's transactions"
+                    onclick={handleSelect}
+                  >
+                    {card.name}
+                  </button>
+                  <span class="card-sub">
+                    {card.subtitle}
+                    <template lwc:if={card.isInactive}>
+                      <span class="pill">Inactive</span>
+                    </template>
+                  </span>
+                </div>
+                <lightning-button-menu
+                  data-id={card.id}
+                  alternative-text={card.menuLabel}
+                  icon-size="x-small"
+                  menu-alignment="right"
+                  variant="bare"
+                  onselect={handleMenuSelect}
+                >
+                  <lightning-menu-item
+                    value="select"
+                    label="View transactions"
+                    prefix-icon-name="utility:list"
+                  ></lightning-menu-item>
+                  <lightning-menu-item
+                    value="edit"
+                    label="Edit"
+                    prefix-icon-name="utility:edit"
+                  ></lightning-menu-item>
+                  <lightning-menu-item
+                    value="delete"
+                    label="Delete"
+                    prefix-icon-name="utility:delete"
+                  ></lightning-menu-item>
+                </lightning-button-menu>
+              </header>
+
+              <div class="headline-wrap">
+                <span class="headline-label">{card.headlineLabel}</span>
+                <span class={card.headlineClass}>{card.headline}</span>
+              </div>
+
+              <template lwc:if={card.showBar}>
+                <span
+                  class="track"
+                  role="progressbar"
+                  aria-label={card.barLabel}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={card.barNow}
+                >
+                  <span class={card.barClass} style={card.barStyle}></span>
+                </span>
+                <span class="bar-label">{card.barLabel}</span>
+              </template>
+
+              <dl class="stats">
+                <template for:each={card.stats} for:item="stat">
+                  <div key={stat.key} class="stat">
+                    <dt>{stat.label}</dt>
+                    <dd class="amount">{stat.value}</dd>
+                  </div>
+                </template>
+              </dl>
+            </article>
+          </template>
+        </div>
+      </section>
+    </template>
+  </template>
+  <template lwc:else>
+    <div class="empty glass">
+      <lightning-icon
+        icon-name="utility:moneybag"
+        size="medium"
+      ></lightning-icon>
+      <p class="slds-m-top_small">
+        Add your bank accounts, credit cards, cash and savings to see balances,
+        credit utilisation and where your money sits.
+      </p>
+    </div>
+  </template>
+</template>

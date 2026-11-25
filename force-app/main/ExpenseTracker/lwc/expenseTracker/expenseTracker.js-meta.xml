@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Expense Tracker</masterLabel>
+    <description
+  >Track expenses, income, credit cards, savings and investments month by month and day by day.</description>
+    <targets>
+        <target>lightning__AppPage</target>
+        <target>lightning__HomePage</target>
+        <target>lightning__RecordPage</target>
+        <target>lightning__Tab</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig
+      targets="lightning__AppPage,lightning__HomePage,lightning__RecordPage"
+    >
+            <property
+        name="cardTitle"
+        type="String"
+        label="Title"
+        default="My Expense Tracker"
+      />
+            <property
+        name="defaultView"
+        type="String"
+        label="Default view"
+        datasource="daily,insights,accounts,year"
+        default="daily"
+      />
+            <property
+        name="visibleViews"
+        type="String"
+        label="Views to show"
+        description="Comma-separated: daily, insights, accounts, year. Leave blank to show all."
+      />
+            <property
+        name="transactionTypes"
+        type="String"
+        label="Limit to transaction types"
+        description="Comma-separated Transaction Type values, e.g. Investment or Expense,Income. Leave blank for all."
+      />
+            <property
+        name="paymentMethods"
+        type="String"
+        label="Limit to payment methods"
+        description="Comma-separated Payment Method values, e.g. Credit Card. Leave blank for all."
+      />
+            <property
+        name="currencyCode"
+        type="String"
+        label="Currency code"
+        default="INR"
+        description="ISO code used to display amounts, e.g. INR or USD. Leave blank to use your Salesforce currency."
+      />
+            <property
+        name="dayOrder"
+        type="String"
+        label="Order of dates"
+        datasource="newest,oldest"
+        default="newest"
+      />
+            <property
+        name="maxRecords"
+        type="Integer"
+        label="Most transactions per month"
+        default="2000"
+        min="1"
+        max="5000"
+      />
+            <property
+        name="hideSummary"
+        type="Boolean"
+        label="Hide summary tiles"
+        default="false"
+      />
+            <property
+        name="hideAddButton"
+        type="Boolean"
+        label="Hide Add button"
+        default="false"
+      />
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Opens the Expense Tracker Lightning page.</description>
+    <flexiPage>Expense_Tracker</flexiPage>
+    <label>Expense Tracker</label>
+    <motif>Custom41: Moneybag</motif>
+</CustomTab>

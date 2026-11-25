@@ -1,0 +1,213 @@
+@import "c/expenseTrackerStyles";
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+}
+
+.total-label {
+  color: var(--x-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.total-value {
+  font-size: 1.25rem;
+}
+
+.chart,
+.table {
+  margin-bottom: 1rem;
+  padding: 1rem;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.legend {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--x-ink-soft);
+  font-size: 0.75rem;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 3px;
+}
+
+.swatch_income,
+.bar_income {
+  background: var(--x-income);
+}
+
+.swatch_spent,
+.bar_spent {
+  background: var(--x-spent);
+}
+
+.swatch_saved,
+.bar_saved {
+  background: var(--x-saved);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.25rem;
+  height: 12rem;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.column:hover,
+.column_active {
+  background: rgba(99, 102, 241, 0.09);
+}
+
+.column:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 1px;
+}
+
+.bars {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+.bar {
+  width: 28%;
+  max-width: 0.75rem;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.3s ease;
+}
+
+.column-label {
+  color: var(--x-ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(4, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  font: inherit;
+  text-align: right;
+}
+
+.table-row > :first-child {
+  text-align: left;
+}
+
+button.table-row {
+  cursor: pointer;
+}
+
+button.table-row:hover,
+.table-row_active {
+  background: rgba(99, 102, 241, 0.08);
+}
+
+button.table-row:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 1px;
+}
+
+.table-head {
+  color: var(--x-ink-faint);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table-month {
+  color: var(--x-ink);
+  font-weight: 600;
+}
+
+/* Narrow screens: each month becomes a small card with labelled values. */
+@media (max-width: 30em) {
+  .columns {
+    height: 9rem;
+  }
+
+  .table-head {
+    display: none;
+  }
+
+  .table-row {
+    grid-template-columns: repeat(2, 1fr);
+    text-align: left;
+  }
+
+  .table-month {
+    grid-column: 1 / -1;
+  }
+
+  .table-row .amount::before {
+    content: attr(data-label) " ";
+    color: var(--x-ink-faint);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .column {
+    transition: none;
+  }
+}

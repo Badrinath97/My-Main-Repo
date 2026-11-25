@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Account__c</fullName>
+    <label>Account</label>
+    <description
+  >Account the money came from (or went into, for income).</description>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <referenceTo>Expense_Account__c</referenceTo>
+    <relationshipLabel>Transactions</relationshipLabel>
+    <relationshipName>Transactions</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

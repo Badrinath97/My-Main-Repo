@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>To_Account__c</fullName>
+    <label>To Account</label>
+    <description
+  >Transfers and investments: the account the money moved into, e.g. a credit card being paid off or a brokerage account.</description>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <referenceTo>Expense_Account__c</referenceTo>
+    <relationshipLabel>Incoming Transactions</relationshipLabel>
+    <relationshipName>Incoming_Transactions</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

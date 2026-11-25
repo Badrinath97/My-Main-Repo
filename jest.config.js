@@ -8,6 +8,8 @@ module.exports = {
   moduleNameMapper: {
     ...jestConfig.moduleNameMapper,
     "^c/mediaTrackerStyles$":
-      "<rootDir>/force-app/main/MediaTracker/lwc/mediaTrackerStyles/mediaTrackerStyles.css"
+      "<rootDir>/force-app/main/MediaTracker/lwc/mediaTrackerStyles/mediaTrackerStyles.css",
+    "^c/expenseTrackerStyles$":
+      "<rootDir>/force-app/main/ExpenseTracker/lwc/expenseTrackerStyles/expenseTrackerStyles.css"
   }
 };

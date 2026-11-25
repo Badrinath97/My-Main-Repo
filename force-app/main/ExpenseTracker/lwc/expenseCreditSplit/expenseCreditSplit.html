@@ -1,0 +1,68 @@
+<template>
+  <section class="panel glass" aria-label="Credit card split">
+    <header class="panel-head">
+      <h3 class="section-title">
+        <lightning-icon
+          icon-name="utility:identity"
+          size="x-small"
+        ></lightning-icon>
+        Credit cards
+      </h3>
+      <div class="totals">
+        <span class="total">
+          <span class="total-label">{spentTitle}</span>
+          <span class="amount">{monthTotalText}</span>
+        </span>
+        <span class="total">
+          <span class="total-label">To repay</span>
+          <span class="amount amount_negative">{repayTotalText}</span>
+        </span>
+      </div>
+    </header>
+
+    <template lwc:if={hasRows}>
+      <div class="cols" aria-hidden="true">
+        <span>Card</span>
+        <span class="cols-right">{spentTitle}</span>
+        <span class="cols-right">To repay</span>
+      </div>
+      <ul class="rows">
+        <template for:each={rows} for:item="row">
+          <li key={row.key}>
+            <button
+              class={row.rowClass}
+              data-id={row.accountId}
+              aria-pressed={row.pressed}
+              title={row.title}
+              disabled={row.isUnknown}
+              onclick={handleSelect}
+            >
+              <span class="row-main">
+                <span class="row-label">{row.label}</span>
+                <span
+                  class="track"
+                  role="progressbar"
+                  aria-label={row.metaText}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={row.ariaNow}
+                >
+                  <span class="fill" style={row.fillStyle}></span>
+                </span>
+                <span class="row-meta">{row.metaText}</span>
+              </span>
+              <span class="amount cell">{row.spentText}</span>
+              <span class={row.owedClass}>{row.owedText}</span>
+            </button>
+          </li>
+        </template>
+      </ul>
+    </template>
+    <template lwc:else>
+      <p class="empty slds-text-body_small">
+        No credit card spending in {monthLabel}. Add your cards on the Cards
+        &amp; Accounts view.
+      </p>
+    </template>
+  </section>
+</template>

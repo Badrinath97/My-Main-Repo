@@ -1,0 +1,486 @@
+@IsTest
+private class ExpenseTransactionServiceTest {
+  private static final Date MONTH_DAY = Date.newInstance(2026, 9, 15);
+
+  @TestSetup
+  static void setup() {
+    ExpenseTestDataFactory.createTrackerUser();
+  }
+
+  @IsTest
+  static void getMonthGroupsByDayAndSummarises() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      ExpenseAccountData card = ExpenseTestDataFactory.createAccount(
+        'Platinum CC',
+        'Credit Card',
+        0,
+        100000
+      );
+      Date d2 = Date.newInstance(2026, 9, 2);
+      Date d7 = Date.newInstance(2026, 9, 7);
+      ExpenseTestDataFactory.insertTransaction(
+        'Shares Dividend',
+        d2,
+        550,
+        'Income',
+        'Dividend',
+        null,
+        null
+      );
+      ExpenseTestDataFactory.insertTransaction(
+        'Eggs (1 Tray)',
+        d2,
+        180,
+        'Expense',
+        'Groceries',
+        'Cash',
+        null
+      );
+      ExpenseTestDataFactory.insertTransaction(
+        'Airtel WIFI Bill',
+        d7,
+        1078.82,
+        'Expense',
+        'Bills',
+        'Credit Card',
+        card.id
+      );
+      ExpenseTestDataFactory.insertTransaction(
+        'Index fund SIP',
+        d7,
+        5000,
+        'Investment',
+        'Mutual Funds',
+        'UPI',
+        null
+      );
+      // Outside the month: ignored.
+      ExpenseTestDataFactory.insertTransaction(
+        'October lunch',
+        Date.newInstance(2026, 10, 1),
+        140,
+        'Expense',
+        'Food',
+        'Cash',
+        null
+      );
+
+      ExpenseFilterData filter = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      filter.sortDirection = 'ASC';
+      Test.startTest();
+      ExpenseMonthData month = ExpenseTransactionService.getMonth(filter);
+      Test.stopTest();
+
+      Assert.areEqual(4, month.totalCount);
+      Assert.areEqual(2, month.days.size(), 'Two distinct dates');
+      Assert.areEqual(d2, month.days[0].transactionDate);
+      Assert.areEqual(550, month.days[0].income);
+      Assert.areEqual(180, month.days[0].spent);
+      Assert.areEqual(1078.82, month.days[1].spent);
+      Assert.areEqual(5000, month.days[1].saved);
+
+      ExpenseSummaryData summary = month.summary;
+      Assert.areEqual(550, summary.income);
+      Assert.areEqual(1258.82, summary.spent);
+      Assert.areEqual(5000, summary.saved);
+      Assert.areEqual(550 - 1258.82 - 5000, summary.net);
+      Assert.areEqual(1078.82, summary.creditSpent);
+      Assert.areEqual('Bills', summary.spendingByCategory[0].key);
+      Assert.areEqual(
+        'Mutual Funds',
+        summary.savingsByCategory[0].key,
+        'Investments are summarised separately from spending'
+      );
+      Assert.isFalse(month.isTruncated);
+    }
+  }
+
+  @IsTest
+  static void userFiltersNarrowListButNotSummary() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      ExpenseAccountData card = ExpenseTestDataFactory.createAccount(
+        'Coral CC',
+        'Credit Card',
+        0,
+        50000
+      );
+      Expense_Transaction__c petrol = ExpenseTestDataFactory.insertTransaction(
+        'Petrol',
+        MONTH_DAY,
+        321.8,
+        'Expense',
+        'Fuel',
+        'Credit Card',
+        card.id
+      );
+      petrol.Tag__c = 'Bike';
+      update petrol;
+      ExpenseTestDataFactory.insertTransaction(
+        'Lunch',
+        MONTH_DAY,
+        140,
+        'Expense',
+        'Food',
+        'Cash',
+        null
+      );
+      ExpenseTestDataFactory.insertTransaction(
+        'Misc',
+        MONTH_DAY,
+        10,
+        'Expense',
+        null,
+        null,
+        null
+      );
+
+      ExpenseFilterData credit = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      credit.creditOnly = true;
+      ExpenseMonthData creditMonth = ExpenseTransactionService.getMonth(credit);
+      Assert.areEqual(1, creditMonth.totalCount);
+      Assert.areEqual(
+        471.8,
+        creditMonth.summary.spent,
+        'Summary covers the whole month'
+      );
+
+      ExpenseFilterData byTag = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      byTag.tag = 'Bike';
+      Assert.areEqual(1, ExpenseTransactionService.getMonth(byTag).totalCount);
+
+      ExpenseFilterData search = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      search.searchTerm = 'lun';
+      Assert.areEqual(1, ExpenseTransactionService.getMonth(search).totalCount);
+
+      ExpenseFilterData byAccount = ExpenseTestDataFactory.monthFilter(
+        MONTH_DAY
+      );
+      byAccount.accountIds = new List<Id>{ card.id };
+      Assert.areEqual(
+        1,
+        ExpenseTransactionService.getMonth(byAccount).totalCount
+      );
+
+      ExpenseFilterData uncategorised = ExpenseTestDataFactory.monthFilter(
+        MONTH_DAY
+      );
+      uncategorised.categories = new List<String>{ ExpenseFilterData.NONE };
+      uncategorised.paymentMethods = new List<String>{ ExpenseFilterData.NONE };
+      ExpenseMonthData none = ExpenseTransactionService.getMonth(uncategorised);
+      Assert.areEqual(1, none.totalCount);
+      Assert.areEqual('Misc', none.days[0].transactions[0].description);
+
+      ExpenseFilterData scoped = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      scoped.scopePaymentMethods = new List<String>{ 'Cash' };
+      ExpenseMonthData cashOnly = ExpenseTransactionService.getMonth(scoped);
+      Assert.areEqual(1, cashOnly.totalCount);
+      Assert.areEqual(
+        140,
+        cashOnly.summary.spent,
+        'Scope applies to the summary too'
+      );
+    }
+  }
+
+  @IsTest
+  static void truncatesAtMaxRecords() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      List<Expense_Transaction__c> records = new List<Expense_Transaction__c>();
+      for (Integer i = 1; i <= 5; i++) {
+        records.add(
+          new Expense_Transaction__c(
+            Name = 'Item ' + i,
+            Transaction_Date__c = Date.newInstance(2026, 9, i),
+            Amount__c = 10,
+            Transaction_Type__c = 'Expense'
+          )
+        );
+      }
+      insert records;
+
+      ExpenseFilterData filter = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      filter.maxRecords = 3;
+      ExpenseMonthData month = ExpenseTransactionService.getMonth(filter);
+      Assert.areEqual(3, month.totalCount);
+      Assert.isTrue(month.isTruncated);
+      Assert.isTrue(month.summary.isPartial);
+      Assert.areEqual(
+        Date.newInstance(2026, 9, 5),
+        month.days[0].transactionDate,
+        'Newest first by default'
+      );
+    }
+  }
+
+  @IsTest
+  static void saveCreatesUpdatesAndDeletes() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      ExpenseAccountData card = ExpenseTestDataFactory.createAccount(
+        'Platinum CC',
+        'Credit Card',
+        0,
+        100000
+      );
+      ExpenseTransactionData input = ExpenseTestDataFactory.buildTransaction(
+        '  Apple Earpods  ',
+        MONTH_DAY,
+        2000,
+        'Expense'
+      );
+      input.category = 'Shopping';
+      input.paymentMethod = 'Credit Card';
+      input.accountId = card.id;
+      input.tag = ' Gadgets ';
+
+      ExpenseTransactionData saved = ExpenseTransactionService.saveTransaction(
+        input
+      );
+      Assert.isNotNull(saved.id);
+      Assert.areEqual('Apple Earpods', saved.description);
+      Assert.areEqual('Gadgets', saved.tag);
+      Assert.areEqual('Platinum CC', saved.accountName);
+      Assert.isTrue(saved.isCredit);
+      Assert.areEqual(ExpenseOptionData.KIND_SPENT, saved.kind);
+
+      saved.amount = 1999;
+      Assert.areEqual(
+        1999,
+        ExpenseTransactionService.saveTransaction(saved).amount
+      );
+      Assert.areEqual(
+        new List<String>{ 'Gadgets' },
+        ExpenseTransactionService.getTags(10)
+      );
+
+      ExpenseTransactionService.deleteTransaction(saved.id);
+      Assert.areEqual(0, [SELECT COUNT() FROM Expense_Transaction__c]);
+    }
+  }
+
+  @IsTest
+  static void transferMovesMoneyBetweenAccounts() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      ExpenseAccountData bank = ExpenseTestDataFactory.createAccount(
+        'Salary Account',
+        'Bank Account',
+        10000,
+        null
+      );
+      ExpenseAccountData card = ExpenseTestDataFactory.createAccount(
+        'Platinum CC',
+        'Credit Card',
+        3000,
+        100000
+      );
+      ExpenseTransactionData payment = ExpenseTestDataFactory.buildTransaction(
+        'Card bill',
+        MONTH_DAY,
+        3000,
+        'Transfer'
+      );
+      payment.category = 'Card Payment';
+      payment.paymentMethod = 'Net Banking';
+      payment.accountId = bank.id;
+      payment.toAccountId = card.id;
+      ExpenseTransactionData saved = ExpenseTransactionService.saveTransaction(
+        payment
+      );
+      Assert.areEqual(ExpenseOptionData.KIND_TRANSFER, saved.kind);
+      Assert.areEqual('Platinum CC', saved.toAccountName);
+    }
+  }
+
+  @IsTest
+  static void toAccountIsClearedForTypesThatDoNotUseIt() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      ExpenseAccountData bank = ExpenseTestDataFactory.createAccount(
+        'Bank',
+        'Bank Account',
+        0,
+        null
+      );
+      ExpenseTransactionData input = ExpenseTestDataFactory.buildTransaction(
+        'Groceries',
+        MONTH_DAY,
+        215,
+        'Expense'
+      );
+      input.toAccountId = bank.id;
+      Assert.isNull(
+        ExpenseTransactionService.saveTransaction(input).toAccountId
+      );
+    }
+  }
+
+  @IsTest
+  static void validationErrors() {
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      ExpenseAccountData bank = ExpenseTestDataFactory.createAccount(
+        'Bank',
+        'Bank Account',
+        0,
+        null
+      );
+
+      assertSaveFails(null, 'No transaction was provided.');
+
+      ExpenseTransactionData noDescription = ExpenseTestDataFactory.buildTransaction(
+        ' ',
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      assertSaveFails(noDescription, 'Description is required.');
+
+      ExpenseTransactionData longDescription = ExpenseTestDataFactory.buildTransaction(
+        'x'.repeat(81),
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      assertSaveFails(longDescription, 'at most 80 characters');
+
+      ExpenseTransactionData noDate = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        null,
+        10,
+        'Expense'
+      );
+      assertSaveFails(noDate, 'Date is required.');
+
+      ExpenseTransactionData zero = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        0,
+        'Expense'
+      );
+      assertSaveFails(zero, 'greater than zero');
+
+      ExpenseTransactionData badType = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        10,
+        'Nope'
+      );
+      assertSaveFails(badType, 'valid transaction type');
+
+      ExpenseTransactionData wrongCategory = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      wrongCategory.category = 'Salary';
+      assertSaveFails(wrongCategory, 'cannot be used for Expense');
+
+      ExpenseTransactionData unknownCategory = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      unknownCategory.category = 'Nope';
+      assertSaveFails(unknownCategory, 'is not available');
+
+      ExpenseTransactionData unknownMethod = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      unknownMethod.paymentMethod = 'Nope';
+      assertSaveFails(unknownMethod, 'is not available');
+
+      ExpenseTransactionData cardWithoutAccount = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      cardWithoutAccount.paymentMethod = 'Credit Card';
+      assertSaveFails(cardWithoutAccount, 'Choose which account');
+
+      ExpenseTransactionData cardFromBank = ExpenseTestDataFactory.buildTransaction(
+        'Lunch',
+        MONTH_DAY,
+        10,
+        'Expense'
+      );
+      cardFromBank.paymentMethod = 'Credit Card';
+      cardFromBank.accountId = bank.id;
+      assertSaveFails(cardFromBank, 'cannot be used with Credit Card');
+
+      ExpenseTransactionData transferNoTarget = ExpenseTestDataFactory.buildTransaction(
+        'Move',
+        MONTH_DAY,
+        10,
+        'Transfer'
+      );
+      transferNoTarget.accountId = bank.id;
+      assertSaveFails(transferNoTarget, 'moved to');
+
+      ExpenseTransactionData sameAccount = ExpenseTestDataFactory.buildTransaction(
+        'Move',
+        MONTH_DAY,
+        10,
+        'Transfer'
+      );
+      sameAccount.accountId = bank.id;
+      sameAccount.toAccountId = bank.id;
+      assertSaveFails(sameAccount, 'must be different');
+    }
+  }
+
+  @IsTest
+  static void cannotTouchAnotherUsersTransactions() {
+    User other = ExpenseTestDataFactory.createTrackerUser('OtherExpenseUser');
+    Expense_Transaction__c theirs;
+    System.runAs(other) {
+      theirs = ExpenseTestDataFactory.insertTransaction(
+        'Private',
+        MONTH_DAY,
+        99,
+        'Expense',
+        null,
+        null,
+        null
+      );
+    }
+    System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
+      Assert.areEqual(
+        0,
+        ExpenseTransactionService.getMonth(
+            ExpenseTestDataFactory.monthFilter(MONTH_DAY)
+          )
+          .totalCount
+      );
+      try {
+        ExpenseTransactionService.deleteTransaction(theirs.Id);
+        Assert.fail('Expected an exception');
+      } catch (ExpenseTransactionService.ExpenseTransactionException e) {
+        Assert.isTrue(e.getMessage().contains('not found'));
+      }
+      try {
+        ExpenseTransactionService.deleteTransaction(null);
+        Assert.fail('Expected an exception');
+      } catch (ExpenseTransactionService.ExpenseTransactionException e) {
+        Assert.areEqual('A record Id is required.', e.getMessage());
+      }
+    }
+  }
+
+  private static void assertSaveFails(
+    ExpenseTransactionData input,
+    String expectedFragment
+  ) {
+    try {
+      ExpenseTransactionService.saveTransaction(input);
+      Assert.fail('Expected a validation error: ' + expectedFragment);
+    } catch (ExpenseTransactionService.ExpenseTransactionException e) {
+      Assert.isTrue(
+        e.getMessage().contains(expectedFragment),
+        'Unexpected message: ' + e.getMessage()
+      );
+    }
+  }
+}

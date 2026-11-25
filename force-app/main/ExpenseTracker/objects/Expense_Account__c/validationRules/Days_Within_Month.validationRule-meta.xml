@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Days_Within_Month</fullName>
+    <active>true</active>
+    <errorConditionFormula>OR(
+  AND(NOT(ISBLANK(Statement_Day__c)), OR(Statement_Day__c &lt; 1, Statement_Day__c &gt; 31)),
+  AND(NOT(ISBLANK(Payment_Due_Day__c)), OR(Payment_Due_Day__c &lt; 1, Payment_Due_Day__c &gt; 31))
+)</errorConditionFormula>
+    <errorMessage
+  >Statement and payment due days must be between 1 and 31.</errorMessage>
+</ValidationRule>

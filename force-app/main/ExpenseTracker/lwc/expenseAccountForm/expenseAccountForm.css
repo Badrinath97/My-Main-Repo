@@ -1,0 +1,17 @@
+@import "c/expenseTrackerStyles";
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0 0.75rem;
+}
+
+.grid_three {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

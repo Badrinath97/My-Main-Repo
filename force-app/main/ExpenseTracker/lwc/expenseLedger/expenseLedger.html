@@ -1,0 +1,106 @@
+<template>
+  <div class="ledger">
+    <template for:each={groups} for:item="group">
+      <section key={group.key} class="day glass" aria-label={group.fullLabel}>
+        <header class="day-head">
+          <div class="day-badge" aria-hidden="true">
+            <span class="day-num">{group.dayNumber}</span>
+            <span class="day-week">{group.weekday}</span>
+          </div>
+          <div class="day-title">
+            <span class="day-full">{group.fullLabel}</span>
+            <span class="day-count">{group.countLabel}</span>
+          </div>
+          <div class="day-totals">
+            <template for:each={group.totals} for:item="total">
+              <span key={total.key} class={total.className}>{total.text}</span>
+            </template>
+          </div>
+          <button
+            class="gloss gloss_small gloss_plus"
+            data-date={group.isoDate}
+            title={group.addLabel}
+            aria-label={group.addLabel}
+            onclick={handleAddForDay}
+          >
+            <lightning-icon
+              icon-name="utility:add"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+        </header>
+
+        <ul class="rows">
+          <template for:each={group.rows} for:item="row">
+            <li key={row.id} class="row">
+              <span
+                class="icon-badge"
+                style={row.iconStyle}
+                title={row.kindLabel}
+              >
+                <lightning-icon
+                  icon-name={row.iconName}
+                  size="x-small"
+                ></lightning-icon>
+              </span>
+              <div class="row-main">
+                <button
+                  class="row-desc"
+                  data-id={row.id}
+                  title={row.editLabel}
+                  onclick={handleEdit}
+                >
+                  {row.description}
+                </button>
+                <div class="row-chips">
+                  <template for:each={row.chips} for:item="chip">
+                    <button
+                      key={chip.id}
+                      class="chip"
+                      style={chip.style}
+                      data-dimension={chip.dimension}
+                      data-key={chip.key}
+                      title={chip.title}
+                      onclick={handleChip}
+                    >
+                      {chip.label}
+                    </button>
+                  </template>
+                </div>
+                <template lwc:if={row.notes}>
+                  <p class="row-notes">{row.notes}</p>
+                </template>
+              </div>
+              <span class={row.amountClass}>{row.amountText}</span>
+              <lightning-button-menu
+                class="row-menu"
+                data-id={row.id}
+                alternative-text={row.menuLabel}
+                icon-size="x-small"
+                menu-alignment="right"
+                variant="bare"
+                onselect={handleMenuSelect}
+              >
+                <lightning-menu-item
+                  value="edit"
+                  label="Edit"
+                  prefix-icon-name="utility:edit"
+                ></lightning-menu-item>
+                <lightning-menu-item
+                  value="duplicate"
+                  label="Duplicate"
+                  prefix-icon-name="utility:copy"
+                ></lightning-menu-item>
+                <lightning-menu-item
+                  value="delete"
+                  label="Delete"
+                  prefix-icon-name="utility:delete"
+                ></lightning-menu-item>
+              </lightning-button-menu>
+            </li>
+          </template>
+        </ul>
+      </section>
+    </template>
+  </div>
+</template>

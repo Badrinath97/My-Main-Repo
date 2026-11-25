@@ -1,0 +1,100 @@
+<template>
+  <div class="bar glass">
+    <div class="fields">
+      <lightning-input
+        class="field field_search"
+        data-field="searchTerm"
+        type="search"
+        label="Search"
+        variant="label-hidden"
+        placeholder="Search description, tag, notes..."
+        value={filter.searchTerm}
+        onchange={handleSearch}
+      ></lightning-input>
+      <lightning-combobox
+        class="field"
+        data-field="transactionType"
+        label="Type"
+        variant="label-hidden"
+        options={typeOptions}
+        value={filter.transactionType}
+        onchange={handleChange}
+      ></lightning-combobox>
+      <lightning-combobox
+        class="field"
+        data-field="category"
+        label="Category"
+        variant="label-hidden"
+        options={categoryOptions}
+        value={filter.category}
+        onchange={handleChange}
+      ></lightning-combobox>
+      <lightning-combobox
+        class="field"
+        data-field="paymentMethod"
+        label="Payment method"
+        variant="label-hidden"
+        options={methodOptions}
+        value={filter.paymentMethod}
+        onchange={handleChange}
+      ></lightning-combobox>
+      <template lwc:if={hasAccounts}>
+        <lightning-combobox
+          class="field"
+          data-field="accountId"
+          label="Account"
+          variant="label-hidden"
+          options={accountOptions}
+          value={filter.accountId}
+          onchange={handleChange}
+        ></lightning-combobox>
+      </template>
+      <template lwc:if={hasTags}>
+        <lightning-combobox
+          class="field"
+          data-field="tag"
+          label="Tag"
+          variant="label-hidden"
+          options={tagOptions}
+          value={filter.tag}
+          onchange={handleChange}
+        ></lightning-combobox>
+      </template>
+    </div>
+
+    <div class="actions">
+      <template lwc:if={focusLabel}>
+        <button
+          class="chip focus-chip"
+          data-id="focus-chip"
+          title="Show everything"
+          onclick={handleClearFocus}
+        >
+          Only: {focusLabel} ✕
+        </button>
+      </template>
+      <button
+        class="gloss gbtn gloss_small"
+        data-id="sort"
+        title="Change the order of dates"
+        onclick={handleSortToggle}
+      >
+        <lightning-icon icon-name={sortIcon} size="xx-small"></lightning-icon>
+        {sortLabel}
+      </button>
+      <template lwc:if={hasActiveFilters}>
+        <button
+          class="gloss gbtn gloss_small gloss_danger"
+          data-id="clear"
+          onclick={handleClear}
+        >
+          <lightning-icon
+            icon-name="utility:close"
+            size="xx-small"
+          ></lightning-icon>
+          Clear
+        </button>
+      </template>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,65 @@
+<template>
+  <section class="panel glass">
+    <header class="panel-head">
+      <h3 class="section-title">
+        <lightning-icon icon-name={iconName} size="x-small"></lightning-icon>
+        {title}
+      </h3>
+      <template lwc:if={hasRows}>
+        <span class="panel-total amount">{totalText}</span>
+      </template>
+    </header>
+
+    <template lwc:if={hasRows}>
+      <ul class="rows">
+        <template for:each={rows} for:item="row">
+          <li key={row.id}>
+            <button
+              class={row.rowClass}
+              data-key={row.key}
+              title={row.title}
+              onclick={handleSelect}
+            >
+              <span class="icon-badge" style={row.badgeStyle}>
+                <lightning-icon
+                  icon-name={row.iconName}
+                  size="x-small"
+                ></lightning-icon>
+              </span>
+              <span class="row-body">
+                <span class="row-top">
+                  <span class="row-label">{row.label}</span>
+                  <span class="amount">{row.amountText}</span>
+                </span>
+                <span
+                  class="track"
+                  role="progressbar"
+                  aria-label={row.metaText}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={row.ariaNow}
+                >
+                  <span class={row.fillClass} style={row.fillStyle}></span>
+                </span>
+                <span class="row-meta">
+                  {row.metaText}
+                  <template lwc:if={row.isOverBudget}>
+                    <span class="pill pill_over">Over budget</span>
+                  </template>
+                </span>
+              </span>
+            </button>
+          </li>
+        </template>
+      </ul>
+      <template lwc:if={showToggle}>
+        <button class="gloss gbtn gloss_small toggle" onclick={handleToggle}>
+          {toggleLabel}
+        </button>
+      </template>
+    </template>
+    <template lwc:else>
+      <p class="empty slds-text-body_small">{emptyMessage}</p>
+    </template>
+  </section>
+</template>

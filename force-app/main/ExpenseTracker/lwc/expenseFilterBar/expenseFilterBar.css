@@ -1,0 +1,39 @@
+@import "c/expenseTrackerStyles";
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.field_search {
+  grid-column: span 2;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.focus-chip {
+  --chip-color: #4f46e5;
+  margin-right: auto;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 30em) {
+  .field_search {
+    grid-column: auto;
+  }
+}
