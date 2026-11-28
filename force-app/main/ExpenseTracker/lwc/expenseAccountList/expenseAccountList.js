@@ -7,7 +7,12 @@ import {
   formatShortDate
 } from "c/expenseTrackerUtils";
 
-/** Utilisation above these levels is shown amber / red. */
+/**
+ * Utilisation above these levels is shown amber / red.
+ * 30% is the commonly cited level above which card utilisation starts to
+ * hurt a credit score (CIBIL guidance); above 70% the card is close to
+ * maxed out. Below 30% the bar stays green.
+ */
 const UTILISATION_WARN = 30;
 const UTILISATION_HIGH = 70;
 
@@ -18,6 +23,10 @@ const UTILISATION_HIGH = 70;
  *   Bank & cash           others    - balance, in/out this month
  *
  * Events: add, edit {id}, delete {id}, select {id} (show its transactions).
+ *
+ * Grouping by the isCredit / isSavings flags (set per account type in
+ * Expense_Option_Config__mdt) means a new account type such as "Loan" lands
+ * in the right group by configuration alone, with no change here.
  */
 export default class ExpenseAccountList extends LightningElement {
   /** ExpenseAccountData[] (balances for the selected month). */
@@ -35,6 +44,9 @@ export default class ExpenseAccountList extends LightningElement {
     const credit = all.filter((a) => a.isCredit);
     const savings = all.filter((a) => !a.isCredit && a.isSavings);
     const regular = all.filter((a) => !a.isCredit && !a.isSavings);
+    // Group totals count active accounts only: an inactive account is one the
+    // user has closed, so its leftover balance should not inflate the total.
+    // (Inactive cards are still listed, marked, so their history is visible.)
     const sum = (list, field) =>
       list
         .filter((a) => a.isActive)
@@ -65,11 +77,18 @@ export default class ExpenseAccountList extends LightningElement {
         totalText: money(sum(regular, "balance")),
         cards: regular.map((a) => this.toBalanceCard(a, money, "In"))
       }
-    ].filter((g) => g.cards.length > 0);
+    ].filter((g) => g.cards.length > 0); // empty groups would only add headings
   }
 
+  /**
+   * Credit cards headline the amount still owed ("Outstanding"), not a
+   * balance: that is the number the user acts on (what to repay). Outstanding
+   * and utilisation are computed in Apex (ExpenseAccountData.applyMovements).
+   */
   toCreditCard(account, money) {
     const utilisation = Number(account.utilisationPercent) || 0;
+    // Without a limit there is nothing to measure against, so no bar and no
+    // "Available" figure rather than a misleading 0%.
     const hasLimit = Number(account.creditLimit) > 0;
     const level =
       utilisation > UTILISATION_HIGH
@@ -83,6 +102,8 @@ export default class ExpenseAccountList extends LightningElement {
         label: `Spent ${this.monthLabel}`,
         value: money(account.monthOutflow)
       },
+      // Money into a card is a bill payment (a Transfer to it) or a refund;
+      // both reduce what is owed, so they share one figure.
       {
         key: "paid",
         label: "Paid / refunded",
@@ -96,6 +117,8 @@ export default class ExpenseAccountList extends LightningElement {
         value: money(account.availableCredit)
       });
     }
+    // Only shown when a due day was entered; Apex rolls it to the next
+    // occurrence so the user always sees the upcoming payment date.
     if (account.nextDueDate) {
       stats.push({
         key: "due",
@@ -107,6 +130,7 @@ export default class ExpenseAccountList extends LightningElement {
       ...this.base(account),
       headline: money(account.outstanding),
       headlineLabel: "Outstanding",
+      // Red only when money is actually owed; a paid-off card stays neutral.
       headlineClass:
         Number(account.outstanding) > 0
           ? "headline amount amount_negative"
@@ -120,6 +144,11 @@ export default class ExpenseAccountList extends LightningElement {
     };
   }
 
+  /**
+   * Bank, cash, savings and investment accounts headline their balance.
+   * inLabel differs per group ("Added" for savings, "In" for bank) because
+   * money into a savings account reads as saving, not as income.
+   */
   toBalanceCard(account, money, inLabel) {
     const balance = Number(account.balance) || 0;
     return {
@@ -144,6 +173,7 @@ export default class ExpenseAccountList extends LightningElement {
     };
   }
 
+  /** Fields every card shares, whatever its group. */
   base(account) {
     return {
       id: account.id,
@@ -163,6 +193,8 @@ export default class ExpenseAccountList extends LightningElement {
     this.dispatchEvent(new CustomEvent("add"));
   }
 
+  // Menu item values are the event names themselves (select / edit / delete),
+  // so the menu can grow without a switch statement here.
   handleMenuSelect(event) {
     const id = event.currentTarget.dataset.id;
     this.dispatchEvent(new CustomEvent(event.detail.value, { detail: { id } }));

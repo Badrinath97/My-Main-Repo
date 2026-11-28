@@ -10,6 +10,8 @@ import {
   todayIso
 } from "c/expenseTrackerUtils";
 
+// Enough one-click tags for the common cases (family members, home, trips)
+// without the chips wrapping into a wall of buttons.
 const MAX_TAG_SUGGESTIONS = 8;
 
 /**
@@ -23,6 +25,12 @@ const MAX_TAG_SUGGESTIONS = 8;
  *
  * Every rule comes from configuration: categories offered per type,
  * accounts offered per payment method, and whether a "to" account is needed.
+ * Apex (ExpenseTransactionService) re-checks the same rules on save, so the
+ * form only guides the user; it is not the line of defence.
+ *
+ * Why a LightningModal: the form opens over whichever view is active and
+ * returns a result to the caller with `await`, so the container can refresh
+ * once after the modal closes instead of wiring up show/hide state.
  */
 export default class ExpenseTransactionForm extends LightningModal {
   /** ExpenseTransactionData to edit, or defaults for a new one (no id). */
@@ -40,9 +48,16 @@ export default class ExpenseTransactionForm extends LightningModal {
   notice;
   savedCount = 0;
   lastSaved;
-  /** Accounts created from this form (not yet in the parent's list). */
+  /**
+   * Accounts created from this form (not yet in the parent's list).
+   * `accounts` is a public property owned by the parent and must not be
+   * mutated here, so new accounts are kept alongside it (see allAccounts).
+   */
   addedAccounts = [];
 
+  // All inputs bind to one draft object, copied from the record. Editing a
+  // copy means Cancel leaves the parent's data untouched; values are
+  // normalised to "" so the comboboxes never receive undefined.
   connectedCallback() {
     const types = this.config?.transactionTypes || [];
     const r = this.record || {};
@@ -78,6 +93,11 @@ export default class ExpenseTransactionForm extends LightningModal {
     return findOption(this.config?.paymentMethods, this.draft.paymentMethod);
   }
 
+  /**
+   * Types are buttons rather than a dropdown: there are only a handful and
+   * the type changes most of the form (categories, labels, "To account"), so
+   * it should be one click and always visible. Colours come from configuration.
+   */
   get typeButtons() {
     return (this.config?.transactionTypes || []).map((t) => {
       const active = t.value === this.draft.transactionType;
@@ -92,6 +112,8 @@ export default class ExpenseTransactionForm extends LightningModal {
     });
   }
 
+  // Only categories whose Applies To includes the chosen type, so "Salary" is
+  // not offered for an Expense and "Stocks" only appears for Investment.
   get categoryOptions() {
     const type = this.draft.transactionType;
     return [
@@ -112,7 +134,12 @@ export default class ExpenseTransactionForm extends LightningModal {
     ];
   }
 
-  /** Accounts the chosen payment method can use (all when none is chosen). */
+  /**
+   * Accounts the chosen payment method can use (all when none is chosen).
+   * A payment method's Applies To lists account types, e.g. "Credit Card"
+   * only lists credit card accounts. That stops a card payment being booked
+   * against a bank account, which would put the spend on the wrong balance.
+   */
   get accountOptions() {
     const allowed = this.selectedMethod?.appliesTo;
     return [
@@ -121,6 +148,8 @@ export default class ExpenseTransactionForm extends LightningModal {
     ];
   }
 
+  // Excludes the "from" account: moving money from an account to itself is
+  // meaningless (Apex has a matching validation rule).
   get toAccountOptions() {
     return [
       { label: "None", value: "" },
@@ -133,12 +162,16 @@ export default class ExpenseTransactionForm extends LightningModal {
   }
 
   accountChoices(predicate) {
+    // The type in brackets tells apart accounts with similar names, e.g. a
+    // bank's savings account and its credit card.
     return this.allAccounts.filter(predicate).map((a) => ({
       label: a.accountType ? `${a.name} (${a.accountType})` : a.name,
       value: a.id
     }));
   }
 
+  // e.g. Credit Card requires an account: card spending is only useful when
+  // we know which card, for the per-card split and the amount to repay.
   get accountRequired() {
     return this.selectedMethod?.requiresAccount === true;
   }
@@ -147,6 +180,8 @@ export default class ExpenseTransactionForm extends LightningModal {
     return this.selectedType?.usesToAccount === true;
   }
 
+  // Transfers must say where the money went; for other types that use a
+  // "to" account (e.g. Investment into a broker account) it stays optional.
   get toAccountRequired() {
     return this.selectedType?.cashFlow === CASH_FLOW.TRANSFER;
   }
@@ -155,6 +190,8 @@ export default class ExpenseTransactionForm extends LightningModal {
     return this.selectedType?.cashFlow === CASH_FLOW.INFLOW;
   }
 
+  // Labels follow the direction of money so the same fields read naturally
+  // for both spending ("Paid with") and income ("Received via").
   get methodLabel() {
     return this.isInflow ? "Received via" : "Paid with";
   }
@@ -173,6 +210,7 @@ export default class ExpenseTransactionForm extends LightningModal {
   }
 
   get tagSuggestions() {
+    // Hide the tag already typed: suggesting it again would be a no-op click.
     return (this.tags || [])
       .filter((t) => t && t !== this.draft.tag)
       .slice(0, MAX_TAG_SUGGESTIONS)
@@ -183,7 +221,12 @@ export default class ExpenseTransactionForm extends LightningModal {
     return this.tagSuggestions.length > 0;
   }
 
-  /** True when no account fits the chosen payment method (e.g. no credit cards yet). */
+  /**
+   * True when no account fits the chosen payment method (e.g. no credit cards yet).
+   * Without this, a required "From account" would only offer "None" and the
+   * user would be stuck; instead the form offers to create one in place.
+   * (<= 1 because the list always starts with the "None" option.)
+   */
   get noMatchingAccounts() {
     return this.accountOptions.length <= 1;
   }
@@ -207,6 +250,8 @@ export default class ExpenseTransactionForm extends LightningModal {
       : "No accounts yet.";
   }
 
+  // "Save & add another" is for entering a batch of new entries; it makes no
+  // sense when editing one existing record.
   get showAddAnother() {
     return !this.isEdit;
   }
@@ -221,6 +266,8 @@ export default class ExpenseTransactionForm extends LightningModal {
     this.update({ transactionType: event.currentTarget.dataset.value });
   }
 
+  // One handler for every input: data-field names the draft key. Base
+  // components put the value in event.detail; native inputs on event.target.
   handleChange(event) {
     const field = event.target.dataset.field;
     const value =
@@ -234,7 +281,15 @@ export default class ExpenseTransactionForm extends LightningModal {
     this.update({ tag: event.currentTarget.dataset.value });
   }
 
-  /** Applies changes and drops choices the new type / method no longer allows. */
+  /**
+   * Applies changes and drops choices the new type / method no longer allows.
+   *
+   * Why: the comboboxes only offer valid options, but a value picked earlier
+   * stays in the draft after the type or method changes. Without clearing it,
+   * switching Expense -> Income would keep e.g. "Groceries" hidden in the
+   * draft and the save would fail Apex validation with a confusing error.
+   * Clearing it shows the user straight away what needs choosing again.
+   */
   update(changes) {
     const draft = { ...this.draft, ...changes };
     const type = findOption(
@@ -263,7 +318,17 @@ export default class ExpenseTransactionForm extends LightningModal {
     this.draft = draft;
   }
 
-  /** Creates an account without leaving the form, then selects it. */
+  /**
+   * Creates an account without leaving the form, then selects it.
+   *
+   * Why inline: closing the form to visit Cards & Accounts would lose
+   * everything typed so far. The account form opens on top (modals stack),
+   * pre-set to the type the payment method needs (e.g. Credit Card).
+   *
+   * `accountadded` tells the container to reload its account list, so the
+   * new account also appears in the filter bar and Cards & Accounts view
+   * once this form closes.
+   */
   async handleAddAccount() {
     const saved = await ExpenseAccountForm.open({
       size: "small",
@@ -283,6 +348,8 @@ export default class ExpenseTransactionForm extends LightningModal {
     );
   }
 
+  // Close still reports what was saved: after "Save & add another" several
+  // entries may already exist, and the caller must refresh for them.
   handleCancel() {
     this.close(this.result());
   }
@@ -296,6 +363,8 @@ export default class ExpenseTransactionForm extends LightningModal {
   }
 
   async save(addAnother) {
+    // Run every input's built-in validation (required, min, max length) and
+    // show all messages at once; map before every() so none is skipped.
     const valid = [...this.template.querySelectorAll("[data-field]")]
       .filter((input) => typeof input.reportValidity === "function")
       .map((input) => input.reportValidity())
@@ -304,6 +373,8 @@ export default class ExpenseTransactionForm extends LightningModal {
       return;
     }
     this.isSaving = true;
+    // Block the modal's X / Escape while the server call runs, so the user
+    // cannot close it mid-save and miss an error or a saved count.
     this.disableClose = true;
     this.error = undefined;
     this.notice = undefined;
@@ -311,11 +382,17 @@ export default class ExpenseTransactionForm extends LightningModal {
       const saved = await saveTransaction({ txn: this.toPayload() });
       this.savedCount += 1;
       this.lastSaved = saved;
+      // Fired on every save (not only on close) so the container can count
+      // entries saved with "Save & add another" even if the modal is then
+      // dismissed some other way.
       this.dispatchEvent(
         new CustomEvent("saved", { detail: { transaction: saved } })
       );
       if (addAnother) {
         // Keep date, type, method and account: the next entry is usually similar.
+        // (Entering a day from the sheet means many rows with the same date
+        // and card.) Amount, description, notes and tag are per entry, so
+        // they are cleared; keeping them risks saving a duplicate by mistake.
         this.draft = {
           ...this.draft,
           id: null,
@@ -327,6 +404,8 @@ export default class ExpenseTransactionForm extends LightningModal {
         this.notice = `Saved "${saved.description}". Add the next one.`;
         this.disableClose = false;
         this.isSaving = false;
+        // Focus Amount for the next entry. Wait a frame so the re-render with
+        // the cleared draft has happened before focusing.
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         requestAnimationFrame(() =>
           this.template.querySelector('[data-field="amount"]')?.focus()
@@ -336,12 +415,18 @@ export default class ExpenseTransactionForm extends LightningModal {
       this.disableClose = false;
       this.close(this.result());
     } catch (e) {
+      // Stay open with the draft intact so the user can fix and retry.
       this.error = reduceErrors(e);
       this.disableClose = false;
       this.isSaving = false;
     }
   }
 
+  /**
+   * Shapes the draft as ExpenseTransactionData for Apex: blanks become null
+   * (so picklists and lookups are cleared rather than set to ""), text is
+   * trimmed, and the "to" account is dropped for types that do not use it.
+   */
   toPayload() {
     const d = this.draft;
     return {
@@ -359,6 +444,7 @@ export default class ExpenseTransactionForm extends LightningModal {
     };
   }
 
+  // undefined = nothing saved, so the caller can skip the reload and toast.
   result() {
     return this.savedCount
       ? { savedCount: this.savedCount, last: this.lastSaved }

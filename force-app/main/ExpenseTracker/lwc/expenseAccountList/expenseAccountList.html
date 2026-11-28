@@ -1,5 +1,7 @@
 <template>
   <div class="head">
+    <!-- Explains the two time frames on each card: balances are all-time
+         (what the account holds now), in/out figures follow the month picker. -->
     <p class="slds-text-body_small muted">
       Balances include every transaction; monthly figures are for {monthLabel}.
     </p>
@@ -40,6 +42,8 @@
                   ></lightning-icon>
                 </span>
                 <div class="card-title">
+                  <!-- Clicking the name opens the Daily view filtered to this
+                       account, the quickest way to check what made a balance. -->
                   <button
                     class="card-name"
                     data-id={card.id}
@@ -73,6 +77,8 @@
                     label="Edit"
                     prefix-icon-name="utility:edit"
                   ></lightning-menu-item>
+                  <!-- Delete is refused by Apex for accounts with transactions;
+                       those should be marked inactive (via Edit) instead. -->
                   <lightning-menu-item
                     value="delete"
                     label="Delete"
@@ -86,6 +92,7 @@
                 <span class={card.headlineClass}>{card.headline}</span>
               </div>
 
+              <!-- Utilisation bar: credit cards with a limit only. -->
               <template lwc:if={card.showBar}>
                 <span
                   class="track"
@@ -100,6 +107,8 @@
                 <span class="bar-label">{card.barLabel}</span>
               </template>
 
+              <!-- A description list pairs each label with its value for
+                   assistive technology. -->
               <dl class="stats">
                 <template for:each={card.stats} for:item="stat">
                   <div key={stat.key} class="stat">

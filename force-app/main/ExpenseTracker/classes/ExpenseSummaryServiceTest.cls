@@ -1,11 +1,22 @@
+/**
+ * Summary and year tests. summarize() works on DTOs, so most tests build
+ * transactions in memory (fast, no DML) using the shipped config; only the
+ * year view, which aggregates in SOQL, inserts records as the tracker user.
+ */
 @IsTest
 private class ExpenseSummaryServiceTest {
+  /** Only needed by the year test, which queries as a normal user. */
   @TestSetup
   static void setup() {
     ExpenseTestDataFactory.createTrackerUser();
   }
 
-  /** In-memory summary: no records needed. */
+  /**
+   * In-memory summary: no records needed.
+   * One of each kind (income, spent, saved, transfer, uncategorised) to
+   * prove totals, net, sort order, percentages, budget progress (Food gets
+   * a budget in memory only) and the labels for "blank" buckets.
+   */
   @IsTest
   static void summarizeBuildsSortedBreakdowns() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -84,6 +95,12 @@ private class ExpenseSummaryServiceTest {
   /** Shipped category with Summary Tile = Home-Salary. */
   private static final String HOME = 'Home';
 
+  /**
+   * Home-Salary rules: Home entries leave Spent, spending by category and
+   * by tag, go to their own tile, still reduce Left over (the money did
+   * leave) and still count as credit when paid by card. Also checks the
+   * kind/summaryTile set on each row, which the ledger uses.
+   */
   @IsTest
   static void summarizeKeepsTileCategoriesOutOfSpending() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -136,6 +153,7 @@ private class ExpenseSummaryServiceTest {
     Assert.areEqual(tileName, txns[2].summaryTile);
   }
 
+  /** A configured tile is present with 0 in an empty month, so it never disappears. */
   @IsTest
   static void summarizeShowsConfiguredTilesAtZero() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -154,6 +172,10 @@ private class ExpenseSummaryServiceTest {
     Assert.areEqual(0, summary.separate);
   }
 
+  /**
+   * A tile category only re-routes money that left (spent/saved); income
+   * and blank categories keep their normal kind.
+   */
   @IsTest
   static void kindOfOnlyMovesSpendingAndSaving() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -177,6 +199,13 @@ private class ExpenseSummaryServiceTest {
     Assert.isTrue(config.separateCategories().contains(HOME));
   }
 
+  /**
+   * The On credit cards split: per-card totals sorted largest first, a
+   * "Card not specified" row for credit entries without an account (so the
+   * rows add up to creditSpent), and non-credit entries left out.
+   * Fake account Ids (valid prefix, no record) are enough: summarize never
+   * queries, it only groups by Id.
+   */
   @IsTest
   static void summarizeSplitsCreditByCard() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -219,6 +248,10 @@ private class ExpenseSummaryServiceTest {
     Assert.areEqual(ExpenseSummaryService.LABEL_NO_CARD, unknown.label);
   }
 
+  /**
+   * A past month divides by all its days (Feb 2020 = 29, a leap year); the
+   * current period divides only by days elapsed so far.
+   */
   @IsTest
   static void averagePerDayUsesElapsedDays() {
     Date pastStart = Date.newInstance(2020, 2, 1);
@@ -236,6 +269,11 @@ private class ExpenseSummaryServiceTest {
     Assert.areEqual(0, ExpenseSummaryService.averagePerDay(null, today, today));
   }
 
+  /**
+   * The year view's aggregate query: amounts land in the right month and
+   * kind (including Home as separate), next year's rows are excluded, and
+   * the payment-method scope narrows the year too.
+   */
   @IsTest
   static void getYearAggregatesByMonth() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -295,6 +333,10 @@ private class ExpenseSummaryServiceTest {
     }
   }
 
+  /**
+   * Defensive paths in ExpenseYearData.add: invalid months, null amounts and
+   * transfers (not income or spending) change nothing.
+   */
   @IsTest
   static void yearDataIgnoresBadInput() {
     ExpenseYearData data = new ExpenseYearData(2026);
@@ -305,6 +347,10 @@ private class ExpenseSummaryServiceTest {
     Assert.areEqual(0, data.net);
   }
 
+  /**
+   * An in-memory transaction with config applied (kind, credit, tile), as
+   * the service would produce when loading it from the database.
+   */
   private static ExpenseTransactionData txn(
     String description,
     Decimal amount,
@@ -326,6 +372,7 @@ private class ExpenseSummaryServiceTest {
     return data.applyConfig(config);
   }
 
+  /** A credit card expense on a given (fake) card account. */
   private static ExpenseTransactionData cardTxn(
     String description,
     Decimal amount,
@@ -346,6 +393,7 @@ private class ExpenseSummaryServiceTest {
     return data.applyConfig(config);
   }
 
+  /** The bucket with the given key (fails the test when missing). */
   private static ExpenseSummaryData.Bucket findBucket(
     List<ExpenseSummaryData.Bucket> buckets,
     String key

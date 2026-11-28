@@ -10,6 +10,10 @@ import { findOption, reduceErrors } from "c/expenseTrackerUtils";
  *
  * Credit fields (limit, statement and due day) appear for account types
  * flagged as credit in configuration.
+ *
+ * Opened both from Cards & Accounts and from inside the transaction form
+ * (inline "Add a Credit Card"); in the latter case `record` carries only a
+ * pre-selected accountType, which is why a record without an id means "new".
  */
 export default class ExpenseAccountForm extends LightningModal {
   /** ExpenseAccountData to edit; omit to create. */
@@ -21,6 +25,8 @@ export default class ExpenseAccountForm extends LightningModal {
   isSaving = false;
   error;
 
+  // Edit a copy so Cancel leaves the caller's record untouched. Numbers use
+  // ?? (not ||) so a real 0 balance or limit is kept rather than blanked.
   connectedCallback() {
     const r = this.record || {};
     this.draft = {
@@ -32,6 +38,7 @@ export default class ExpenseAccountForm extends LightningModal {
       creditLimit: r.creditLimit ?? null,
       statementDay: r.statementDay ?? null,
       paymentDueDay: r.paymentDueDay ?? null,
+      // New accounts start active; only an explicit false deactivates.
       isActive: r.isActive !== false,
       description: r.description || ""
     };
@@ -44,12 +51,17 @@ export default class ExpenseAccountForm extends LightningModal {
     }));
   }
 
+  // Driven by the account type's Is Credit flag in configuration, not by its
+  // name, so a new credit-like type (e.g. "Loan") gets the credit fields too.
   get isCredit() {
     return (
       findOption(this.accountTypes, this.draft.accountType)?.isCredit === true
     );
   }
 
+  // The same field means "money in it" for a bank account but "money owed"
+  // for a card; the label and help change so users enter a positive number
+  // either way (Apex treats it as owed for credit accounts).
   get openingLabel() {
     return this.isCredit ? "Amount owed when added" : "Opening balance";
   }
@@ -66,6 +78,7 @@ export default class ExpenseAccountForm extends LightningModal {
 
   handleChange(event) {
     const field = event.target.dataset.field;
+    // Toggles report `checked`, every other input reports `value`.
     const value =
       event.target.type === "toggle" || event.target.type === "checkbox"
         ? event.detail.checked
@@ -86,11 +99,15 @@ export default class ExpenseAccountForm extends LightningModal {
       return;
     }
     this.isSaving = true;
+    // Block X / Escape during the server call so a save is never abandoned
+    // half-way and its error is always seen.
     this.disableClose = true;
     this.error = undefined;
     try {
       const saved = await saveAccount({ account: this.toPayload() });
       this.disableClose = false;
+      // Resolve with the saved account (with its new Id) so the caller can
+      // select it straight away, e.g. in the transaction form.
       this.close(saved);
     } catch (e) {
       this.error = reduceErrors(e);
@@ -99,6 +116,11 @@ export default class ExpenseAccountForm extends LightningModal {
     }
   }
 
+  /**
+   * Shapes the draft as ExpenseAccountData. Inputs return strings, so numbers
+   * are converted (empty -> null). Credit fields are sent as null for
+   * non-credit types: values typed before switching type must not be saved.
+   */
   toPayload() {
     const d = this.draft;
     const num = (v) => {

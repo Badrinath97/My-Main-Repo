@@ -5,17 +5,28 @@
  * Built from a picklist value (the source of truth for which values exist)
  * merged with its Expense_Option_Config__mdt record, which layers behaviour
  * on top. A picklist value without a config record still works with defaults.
+ *
+ * Why picklist + metadata instead of metadata alone: the picklist keeps
+ * record pages, list views, reports and validation working natively, while
+ * the metadata record adds what a picklist cannot express (icon, colour,
+ * cash flow, credit/savings flags, budgets...). Defaults mean an admin can add
+ * a picklist value first and configure it later without breaking anything.
  */
 public class ExpenseOptionData {
   public static final String DEFAULT_ICON = 'utility:record';
   public static final String DEFAULT_COLOR = '#64748b';
   public static final Integer DEFAULT_SORT = 999;
 
+  // Must match the Cash_Flow__c picklist values on Expense_Option_Config__mdt.
   public static final String FLOW_INFLOW = 'Inflow';
   public static final String FLOW_OUTFLOW = 'Outflow';
   public static final String FLOW_TRANSFER = 'Transfer';
 
-  /** How a transaction type counts in totals: see ExpenseConfigData.kindOf. */
+  /**
+   * How a transaction type counts in totals: see ExpenseConfigData.kindOf.
+   * These strings are mirrored by KIND in expenseTrackerUtils.js; keep both
+   * in sync, since the LWC compares them to colour rows and match tiles.
+   */
   public static final String KIND_INCOME = 'income';
   public static final String KIND_SPENT = 'spent';
   public static final String KIND_SAVED = 'saved';
@@ -68,6 +79,10 @@ public class ExpenseOptionData {
   @AuraEnabled
   public String summaryTile { get; set; }
 
+  /**
+   * Starts with safe defaults (generic icon, no restrictions, not credit, not
+   * savings), so a picklist value without a config record is fully usable.
+   */
   public ExpenseOptionData(String value, String label) {
     this.value = value;
     this.label = label;
@@ -81,6 +96,11 @@ public class ExpenseOptionData {
     this.isSavings = false;
   }
 
+  /**
+   * Layers the metadata record's behaviour on top of the defaults. Blank
+   * display fields fall back to defaults rather than rendering an empty icon.
+   * Checkbox fields are compared with == true so a null never leaks to the UI.
+   */
   public ExpenseOptionData applyConfig(Expense_Option_Config__mdt config) {
     if (config == null) {
       return this;
@@ -101,6 +121,8 @@ public class ExpenseOptionData {
     this.isCredit = config.Is_Credit__c == true;
     this.isSavings = config.Is_Savings__c == true;
     this.monthlyBudget = config.Monthly_Budget__c;
+    // null (not '') for "no tile", so callers can simply test != null; trimmed
+    // so " Home-Salary" and "Home-Salary" end up in the same tile.
     this.summaryTile = String.isBlank(config.Summary_Tile__c)
       ? null
       : config.Summary_Tile__c.trim();
@@ -112,7 +134,12 @@ public class ExpenseOptionData {
     return this.appliesTo.isEmpty() || this.appliesTo.contains(otherValue);
   }
 
-  /** "Expense, Refund,," -> ['Expense', 'Refund'] */
+  /**
+   * "Expense, Refund,," -> ['Expense', 'Refund']
+   * Applies To is a plain comma-separated text field (metadata has no
+   * multi-select picklist that can reference another picklist), so it is
+   * parsed leniently: spaces and empty entries are ignored.
+   */
   @TestVisible
   private static List<String> parseList(String value) {
     List<String> result = new List<String>();

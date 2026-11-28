@@ -6,6 +6,8 @@ import {
   formatShortDate
 } from "c/expenseTrackerUtils";
 
+// Same amber as the "On credit cards" tile (--x-credit); used when the card's
+// account type has no configured colour.
 const CARD_COLOR = "#d97706";
 
 /**
@@ -15,6 +17,13 @@ const CARD_COLOR = "#d97706";
  * month's credit spend) and what is still owed on it overall, with the
  * next due date. Entries paid by credit without a card picked are shown as
  * "Card not specified" so the rows always add up to the tile.
+ *
+ * Two sources are combined on purpose:
+ *   buckets  - summary.creditByAccount: built from the same rows as the tile,
+ *              so "Spent" here always sums to the tile amount.
+ *   accounts - balances from ExpenseAccountService: "To repay" is all-time
+ *              (opening owed + spend - payments), not just this month.
+ * No extra server call: both are already loaded by the container.
  *
  * Clicking a card fires `select` with detail { accountId } (null when the
  * active card is clicked again, to show all cards).
@@ -33,6 +42,7 @@ export default class ExpenseCreditSplit extends LightningElement {
     return (v) => formatCurrency(v, this.currencyCode);
   }
 
+  // isCredit comes from the account type's configuration, not its name.
   get creditAccounts() {
     return (this.accounts || []).filter((a) => a.isCredit);
   }
@@ -44,6 +54,8 @@ export default class ExpenseCreditSplit extends LightningElement {
     );
   }
 
+  // A negative outstanding (overpaid / refunded card) is credit in hand, not a
+  // debt, so it must not reduce what is owed on the other cards.
   get repayTotal() {
     return this.creditAccounts.reduce(
       (sum, a) => sum + Math.max(0, Number(a.outstanding) || 0),
@@ -69,6 +81,9 @@ export default class ExpenseCreditSplit extends LightningElement {
     const rows = [];
 
     // Every active card, plus any card with spend this month or money owed.
+    // Active cards show even at ₹0 so the panel answers "what do I owe on
+    // each card" in full, not only for cards used this month. Inactive cards
+    // with nothing spent or owed are noise and are skipped.
     for (const account of this.creditAccounts) {
       const bucket = byId.get(account.id);
       byId.delete(account.id);
@@ -78,11 +93,15 @@ export default class ExpenseCreditSplit extends LightningElement {
       }
       rows.push(this.toRow(account.id, account.name, bucket, account, total));
     }
-    // Spend on cards not in the list (e.g. inactive or unknown card).
+    // Spend on cards not in the list (e.g. inactive or unknown card). The
+    // null-key bucket is "Card not specified". Keeping these rows is what
+    // makes the panel total match the tile.
     for (const bucket of byId.values()) {
       rows.push(this.toRow(bucket.key, bucket.label, bucket, null, total));
     }
 
+    // Unknown card last (it is a to-do, not a card), then most spent, then
+    // most owed, then by name for a stable order.
     return rows.sort(
       (a, b) =>
         Number(Boolean(a.isUnknown)) - Number(Boolean(b.isUnknown)) ||
@@ -97,12 +116,15 @@ export default class ExpenseCreditSplit extends LightningElement {
     const owed = Math.max(0, Number(account?.outstanding) || 0);
     const share = total > 0 ? (spent / total) * 100 : 0;
     const count = Number(bucket?.count) || 0;
+    // Rows without an account Id cannot be used as an account filter.
     const selectable = Boolean(key);
     const active = selectable && key === this.activeAccountId;
     const meta = [
       `${formatPercent(share)} of card spend`,
       count === 1 ? "1 entry" : `${count} entries`
     ];
+    // Due date only matters while something is owed; utilisation only when a
+    // limit was entered (otherwise the percentage is meaningless).
     if (account?.nextDueDate && owed > 0) {
       meta.push(`due ${formatShortDate(account.nextDueDate)}`);
     }
@@ -110,6 +132,7 @@ export default class ExpenseCreditSplit extends LightningElement {
       meta.push(`${formatPercent(account.utilisationPercent)} of limit used`);
     }
     return {
+      // for:each needs a non-empty unique key, even for the unknown-card row.
       key: key || "__unknown__",
       accountId: key,
       label: label || "Card not specified",
@@ -117,6 +140,7 @@ export default class ExpenseCreditSplit extends LightningElement {
       spent,
       owed,
       spentText: this.money(spent),
+      // No account record = no balance to show ("-" rather than a fake ₹0).
       owedText: account ? this.money(owed) : "-",
       owedClass: owed > 0 ? "amount amount_negative" : "amount muted",
       metaText: key

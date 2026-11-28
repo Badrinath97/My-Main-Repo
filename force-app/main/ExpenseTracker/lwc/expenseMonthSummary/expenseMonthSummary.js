@@ -9,21 +9,31 @@ import {
   tileFocus
 } from "c/expenseTrackerUtils";
 
-/** Income category shown under the Income total. */
+/**
+ * Income category shown under the Income total (shipped Category__c value).
+ * The salary hints compare the month against the salary specifically, as in
+ * the source spreadsheet, so other income (refunds, dividends) is shown apart.
+ */
 const SALARY_CATEGORY = "Salary";
 
 /**
  * Month summary tiles: income, spent (vs budget), saved & invested,
- * credit card spend and what is left over.
+ * category tiles (e.g. Home-Salary), tag tiles (e.g. Bujji), credit card
+ * spend and what is left over.
+ *
+ * Purely presentational: every number comes from ExpenseSummaryData built
+ * in Apex, so the tiles and the server-side totals can never disagree. The
+ * summary covers the whole month regardless of the list filters.
  *
  * Tiles double as quick filters: clicking one fires `focusselect` with
- * detail { focus } (toggling off when it is already active).
+ * detail { focus } (toggling off when it is already active). The container
+ * owns the filter, so this component only reports the click.
  */
 export default class ExpenseMonthSummary extends LightningElement {
   /** ExpenseSummaryData */
   @api summary;
   @api currencyCode;
-  /** Current focus ('' | income | spent | saved | credit | tile:<name>). */
+  /** Current focus ('' | income | spent | saved | credit | tile:<name> | tag:<tag>). */
   @api activeFocus = "";
   /** Summary tile names to show (e.g. ['Home-Salary']); omit to show all. */
   @api tileNames;
@@ -42,6 +52,9 @@ export default class ExpenseMonthSummary extends LightningElement {
       budget > 0 ? ((Number(s.spent) || 0) / budget) * 100 : 0;
     const net = Number(s.net) || 0;
 
+    // Tile order follows the money's path: in, out (spent / saved / set
+    // aside), how it was paid, and what is left. Each tile's key is the focus
+    // value it sets, so the click handler needs no lookup.
     return [
       {
         key: FOCUS.INCOME,
@@ -57,7 +70,10 @@ export default class ExpenseMonthSummary extends LightningElement {
         iconName: "utility:cart",
         value: money(s.spent),
         hint: `${money(s.averageDailySpend)} / day`,
+        // Its own row (subHint) so it stays visible when the budget bar
+        // replaces the "/ day" hint.
         subHint: this.salaryLeftHint(s, money),
+        // Budget bar only when at least one category has a Monthly Budget.
         showBar: budget > 0,
         barStyle: barStyle(budgetPercent),
         barClass: `fill ${budgetPercent > 100 ? "fill_over" : budgetPercent > 80 ? "fill_warn" : "fill_ok"}`,
@@ -71,6 +87,9 @@ export default class ExpenseMonthSummary extends LightningElement {
         value: money(s.saved),
         hint: "Savings, shares, funds"
       },
+      // Category tiles (Summary Tile in configuration): amounts Apex keeps out
+      // of Spent/Saved but still subtracts from Left over. Icon and colour come
+      // from the category's config, so new tiles need no code.
       ...this.separateTiles.map((tile) => ({
         key: tileFocus(tile.key),
         label: tile.label,
@@ -80,6 +99,10 @@ export default class ExpenseMonthSummary extends LightningElement {
         style: tile.color ? `--tile-accent: ${tile.color};` : "",
         cssKey: "separate"
       })),
+      // Tag tiles (App Builder "Tags with their own tile"). They read the
+      // existing spendingByTag breakdown, so no extra Apex query is needed.
+      // Tags are free text, so matching ignores case; the focus uses the stored
+      // spelling (bucket.key) so the list filter finds the same rows.
       ...this.tagTileList.map((tag) => {
         const bucket = (s.spendingByTag || []).find(
           (b) => (b.key || "").toLowerCase() === tag.toLowerCase()
@@ -101,6 +124,7 @@ export default class ExpenseMonthSummary extends LightningElement {
         value: money(s.creditSpent),
         hint: "Paid by credit"
       },
+      // Left over has no focus of its own: clicking it clears the quick filter.
       {
         key: "",
         label: "Left over",
@@ -115,6 +139,7 @@ export default class ExpenseMonthSummary extends LightningElement {
       return {
         ...tile,
         valueClass: tile.valueClass || "tile-value",
+        // cssKey for dynamic tiles: "tile:Home-Salary" is not a usable class name.
         className: `tile glass tile_${tile.cssKey || tile.key || "net"}${active ? " tile_active" : ""}`,
         style: tile.style || "",
         pressed: active ? "true" : "false",
@@ -127,7 +152,10 @@ export default class ExpenseMonthSummary extends LightningElement {
     });
   }
 
-  /** "Salary ₹1,34,561" when the month has salary income, else "Money in". */
+  /**
+   * "Salary ₹1,34,561" when the month has salary income, else "Money in".
+   * Read from incomeByCategory, which Apex already builds for Insights.
+   */
   salaryHint(summary, money) {
     const salary = (summary.incomeByCategory || []).find(
       (b) => b.key === SALARY_CATEGORY
@@ -151,7 +179,12 @@ export default class ExpenseMonthSummary extends LightningElement {
     return Number(salary?.amount) || 0;
   }
 
-  /** "₹29,561 after Home-Salary": salary minus the category tiles, when both exist. */
+  /**
+   * "₹29,561 after Home-Salary": salary minus the category tiles, when both
+   * exist - i.e. what the salary leaves for the month once the family share
+   * is set aside. Uses the tiles visible in this instance only, and names
+   * just the tiles that have an amount.
+   */
   salaryLeftHint(summary, money) {
     const tiles = this.separateTiles;
     const setAside = tiles.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
@@ -166,12 +199,17 @@ export default class ExpenseMonthSummary extends LightningElement {
     return `${money(salary - setAside)} after ${names}`;
   }
 
-  /** Tags shown as their own tiles (e.g. ['Bujji']). */
+  /** Tags shown as their own tiles (e.g. ['Bujji']). The container parses the App Builder string. */
   get tagTileList() {
     return (Array.isArray(this.tagTiles) ? this.tagTiles : []).filter(Boolean);
   }
 
-  /** Category tiles (e.g. Home-Salary) from the summary, limited to tileNames when given. */
+  /**
+   * Category tiles (e.g. Home-Salary) from the summary, limited to tileNames
+   * when given. Apex returns every configured tile (even at zero, so the tile
+   * doesn't appear and disappear between months); the container passes the
+   * names in this instance's scope.
+   */
   get separateTiles() {
     const tiles = this.summary?.separateTiles || [];
     return Array.isArray(this.tileNames)
@@ -179,12 +217,16 @@ export default class ExpenseMonthSummary extends LightningElement {
       : tiles;
   }
 
+  // The summary is built from the loaded rows; if the month hit maxRecords
+  // the totals are incomplete and the user must be told.
   get showPartialWarning() {
     return this.summary?.isPartial === true;
   }
 
   handleTileClick(event) {
+    // currentTarget (not target): the click may land on the icon or label inside.
     const key = event.currentTarget.dataset.key || "";
+    // Clicking the active tile again toggles the quick filter off.
     const focus = key && key === this.activeFocus ? "" : key;
     this.dispatchEvent(new CustomEvent("focusselect", { detail: { focus } }));
   }

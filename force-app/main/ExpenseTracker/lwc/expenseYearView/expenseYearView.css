@@ -78,6 +78,8 @@
   background: var(--x-saved);
 }
 
+/* Always 12 equal columns; minmax(0, 1fr) lets them shrink on narrow screens
+   instead of overflowing, so the chart never scrolls sideways. */
 .columns {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -118,6 +120,8 @@
   gap: 2px;
 }
 
+/* Height is set inline as a % of the year's largest value. min-height keeps a
+   sliver visible for tiny amounts so "small" and "none" look different. */
 .bar {
   width: 28%;
   max-width: 0.75rem;
@@ -133,6 +137,8 @@
   text-align: center;
 }
 
+/* A CSS grid "table" (not <table>) so each row can be a <button> that opens
+   the month, and so rows can turn into cards on phones. */
 .table-row {
   display: grid;
   grid-template-columns: 1.5fr repeat(4, 1fr);
@@ -147,6 +153,7 @@
   text-align: right;
 }
 
+/* One more column when the Home-Salary style column is shown (showSeparate). */
 .table_wide .table-row {
   grid-template-columns: 1.5fr repeat(5, 1fr);
 }
@@ -182,7 +189,10 @@ button.table-row:focus-visible {
   font-weight: 600;
 }
 
-/* Narrow screens: each month becomes a small card with labelled values. */
+/* Narrow screens: each month becomes a small card with labelled values.
+   Five or six amount columns cannot fit on a phone without horizontal
+   scrolling, so the header is hidden and each amount carries its own label
+   (from data-label) in a two-column grid. */
 @media (max-width: 30em) {
   .columns {
     height: 9rem;
@@ -210,6 +220,7 @@ button.table-row:focus-visible {
   }
 }
 
+/* Respect the OS "reduce motion" setting: no animated bar growth. */
 @media (prefers-reduced-motion: reduce) {
   .bar,
   .column {

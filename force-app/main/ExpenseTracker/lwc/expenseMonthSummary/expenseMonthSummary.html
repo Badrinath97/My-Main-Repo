@@ -1,5 +1,10 @@
 <template>
   <div class="tiles" role="group" aria-label="Month summary">
+    <!--
+      Each tile is a real <button> (keyboard + screen reader friendly) and a
+      toggle, hence aria-pressed. style carries a per-tile --tile-accent for
+      category tiles whose colour comes from configuration.
+    -->
     <template for:each={tiles} for:item="tile">
       <button
         key={tile.key}
@@ -20,6 +25,7 @@
           <span class="tile-label">{tile.label}</span>
         </span>
         <span class={tile.valueClass}>{tile.value}</span>
+        <!-- Spent with budgets: the budget bar replaces the first hint row. -->
         <template lwc:if={tile.showBar}>
           <span
             class="track"
@@ -36,6 +42,7 @@
         <template lwc:else>
           <span class="tile-hint">{tile.hint}</span>
         </template>
+        <!-- Optional second row (other income, salary after Home-Salary). -->
         <template lwc:if={tile.subHint}>
           <span class="tile-hint">{tile.subHint}</span>
         </template>

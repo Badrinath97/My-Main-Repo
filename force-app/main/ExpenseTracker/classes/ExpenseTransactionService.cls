@@ -5,8 +5,19 @@
  * type, which accounts a payment method can use, ...) and builds the
  * date-wise month view. Contains no SOQL and knows nothing about the UI -
  * controllers, flows, batch jobs or REST endpoints can all reuse it.
+ *
+ * Why no SOQL here: every query lives in ExpenseTransactionSelector so
+ * security (USER_MODE, owner filter, bind variables) is enforced in one
+ * place, and the selector can be swapped in tests via the @TestVisible field.
+ *
+ * Why validation is config-driven: which categories fit a type, which
+ * accounts a payment method may use and whether a "to" account is needed
+ * all come from Expense_Option_Config__mdt. New types/methods then work
+ * without code changes, and the server enforces the same rules the form
+ * shows (the form alone could be bypassed via the API).
  */
 public with sharing class ExpenseTransactionService {
+  /** Name field length; checked here to give a friendlier message than the DML error. */
   public static final Integer MAX_DESCRIPTION_LENGTH = 80;
 
   @TestVisible
@@ -26,11 +37,18 @@ public with sharing class ExpenseTransactionService {
     ExpenseFilterData normalized = (filter ?? new ExpenseFilterData())
       .normalize();
     ExpenseConfigData config = ExpenseConfigService.getConfig();
+    // "Credit only" is resolved from configuration (methods/account types
+    // flagged Is_Credit) rather than hard-coding 'Credit Card', so a new
+    // credit method such as Pay Later is picked up automatically.
     if (normalized.creditOnly) {
       normalized.creditPaymentMethods = config.creditPaymentMethods();
       normalized.creditAccountTypes = config.creditAccountTypes();
     }
 
+    // Two loads at most: the filtered list, and - only when the user has
+    // narrowed it - the whole (scoped) period for the summary. The tiles must
+    // always show the full month, otherwise clicking "Spent" would make the
+    // Income tile drop to zero. Without user filters one query serves both.
     LoadResult listed = load(normalized, config);
     LoadResult scoped = normalized.hasUserFilters()
       ? load(normalized.scopeOnly(), config)
@@ -40,6 +58,10 @@ public with sharing class ExpenseTransactionService {
     data.days = ExpenseDayData.groupByDay(listed.transactions);
     data.totalCount = listed.transactions.size();
     data.isTruncated = listed.isTruncated;
+    // Summarised from the rows already loaded (not separate aggregate
+    // queries): one query feeds the list and every breakdown, and the
+    // summary logic stays reusable for any list of transactions.
+    // Budgets only apply to whole calendar months.
     data.summary = ExpenseSummaryService.summarize(
       scoped.transactions,
       config,
@@ -47,10 +69,13 @@ public with sharing class ExpenseTransactionService {
       normalized.endDate,
       normalized.isSingleMonth()
     );
+    // Tell the UI when totals are built from a cut list, so it never shows
+    // a partial total as if it were complete.
     data.summary.isPartial = scoped.isTruncated;
     return data;
   }
 
+  /** One of the running user's transactions with derived values (kind, credit). */
   public static ExpenseTransactionData getTransaction(Id recordId) {
     return new ExpenseTransactionData(requireRecord(recordId))
       .applyConfig(ExpenseConfigService.getConfig());
@@ -84,6 +109,9 @@ public with sharing class ExpenseTransactionService {
     validateCategory(txn, type, config);
     ExpenseOptionData method = validatePaymentMethod(txn, config);
 
+    // A stale "to" account (e.g. left over after switching from Transfer
+    // to Expense in the form) would silently move money into an account,
+    // so it is cleared for types that do not use one.
     if (!type.usesToAccount) {
       txn.toAccountId = null;
     }
@@ -93,16 +121,24 @@ public with sharing class ExpenseTransactionService {
     }
 
     Expense_Transaction__c rec = txn.toRecord();
+    // "as user" enforces CRUD/FLS for the running user on top of sharing.
     upsert as user rec;
+    // Re-read so the caller gets lookups' names and derived values.
     return getTransaction(rec.Id);
   }
 
+  /** Deletes one of the running user's transactions (ownership checked first). */
   public static void deleteTransaction(Id recordId) {
     delete as user requireRecord(recordId);
   }
 
   // ------------------------------------------------------------- validation
 
+  /**
+   * Required fields and sane values. Amounts are always positive: the
+   * transaction type (via its cash flow) decides the direction, so totals
+   * never depend on the sign the user typed.
+   */
   private static void validateBasics(ExpenseTransactionData txn) {
     if (String.isBlank(txn.description)) {
       throw new ExpenseTransactionException('Description is required.');
@@ -124,6 +160,10 @@ public with sharing class ExpenseTransactionService {
     }
   }
 
+  /**
+   * Category is optional, but when set it must exist (active) and fit the
+   * type per its Applies To, e.g. "Salary" cannot be an Expense.
+   */
   private static void validateCategory(
     ExpenseTransactionData txn,
     ExpenseOptionData type,
@@ -149,6 +189,7 @@ public with sharing class ExpenseTransactionService {
     }
   }
 
+  /** Payment method is optional; when set it must be an active configured value. */
   private static ExpenseOptionData validatePaymentMethod(
     ExpenseTransactionData txn,
     ExpenseConfigData config
@@ -165,6 +206,15 @@ public with sharing class ExpenseTransactionService {
     return method;
   }
 
+  /**
+   * Account rules, all from configuration:
+   *  - Requires Account methods (e.g. Credit Card) need the card picked, or
+   *    per-card outstanding and the credit split could not be tracked.
+   *  - Transfers need a "to" account different from the "from" account.
+   *  - Both accounts must belong to the running user.
+   *  - The from-account's type must be allowed for the method (Applies To),
+   *    e.g. "Credit Card" cannot be paid from a Savings account.
+   */
   private static void validateAccounts(
     ExpenseTransactionData txn,
     ExpenseOptionData type,
@@ -199,6 +249,8 @@ public with sharing class ExpenseTransactionService {
     if (accountIds.isEmpty()) {
       return;
     }
+    // One query for both accounts; throws if either is not the user's own,
+    // so a forged Id from the client cannot touch someone else's account.
     Map<Id, Expense_Account__c> accounts = ExpenseAccountService.requireAccounts(
       accountIds
     );
@@ -220,6 +272,11 @@ public with sharing class ExpenseTransactionService {
 
   // ---------------------------------------------------------------- helpers
 
+  /**
+   * The running user's transaction, or an exception. The selector is
+   * owner-scoped, so "not found" also covers "belongs to someone else"
+   * without revealing that the record exists.
+   */
   private static Expense_Transaction__c requireRecord(Id recordId) {
     if (recordId == null) {
       throw new ExpenseTransactionException('A record Id is required.');
@@ -233,7 +290,11 @@ public with sharing class ExpenseTransactionService {
     return rec;
   }
 
-  /** Loads up to maxRecords transactions and notes whether more matched. */
+  /**
+   * Loads up to maxRecords transactions and notes whether more matched.
+   * The selector returns maxRecords + 1 rows: the extra row is the cheapest
+   * way to know "there is more" without a separate COUNT() query.
+   */
   private static LoadResult load(
     ExpenseFilterData filter,
     ExpenseConfigData config
@@ -254,6 +315,7 @@ public with sharing class ExpenseTransactionService {
     return result;
   }
 
+  /** Rows plus whether the list was cut at maxRecords. */
   private class LoadResult {
     public List<ExpenseTransactionData> transactions;
     public Boolean isTruncated = false;

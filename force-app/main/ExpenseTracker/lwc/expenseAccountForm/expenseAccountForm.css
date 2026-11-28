@@ -1,11 +1,14 @@
 @import "c/expenseTrackerStyles";
 
+/* Two fields per row on a wide modal, stacked on phones (auto-fit). */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0 0.75rem;
 }
 
+/* Limit, statement day and due day are short numbers: a smaller minimum lets
+   all three share one row in the small modal. */
 .grid_three {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }

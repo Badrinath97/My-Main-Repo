@@ -10,6 +10,8 @@
         {error}
       </div>
     </template>
+    <!-- After "Save & add another" the modal stays open, so this confirms
+         the previous entry was saved (role="status" announces it politely). -->
     <template lwc:if={notice}>
       <div class="notice slds-m-bottom_small" role="status">{notice}</div>
     </template>
@@ -34,6 +36,8 @@
     </div>
 
     <div class="grid">
+      <!-- Amounts are always positive; the type says which way money moved,
+           so there is no sign to get wrong. -->
       <lightning-input
         data-field="amount"
         type="number"
@@ -55,6 +59,8 @@
       ></lightning-input>
     </div>
 
+    <!-- 80 = Name field length on Expense_Transaction__c; longer detail
+         belongs in Notes. -->
     <lightning-input
       data-field="description"
       label="Description"
@@ -92,6 +98,8 @@
       ></lightning-combobox>
     </div>
 
+    <!-- Only for types configured with Uses To Account (Transfer, Investment);
+         hidden otherwise so everyday expenses keep a short form. -->
     <template lwc:if={showToAccount}>
       <lightning-combobox
         data-field="toAccountId"
@@ -104,6 +112,8 @@
       ></lightning-combobox>
     </template>
 
+    <!-- Inline "+ Add a Credit Card" when the chosen method has no account to
+         pick, so the user is never stuck on a required "None"-only list. -->
     <template lwc:if={noMatchingAccounts}>
       <div class="add-account">
         <span class="hint slds-text-body_small">{noMatchingAccountsText}</span>
@@ -126,6 +136,8 @@
       value={draft.tag}
       onchange={handleChange}
     ></lightning-input>
+    <!-- Tags are free text; one-click suggestions of recent tags keep the
+         spelling consistent ("Bujji" vs "bujji"), so tag totals add up. -->
     <template lwc:if={hasTagSuggestions}>
       <div class="tags" aria-label="Recent tags">
         <template for:each={tagSuggestions} for:item="tag">
@@ -151,6 +163,7 @@
   </lightning-modal-body>
 
   <lightning-modal-footer>
+    <!-- All buttons are disabled while saving to prevent double submits. -->
     <div class="footer-actions">
       <button
         class="gloss gbtn"

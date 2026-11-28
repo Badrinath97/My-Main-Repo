@@ -29,6 +29,9 @@
       <template lwc:if={isEmpty}>
         <p class="empty">No transactions recorded for this year yet.</p>
       </template>
+      <!-- Each month column is a button: clicking it opens that month in the
+           Daily view. The aria-label spells out the amounts, since the bar
+           heights alone mean nothing to a screen reader. -->
       <div class="columns" role="group" aria-label="Months">
         <template for:each={months} for:item="m">
           <button
@@ -60,6 +63,7 @@
         <span>Income</span>
         <span>Spent</span>
         <span>Saved</span>
+        <!-- Home-Salary style column: only for years that have such amounts. -->
         <template lwc:if={showSeparate}>
           <span>{separateLabel}</span>
         </template>
@@ -73,6 +77,8 @@
           title="Open this month"
           onclick={handleMonthClick}
         >
+          <!-- data-label feeds the CSS ::before labels on phones, where the
+               header row is hidden and each month becomes a small card. -->
           <span class="table-month">{m.fullLabel}</span>
           <span class="amount amount_income" data-label="Income"
             >{m.income}</span

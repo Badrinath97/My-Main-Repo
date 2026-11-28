@@ -5,8 +5,15 @@
  * Contains no SOQL of its own for summaries: it works on transactions the
  * caller already loaded, so any list (a month, a custom range, a filtered
  * set) can be summarised the same way.
+ *
+ * Why in Apex rather than in the LWC: totals are business rules (what
+ * counts as spent, saved, credit...). Computing them server-side keeps a
+ * single definition that tests can pin down and that other callers (flows,
+ * reports via REST) get for free. The year view is the exception that does
+ * query: twelve months of rows would be too many to load, so it aggregates.
  */
 public with sharing class ExpenseSummaryService {
+  // Labels for "blank" buckets. Public so tests assert on them, not on copies.
   public static final String LABEL_UNCATEGORISED = 'Uncategorised';
   public static final String LABEL_NO_METHOD = 'Not specified';
   public static final String LABEL_NO_ACCOUNT = 'No account';
@@ -17,6 +24,23 @@ public with sharing class ExpenseSummaryService {
 
   // --------------------------------------------------------------- summary
 
+  /**
+   * Totals and every breakdown in one pass over the transactions.
+   *
+   * Each transaction's kind (set from configuration when it was loaded)
+   * decides where it counts:
+   *   income   -> Income only
+   *   transfer -> neither in nor out (moving your own money, e.g. paying a
+   *               card bill, must not count the spending a second time)
+   *   separate -> its own category tile (e.g. Home-Salary), not Spent/Saved
+   *   saved    -> Saved & invested
+   *   spent    -> Spent (+ by category and by tag)
+   * Everything that left (spent, saved, separate) also counts towards the
+   * payment method, account and credit breakdowns, because those describe
+   * how money went out, whatever it was for.
+   *
+   * @param applyBudgets true for a whole calendar month (budgets are monthly)
+   */
   public static ExpenseSummaryData summarize(
     List<ExpenseTransactionData> transactions,
     ExpenseConfigData config,
@@ -32,7 +56,9 @@ public with sharing class ExpenseSummaryService {
     BucketBuilder byAccount = new BucketBuilder();
     BucketBuilder byTag = new BucketBuilder();
     BucketBuilder creditByAccount = new BucketBuilder();
+    // Account Id -> its account type option, for icon/colour of account buckets.
     Map<String, ExpenseOptionData> accountStyles = new Map<String, ExpenseOptionData>();
+    // Created up front (not on first use) so configured tiles show even at zero.
     Map<String, ExpenseSummaryData.Bucket> tiles = separateTiles(
       summary,
       config
@@ -70,14 +96,21 @@ public with sharing class ExpenseSummaryService {
           byTag.add(txn.tag, amount);
         }
       }
+      // Credit is a "how it was paid" view across spent/saved/separate, so it
+      // is a slice of the totals above, not an extra deduction. Split per
+      // card so the On credit cards tile can show what each card owes.
       if (txn.isCredit == true) {
         summary.creditSpent += amount;
         ExpenseSummaryData.Bucket cardBucket = creditByAccount.add(
           txn.accountId == null ? null : String.valueOf(txn.accountId),
           amount
         );
+        // Null key = paid by credit but no card picked; shown as its own row
+        // so the per-card rows always add up to the tile.
         cardBucket.label = txn.accountName ?? LABEL_NO_CARD;
       }
+      // Blank methods use the NONE key so the row can still be clicked to
+      // filter "no payment method".
       byMethod.add(
         String.isBlank(txn.paymentMethod)
           ? ExpenseFilterData.NONE
@@ -98,11 +131,16 @@ public with sharing class ExpenseSummaryService {
       }
     }
 
+    // Left over still subtracts the category tiles (e.g. Home-Salary): that
+    // money did leave the user's accounts, so Left over must keep matching
+    // what is really left. The tiles are kept out of "Spent" only.
     summary.net =
       summary.income -
       summary.spent -
       summary.saved -
       summary.separate;
+    // Tiles are filled directly (not via a BucketBuilder) to keep config
+    // order instead of amount order, so the percentage is set here.
     for (ExpenseSummaryData.Bucket tile : summary.separateTiles) {
       tile.percent = summary.separate > 0
         ? (tile.amount /
@@ -143,6 +181,8 @@ public with sharing class ExpenseSummaryService {
       accountStyles
     );
 
+    // Total budget only sums categories that have one; it stays null when
+    // none do, which the UI reads as "no budget bar".
     if (applyBudgets == true) {
       for (ExpenseSummaryData.Bucket bucket : summary.spendingByCategory) {
         if (bucket.budget != null) {
@@ -155,7 +195,12 @@ public with sharing class ExpenseSummaryService {
 
   // ------------------------------------------------------------------ year
 
-  /** Income, spending and savings per month of a year, within the scope. */
+  /**
+   * Income, spending and savings per month of a year, within the scope.
+   * Uses one aggregate query grouped by month, type and category: category
+   * is needed because a category tile (e.g. Home) changes an Expense's kind
+   * from spent to separate, which the type alone cannot tell.
+   */
   public static ExpenseYearData getYear(
     Integer year,
     List<String> scopeTransactionTypes,
@@ -186,6 +231,8 @@ public with sharing class ExpenseSummaryService {
   /**
    * Spending per day elapsed: for the current period, days so far;
    * for a past (or future) period, all its days.
+   * (Dividing the current month by 30 would make the average look low early
+   * in the month, so only the days that have passed count.)
    */
   @TestVisible
   private static Decimal averagePerDay(
@@ -226,11 +273,15 @@ public with sharing class ExpenseSummaryService {
     return tiles;
   }
 
+  /** Blank category -> NONE, so "Uncategorised" is a filterable row. */
   private static String categoryKey(ExpenseTransactionData txn) {
     return String.isBlank(txn.category) ? ExpenseFilterData.NONE : txn.category;
   }
 
-  /** Budgeted categories show up even before anything is spent on them. */
+  /**
+   * Budgeted categories show up even before anything is spent on them, so
+   * the budget is visible (at 0%) from the first day of the month.
+   */
   private static void addBudgetedCategories(
     BucketBuilder spending,
     ExpenseConfigData config
@@ -242,6 +293,11 @@ public with sharing class ExpenseSummaryService {
     }
   }
 
+  /**
+   * Labels, icons and colours come from configuration after aggregation
+   * (keys are API values; labels may be translated). Adds budget progress
+   * when requested.
+   */
   private static List<ExpenseSummaryData.Bucket> styleCategories(
     List<ExpenseSummaryData.Bucket> buckets,
     ExpenseConfigData config,
@@ -269,6 +325,7 @@ public with sharing class ExpenseSummaryService {
     return buckets;
   }
 
+  /** Labels / icons for payment method buckets; NONE becomes "Not specified". */
   private static List<ExpenseSummaryData.Bucket> styleMethods(
     List<ExpenseSummaryData.Bucket> buckets,
     ExpenseConfigData config
@@ -285,6 +342,7 @@ public with sharing class ExpenseSummaryService {
     return buckets;
   }
 
+  /** Account buckets take the icon/colour of their account type (labels are set while adding). */
   private static List<ExpenseSummaryData.Bucket> styleAccounts(
     List<ExpenseSummaryData.Bucket> buckets,
     Map<String, ExpenseOptionData> styles
@@ -305,6 +363,7 @@ public with sharing class ExpenseSummaryService {
 
     /** The bucket for key, created empty if needed (counts nothing). */
     public ExpenseSummaryData.Bucket ensure(String key) {
+      // Null keys (no account / no card) share one bucket under ''.
       String mapKey = key ?? '';
       ExpenseSummaryData.Bucket bucket = this.buckets.get(mapKey);
       if (bucket == null) {
@@ -314,6 +373,7 @@ public with sharing class ExpenseSummaryService {
       return bucket;
     }
 
+    /** Adds one transaction's amount; returns the bucket so callers can set its label. */
     public ExpenseSummaryData.Bucket add(String key, Decimal amount) {
       ExpenseSummaryData.Bucket bucket = ensure(key);
       bucket.amount += amount;
@@ -322,6 +382,7 @@ public with sharing class ExpenseSummaryService {
       return bucket;
     }
 
+    /** Buckets sorted largest first, each with its share of the total. */
     public List<ExpenseSummaryData.Bucket> build() {
       List<ExpenseSummaryData.Bucket> result = this.buckets.values();
       for (ExpenseSummaryData.Bucket bucket : result) {
@@ -337,6 +398,7 @@ public with sharing class ExpenseSummaryService {
     }
   }
 
+  /** Largest amount first; ties by label so the order is stable between loads. */
   private class AmountComparator implements Comparator<ExpenseSummaryData.Bucket> {
     public Integer compare(
       ExpenseSummaryData.Bucket a,

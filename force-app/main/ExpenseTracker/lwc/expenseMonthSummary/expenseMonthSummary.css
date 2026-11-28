@@ -1,5 +1,7 @@
 @import "c/expenseTrackerStyles";
 
+/* auto-fit: as many tiles per row as fit, so new tiles (Home-Salary, tags)
+   wrap naturally on narrow screens without breakpoints. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -7,6 +9,8 @@
   margin-bottom: 1rem;
 }
 
+/* Every tile colour derives from one --tile-accent variable (strip, icon,
+   hover glow, active ring); the variants below only set that variable. */
 .tile {
   --tile-accent: var(--x-transfer);
   position: relative;
@@ -45,6 +49,7 @@
   outline-offset: 2px;
 }
 
+/* Ring in the tile's own colour shows which quick filter is on. */
 .tile_active {
   box-shadow:
     0 0 0 2px var(--tile-accent),
@@ -67,10 +72,12 @@
   --tile-accent: var(--x-credit);
 }
 
+/* Same pink as tag chips in the ledger, so a tag tile reads as "a tag". */
 .tile_tag {
   --tile-accent: #db2777;
 }
 
+/* Fallback only: the inline style from the category's Color__c overrides it. */
 .tile_separate {
   --tile-accent: var(--x-separate);
 }
@@ -104,6 +111,7 @@
   text-transform: uppercase;
 }
 
+/* Large amounts (₹1,47,520.68) ellipsize instead of widening the grid cell. */
 .tile-value {
   color: var(--x-ink);
   font-size: 1.375rem;
@@ -121,6 +129,7 @@
   font-size: 0.75rem;
 }
 
+/* Spans are inline by default; the bar needs block layout to take a width. */
 .tile .track {
   display: block;
   width: 100%;
@@ -130,6 +139,7 @@
   display: block;
 }
 
+/* Amber warning tucked under the tiles (negative margin offsets their gap). */
 .partial {
   margin: -0.5rem 0 1rem;
   color: #92400e;

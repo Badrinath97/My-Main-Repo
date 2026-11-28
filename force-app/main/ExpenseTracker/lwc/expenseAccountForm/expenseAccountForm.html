@@ -39,6 +39,9 @@
         value={draft.institution}
         onchange={handleChange}
       ></lightning-input>
+      <!-- Starting point for balances, so an existing account can be tracked
+           without back-filling its whole history. For credit types the label
+           switches to "Amount owed when added" (see openingLabel). -->
       <lightning-input
         data-field="openingBalance"
         type="number"
@@ -50,6 +53,9 @@
       ></lightning-input>
     </div>
 
+    <!-- Credit-only fields: limit (for utilisation), statement and due day
+         (for the next due date). Meaningless for a bank or cash account, so
+         hidden there; Apex also clears the limit for non-credit types. -->
     <template lwc:if={isCredit}>
       <div class="grid grid_three">
         <lightning-input
@@ -92,6 +98,8 @@
       onchange={handleChange}
     ></lightning-textarea>
 
+    <!-- Deactivating (rather than deleting) keeps past transactions linked
+         while hiding the account from new entries, e.g. a closed card. -->
     <lightning-input
       class="slds-m-top_small"
       data-field="isActive"

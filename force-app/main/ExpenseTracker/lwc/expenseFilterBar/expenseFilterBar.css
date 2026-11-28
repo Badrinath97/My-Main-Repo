@@ -8,12 +8,15 @@
   padding: 0.75rem;
 }
 
+/* auto-fit wraps the filters onto as many rows as the width needs, so the
+   bar works from a full-width app page down to a narrow sidebar region. */
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.5rem;
 }
 
+/* Search is the most used control and needs room for its placeholder. */
 .field_search {
   grid-column: span 2;
 }
@@ -28,10 +31,13 @@
 
 .focus-chip {
   --chip-color: #4f46e5;
+  /* Pushes sort and Clear to the right, keeping the focus chip on the left. */
   margin-right: auto;
   font-size: 0.75rem;
 }
 
+/* On phones the grid is a single column, where spanning two would create an
+   implicit extra column and cause horizontal scrolling. */
 @media (max-width: 30em) {
   .field_search {
     grid-column: auto;

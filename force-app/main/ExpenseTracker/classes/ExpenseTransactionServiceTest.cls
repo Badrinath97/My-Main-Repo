@@ -1,5 +1,11 @@
+/**
+ * Transaction service tests: month view, filters, truncation, saving with
+ * config-driven validation and ownership. All run as the tracker user so
+ * USER_MODE queries, FLS and private sharing behave as in production.
+ */
 @IsTest
 private class ExpenseTransactionServiceTest {
+  // A fixed date in a fixed month so results never depend on today's date.
   private static final Date MONTH_DAY = Date.newInstance(2026, 9, 15);
 
   @TestSetup
@@ -7,6 +13,12 @@ private class ExpenseTransactionServiceTest {
     ExpenseTestDataFactory.createTrackerUser();
   }
 
+  /**
+   * Mirrors a slice of the original spreadsheet (dividend, eggs, WiFi bill
+   * on a card, an SIP) across two dates, plus an entry next month that must
+   * be ignored. Proves day grouping/order, per-day totals by kind, and that
+   * the month summary separates income, spending, savings and credit.
+   */
   @IsTest
   static void getMonthGroupsByDayAndSummarises() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -95,6 +107,12 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /**
+   * Every user filter narrows the list while the summary stays the whole
+   * month (so tiles do not change when a tile or chip is clicked), and the
+   * instance scope - unlike user filters - applies to the summary too.
+   * Three small rows are enough to tell each filter apart.
+   */
   @IsTest
   static void userFiltersNarrowListButNotSummary() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -113,6 +131,7 @@ private class ExpenseTransactionServiceTest {
         'Credit Card',
         card.id
       );
+      // The factory helper has no tag parameter, so the tag is set afterwards.
       petrol.Tag__c = 'Bike';
       update petrol;
       ExpenseTestDataFactory.insertTransaction(
@@ -161,6 +180,7 @@ private class ExpenseTransactionServiceTest {
         ExpenseTransactionService.getMonth(byAccount).totalCount
       );
 
+      // NONE is how the UI asks for "Uncategorised" / "Not specified" rows.
       ExpenseFilterData uncategorised = ExpenseTestDataFactory.monthFilter(
         MONTH_DAY
       );
@@ -170,6 +190,8 @@ private class ExpenseTransactionServiceTest {
       Assert.areEqual(1, none.totalCount);
       Assert.areEqual('Misc', none.days[0].transactions[0].description);
 
+      // excludeCategories backs the Spent tile hiding Home-Salary categories;
+      // rows with no category must survive it (NOT IN alone drops nulls).
       ExpenseFilterData notFood = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
       notFood.excludeCategories = new List<String>{ 'Food' };
       ExpenseMonthData withoutFood = ExpenseTransactionService.getMonth(
@@ -196,6 +218,11 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /**
+   * More rows than maxRecords: the list is cut, flagged as truncated, the
+   * summary is flagged partial, and the newest rows are the ones kept.
+   * Inserted in bulk because no validation matters here.
+   */
   @IsTest
   static void truncatesAtMaxRecords() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -226,6 +253,11 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /**
+   * Full write cycle through the service: whitespace is trimmed, derived
+   * values (account name, credit, kind) come back on the saved DTO, an
+   * update keeps the record, tags feed suggestions, and delete removes it.
+   */
   @IsTest
   static void saveCreatesUpdatesAndDeletes() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -271,6 +303,10 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /**
+   * The recommended way to pay a card bill: a Transfer bank -> card. It is
+   * accepted with both accounts and counts as a transfer, not spending.
+   */
   @IsTest
   static void transferMovesMoneyBetweenAccounts() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -304,6 +340,7 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /** A stray "to" account on an Expense is dropped rather than moving money. */
   @IsTest
   static void toAccountIsClearedForTypesThatDoNotUseIt() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -326,6 +363,12 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /**
+   * One case per validation rule, each asserting on a message fragment so
+   * the user-facing wording is covered too. The config-driven rules use
+   * shipped values: Salary is income-only, Credit Card requires a credit
+   * account, Transfer needs a different "to" account.
+   */
   @IsTest
   static void validationErrors() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -445,6 +488,11 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /**
+   * Privacy: a second tracker user's record is invisible in the month view
+   * and cannot be deleted by Id. The record is created as that user so it
+   * is really owned by them (private sharing), not just by a different Id.
+   */
   @IsTest
   static void cannotTouchAnotherUsersTransactions() {
     User other = ExpenseTestDataFactory.createTrackerUser('OtherExpenseUser');
@@ -483,6 +531,7 @@ private class ExpenseTransactionServiceTest {
     }
   }
 
+  /** Asserts saveTransaction throws with a message containing the fragment. */
   private static void assertSaveFails(
     ExpenseTransactionData input,
     String expectedFragment

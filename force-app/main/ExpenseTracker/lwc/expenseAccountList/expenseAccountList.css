@@ -31,6 +31,9 @@
   color: var(--x-ink);
 }
 
+/* auto-fill (not auto-fit) keeps cards at a sensible width when a group has
+   only one or two accounts, instead of stretching one card across the page.
+   The 240px minimum also means phones get one card per row with no media query. */
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -44,6 +47,8 @@
   padding: 1rem;
 }
 
+/* Inactive accounts stay visible for their history, but faded so they don't
+   compete with accounts in use. */
 .card_inactive {
   opacity: 0.6;
 }
@@ -122,6 +127,8 @@
   font-size: 0.75rem;
 }
 
+/* Two columns of small stats; minmax(0, 1fr) stops a long amount from
+   widening its column and squeezing the other. */
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

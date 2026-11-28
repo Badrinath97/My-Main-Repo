@@ -1,5 +1,7 @@
 <template>
   <div class="ledger">
+    <!-- One card per date, mirroring the date-grouped rows of a monthly
+         expense sheet. -->
     <template for:each={groups} for:item="group">
       <section key={group.key} class="day glass" aria-label={group.fullLabel}>
         <header class="day-head">
@@ -16,6 +18,8 @@
               <span key={total.key} class={total.className}>{total.text}</span>
             </template>
           </div>
+          <!-- "+" on a day opens the form with that date pre-filled, so
+               back-filling a past day does not need the date picker. -->
           <button
             class="gloss gloss_small gloss_plus"
             data-date={group.isoDate}
@@ -44,6 +48,8 @@
                 ></lightning-icon>
               </span>
               <div class="row-main">
+                <!-- The description is a button so the most common action
+                     (edit) is one click and keyboard accessible. -->
                 <button
                   class="row-desc"
                   data-id={row.id}
@@ -72,6 +78,8 @@
                 </template>
               </div>
               <span class={row.amountClass}>{row.amountText}</span>
+              <!-- Less common actions live in a menu to keep rows uncluttered.
+                   Duplicate opens a pre-filled new entry for repeat purchases. -->
               <lightning-button-menu
                 class="row-menu"
                 data-id={row.id}

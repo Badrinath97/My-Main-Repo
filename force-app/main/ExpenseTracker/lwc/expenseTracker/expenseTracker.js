@@ -31,9 +31,23 @@ import {
   typesForFocus
 } from "c/expenseTrackerUtils";
 
+// Mirrors ExpenseFilterData.DEFAULT_MAX_RECORDS so a blank App Builder value behaves like Apex.
 const DEFAULT_MAX_RECORDS = 2000;
+// Tag suggestions in the form / filter: enough for personal use, small payload.
 const MAX_TAGS = 50;
 
+/**
+ * The user's filter state. Every key doubles as a "dimension" name that child
+ * components send back (chips, breakdown rows), so `dimension in EMPTY_FILTER`
+ * is used as a whitelist before applying one. Frozen so it can be spread safely.
+ *
+ * focus is the quick filter set by a summary tile:
+ *   '' | income | spent | saved   -> transaction types of that kind
+ *   credit                         -> creditOnly (credit method or credit account)
+ *   tile:<name>                    -> categories with Summary Tile = <name> (e.g. Home-Salary)
+ *   tag:<tag>                      -> spending with that tag (e.g. Bujji)
+ * buildRequest() translates it into the Apex ExpenseFilterData.
+ */
 const EMPTY_FILTER = Object.freeze({
   searchTerm: "",
   transactionType: "",
@@ -81,6 +95,7 @@ export default class ExpenseTracker extends LightningElement {
   /** Comma-separated tags shown as their own summary tiles, e.g. "Bujji". */
   @api tagTiles = "";
 
+  // ExpenseConfigData from a cacheable wire: picklists + custom metadata change rarely.
   config;
   year;
   month;
@@ -95,10 +110,15 @@ export default class ExpenseTracker extends LightningElement {
   isYearLoading = false;
   error;
 
+  // Request counters: month/year changes and filter clicks can fire several
+  // imperative calls in quick succession, and responses may come back out of
+  // order. Only the latest request is allowed to update the UI.
   _monthRequest = 0;
   _yearRequest = 0;
 
   connectedCallback() {
+    // Data is loaded imperatively (not wired) because getMonth/getAccounts read
+    // live data that changes on every save and must be refreshed on demand.
     const today = todayParts();
     this.year = today.year;
     this.month = today.month;
@@ -145,7 +165,12 @@ export default class ExpenseTracker extends LightningElement {
     return parseList(this.paymentMethods);
   }
 
-  /** Configuration narrowed to this instance's types and payment methods. */
+  /**
+   * Configuration narrowed to this instance's types and payment methods.
+   * The form and filter bar get this one, so a "Credit cards" page cannot
+   * create an Income entry it would never show. The raw config is still used
+   * where every option must be known (labels/icons of existing rows).
+   */
   get scopedConfig() {
     return scopeConfig(this.config, this.allowedTypes, this.allowedMethods);
   }
@@ -155,6 +180,7 @@ export default class ExpenseTracker extends LightningElement {
     const views = wanted.length
       ? VIEWS.filter((v) => wanted.includes(v.value))
       : VIEWS;
+    // A misspelt visibleViews value must not leave the component with no views.
     return (views.length ? views : VIEWS).map((v) => {
       const active = v.value === this.view;
       return {
@@ -210,6 +236,8 @@ export default class ExpenseTracker extends LightningElement {
       : this.year === today.year && this.month === today.month;
   }
 
+  // Tiles describe one month, so they are hidden on the Year view; the
+  // Accounts view shows balances instead.
   get showSummary() {
     return !this.hideSummary && !this.isYearView && !this.isAccountsView;
   }
@@ -218,6 +246,11 @@ export default class ExpenseTracker extends LightningElement {
     return !this.hideAddButton;
   }
 
+  /**
+   * The month summary from Apex. It is built from the whole (scoped) month and
+   * deliberately ignores the user's filters, so tiles always show real month
+   * totals while the list below is narrowed.
+   */
   get summary() {
     return this.monthData?.summary;
   }
@@ -257,6 +290,8 @@ export default class ExpenseTracker extends LightningElement {
       : `Nothing recorded for ${this.periodLabel} yet. Add your first expense, income or investment.`;
   }
 
+  // Panels are declared in INSIGHT_PANELS (utils), so a new breakdown is a
+  // config entry, not new markup.
   get insightPanels() {
     const summary = this.summary || {};
     return INSIGHT_PANELS.map((panel) => ({
@@ -293,7 +328,11 @@ export default class ExpenseTracker extends LightningElement {
       : base;
   }
 
-  /** Accounts offered in the transaction form: active ones plus any the record already uses. */
+  /**
+   * Accounts offered in the transaction form: active ones plus any the record
+   * already uses. Inactive accounts are kept for old entries so editing them
+   * does not silently drop (or fail on) the account they were recorded against.
+   */
   accountsFor(record) {
     return (this.accounts || []).filter(
       (a) =>
@@ -303,6 +342,13 @@ export default class ExpenseTracker extends LightningElement {
 
   // -------------------------------------------------------------- data
 
+  /**
+   * Translates UI state into the Apex ExpenseFilterData.
+   *   scope*            : App Builder limits - Apex applies them to list AND summary.
+   *   everything else  : user filters - Apex applies them to the list only.
+   * An explicit dropdown value (type, category, tag) always wins over what a
+   * tile focus implies, so the two can be combined without surprises.
+   */
   buildRequest() {
     const f = this.filter;
     return {
@@ -314,6 +360,8 @@ export default class ExpenseTracker extends LightningElement {
         ? [f.transactionType]
         : typesForFocus(this.config, this.focusKind(f.focus)),
       categories: f.category ? [f.category] : this.focusCategories(f.focus),
+      // Spent/Saved tiles exclude Home-Salary-style categories, so the list
+      // matches the tile total. A picked category overrides this.
       excludeCategories: f.category
         ? []
         : this.excludedCategories(this.focusKind(f.focus)),
@@ -321,13 +369,19 @@ export default class ExpenseTracker extends LightningElement {
       accountIds: f.accountId ? [f.accountId] : [],
       tag: f.tag || tagOfFocus(f.focus) || null,
       searchTerm: f.searchTerm || null,
+      // Credit is not a transaction type: Apex resolves which methods and
+      // account types are credit from configuration.
       creditOnly: f.focus === FOCUS.CREDIT,
       sortDirection: this.sortDirection,
       maxRecords: Number(this.maxRecords) || DEFAULT_MAX_RECORDS
     };
   }
 
-  /** A tag tile (e.g. Bujji) lists spending with that tag, like the Spent tile does. */
+  /**
+   * A tag tile (e.g. Bujji) lists spending with that tag, like the Spent tile
+   * does: the tile value comes from summary.spendingByTag (spent kind only),
+   * so the list uses the same type/category rules to add up to it.
+   */
   focusKind(focus) {
     return tagOfFocus(focus) ? FOCUS.SPENT : focus;
   }
@@ -350,7 +404,11 @@ export default class ExpenseTracker extends LightningElement {
       : [];
   }
 
-  /** Tile names offered by this instance (categories in its scope). */
+  /**
+   * Tile names offered by this instance (categories in its scope). Apex always
+   * returns every configured tile (even at zero), so an "Investments only"
+   * page would otherwise show an empty Home-Salary tile.
+   */
   get summaryTileNames() {
     return summaryTileNames(this.scopedConfig);
   }
@@ -404,6 +462,12 @@ export default class ExpenseTracker extends LightningElement {
     }
   }
 
+  /**
+   * Accounts with balances (all time) and in/out for the selected month, so it
+   * is reloaded whenever the month changes. Inactive accounts are included:
+   * the Accounts view lists them and old entries may still reference them.
+   * No request guard: the call is cheap and the last write simply wins.
+   */
   async loadAccounts() {
     try {
       this.accounts =
@@ -414,6 +478,7 @@ export default class ExpenseTracker extends LightningElement {
         })) || [];
     } catch (e) {
       this.accounts = [];
+      // Elsewhere accounts are optional context; only block the view that needs them.
       if (this.isAccountsView) {
         this.error = reduceErrors(e);
       }
@@ -428,7 +493,11 @@ export default class ExpenseTracker extends LightningElement {
     }
   }
 
-  /** After a change: reload whatever the current view shows. */
+  /**
+   * After a change: reload whatever the current view shows. Accounts reload
+   * too because every saved/deleted entry moves a balance; tags because a new
+   * tag should be suggested next time.
+   */
   reloadAfterChange() {
     if (this.isYearView) {
       this.loadYear();
@@ -460,6 +529,7 @@ export default class ExpenseTracker extends LightningElement {
       ));
       this.loadMonth();
     }
+    // Monthly in/out on the account cards follows the selected month.
     this.loadAccounts();
   }
 
@@ -486,6 +556,7 @@ export default class ExpenseTracker extends LightningElement {
     }
   }
 
+  /** Year view -> click a month: open it in Daily (or the first non-year view offered). */
   handleMonthSelect(event) {
     this.year = event.detail.year;
     this.month = event.detail.month;
@@ -498,6 +569,11 @@ export default class ExpenseTracker extends LightningElement {
 
   // ------------------------------------------------------------ filters
 
+  /**
+   * Merges filter changes and reloads the month. Filters only narrow the
+   * Daily list, so clicks from Insights pass switchToDaily to show the result
+   * (only when the instance offers the Daily view).
+   */
   applyFilter(changes, switchToDaily = false) {
     this.filter = { ...this.filter, ...changes };
     if (switchToDaily && this.viewOptions.some((v) => v.value === "daily")) {
@@ -519,16 +595,25 @@ export default class ExpenseTracker extends LightningElement {
     this.loadMonth();
   }
 
-  /** Summary tiles: a focus replaces the type filter. */
+  /**
+   * Summary tiles: a focus replaces the type filter (a tile and a different
+   * type would contradict each other and return nothing).
+   */
   handleFocusSelect(event) {
     const changes = { focus: event.detail.focus, transactionType: "" };
     if (this.filter.focus === FOCUS.CREDIT && changes.focus !== FOCUS.CREDIT) {
-      changes.accountId = ""; // a card picked in the credit split
+      // A card picked in the credit split only makes sense with the credit
+      // focus; leaving it set would silently narrow the next tile's list.
+      changes.accountId = "";
     }
     this.applyFilter(changes, this.isInsightsView);
   }
 
-  /** A card in the credit split: show only its entries (null = all cards). */
+  /**
+   * A card in the credit split: show only its entries (null = all cards).
+   * Reuses the generic account filter (Account__c or To_Account__c), so the
+   * list also shows bill payments made to that card.
+   */
   handleCreditCardSelect(event) {
     this.applyFilter({
       focus: FOCUS.CREDIT,
@@ -551,6 +636,8 @@ export default class ExpenseTracker extends LightningElement {
     if (!(dimension in EMPTY_FILTER)) {
       return;
     }
+    // Start from an empty filter: the row's total was computed for the whole
+    // month, so leftover filters would make the list disagree with it.
     this.applyFilter(
       { ...EMPTY_FILTER, [dimension]: key, focus: focus || "" },
       true
@@ -563,6 +650,8 @@ export default class ExpenseTracker extends LightningElement {
 
   // ------------------------------------------------------- transactions
 
+  // Rows already carry every field the form needs, so edit/duplicate/delete
+  // reuse the loaded data instead of another server round trip.
   findTransaction(id) {
     for (const day of this.days) {
       const match = (day.transactions || []).find((t) => t.id === id);
@@ -594,6 +683,7 @@ export default class ExpenseTracker extends LightningElement {
     const f = this.filter;
     const defaults = { transactionDate: date };
     const focusTypes = typesForFocus(this.config, this.focusKind(f.focus));
+    // Only pre-select a type the focus pins down unambiguously.
     const type =
       f.transactionType || (focusTypes.length === 1 ? focusTypes[0] : "");
     if (type) {
@@ -601,6 +691,8 @@ export default class ExpenseTracker extends LightningElement {
     } else if (this.allowedTypes.length) {
       defaults.transactionType = this.allowedTypes[0];
     }
+    // NONE ("Uncategorised" / "Not specified") is a filter value, not a real
+    // picklist value, so it is never copied into a new record.
     if (f.category && f.category !== NONE) {
       defaults.category = f.category;
     } else if (tileOfFocus(f.focus)) {
@@ -640,6 +732,8 @@ export default class ExpenseTracker extends LightningElement {
   handleDuplicate(event) {
     const record = this.findTransaction(event.detail.id);
     if (record) {
+      // Same entry without an id = a new record; dated today because a
+      // duplicate is usually a repeat purchase (e.g. daily milk).
       this.openTransactionForm({
         ...record,
         id: null,
@@ -648,6 +742,16 @@ export default class ExpenseTracker extends LightningElement {
     }
   }
 
+  /**
+   * Opens the transaction modal and refreshes once it closes.
+   *
+   * LightningModal resolves only on close, but "Save & add another" can save
+   * several entries before that. The form therefore fires a `saved` event per
+   * save, received through the `onsaved` handler passed to open() (modals are
+   * not in this component's template, so this is how their events arrive).
+   * Counting both the events and the close result means nothing is missed,
+   * even if the modal is dismissed with the X.
+   */
   async openTransactionForm(record) {
     let saved = 0;
     let last;
@@ -668,6 +772,9 @@ export default class ExpenseTracker extends LightningElement {
         saved += 1;
         last = event.detail?.transaction;
       },
+      // The form can create an account inline ("+ Add a Credit Card"). It
+      // keeps it in its own list; this tells us to reload ours so the new card
+      // appears on Cards & Accounts and in the next form.
       onaccountadded: (event) => {
         event.stopPropagation();
         accountAdded = true;
@@ -758,6 +865,7 @@ export default class ExpenseTracker extends LightningElement {
     try {
       await deleteAccount({ recordId: event.detail.id });
       this.toast("Deleted", `"${account?.name}" was deleted.`, "success");
+      // A filter on a deleted account would leave the list permanently empty.
       if (this.filter.accountId === event.detail.id) {
         this.filter = { ...this.filter, accountId: "" };
       }

@@ -1,5 +1,10 @@
 <template>
+  <!--
+    Container markup only: every view is a child component and all state lives
+    in expenseTracker.js, so children stay reusable and easy to test.
+  -->
   <lightning-card title={cardTitle} icon-name="standard:pricebook">
+    <!-- Plain <button> (not lightning-button) so the shared "gloss" styles apply. -->
     <template lwc:if={showAddButton}>
       <button
         class="gloss gbtn gloss_add"
@@ -27,6 +32,7 @@
               size="x-small"
             ></lightning-icon>
           </button>
+          <!-- aria-live: screen readers announce the new month after prev/next. -->
           <h2 class="period-label" aria-live="polite">{periodLabel}</h2>
           <button
             class="gloss"
@@ -50,6 +56,7 @@
           </button>
         </div>
 
+        <!-- Hidden when an instance offers a single view (visibleViews). -->
         <template lwc:if={showViewToggle}>
           <div class="views" role="group" aria-label="Views">
             <template for:each={viewOptions} for:item="option">
@@ -81,6 +88,7 @@
         </div>
       </template>
 
+      <!-- slds-is-relative keeps the spinner overlay inside this area, not the page. -->
       <div class="slds-is-relative content">
         <template lwc:if={showSpinner}>
           <lightning-spinner
@@ -89,6 +97,11 @@
           ></lightning-spinner>
         </template>
 
+        <!--
+          Tiles show whole-month totals (user filters don't change them) and act
+          as quick filters via focusselect. tile-names limits category tiles to
+          this instance's scope; tag-tiles comes from the App Builder property.
+        -->
         <template lwc:if={showSummary}>
           <c-expense-month-summary
             summary={summary}
@@ -100,6 +113,7 @@
           ></c-expense-month-summary>
         </template>
 
+        <!-- Per-card split, only while the "On credit cards" tile is active. -->
         <template lwc:if={showCreditSplit}>
           <c-expense-credit-split
             buckets={creditBuckets}
@@ -112,6 +126,7 @@
         </template>
 
         <template lwc:if={isDailyView}>
+          <!-- Scoped config: dropdowns only offer values this instance can show. -->
           <c-expense-filter-bar
             config={scopedConfig}
             accounts={accounts}
@@ -123,6 +138,10 @@
             onclear={handleClearFilters}
           ></c-expense-filter-bar>
 
+          <!--
+            Full (unscoped) config: rows may use values outside this instance's
+            scope (e.g. an old category) and still need their label and icon.
+          -->
           <template lwc:if={hasDays}>
             <c-expense-ledger
               days={days}
@@ -159,6 +178,7 @@
           </template>
         </template>
 
+        <!-- One generic breakdown per INSIGHT_PANELS entry (see expenseTrackerUtils). -->
         <template lwc:elseif={isInsightsView}>
           <div class="insights">
             <template for:each={insightPanels} for:item="panel">
@@ -202,6 +222,7 @@
       </div>
     </div>
 
+    <!-- Tells the user when a month was cut at maxRecords (list is partial). -->
     <template lwc:if={footerText}>
       <p slot="footer" class="slds-text-body_small slds-text-color_weak">
         {footerText}

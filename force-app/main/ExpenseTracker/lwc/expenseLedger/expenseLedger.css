@@ -46,6 +46,8 @@
   opacity: 0.85;
 }
 
+/* min-width: 0 lets this flex child shrink below its content, so a long date
+   label truncates with an ellipsis instead of pushing the totals off-card. */
 .day-title {
   display: flex;
   flex: 1 1 auto;
@@ -80,9 +82,12 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.375rem;
+  /* An amount must never break across lines ("₹1,00,\n000"). */
   white-space: nowrap;
 }
 
+/* Pill colours match the month tiles (spent red, saved indigo, income green,
+   transfer grey, Home-Salary teal) so the same kind reads the same everywhere. */
 .total_spent {
   background: var(--x-spent-soft);
   color: #9f1239;
@@ -125,6 +130,8 @@
   border-top: 1px dashed var(--x-line);
 }
 
+/* Takes the free space between icon and amount; min-width: 0 allows long
+   descriptions to ellipsize rather than squeeze the amount column. */
 .row-main {
   display: flex;
   flex: 1 1 auto;
@@ -133,6 +140,7 @@
   min-width: 0;
 }
 
+/* A button styled as text: clickable to edit, but reading like a sheet cell. */
 .row-desc {
   max-width: 100%;
   padding: 0;
@@ -195,6 +203,8 @@
     flex-wrap: wrap;
   }
 
+  /* Description takes the row next to the icon; the amount wraps below it,
+     indented to line up with the text rather than the icon. */
   .row-main {
     flex-basis: calc(100% - 3rem);
   }

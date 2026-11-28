@@ -10,6 +10,16 @@
  *
  * Every breakdown is a list of Buckets sorted by amount, so the UI can
  * render any of them with the same generic component.
+ *
+ * Why separate still reduces net: that money did leave the account (e.g.
+ * salary given to the family), so "left over" must reflect it. It is only
+ * kept out of "spent" so day-to-day spending is not inflated by it.
+ *
+ * Transfers are tracked (transferred) but never touch net: moving money
+ * between your own accounts is neither income nor spending.
+ *
+ * Totals are built in Apex from the loaded rows (not with SOQL aggregates),
+ * because a row's kind depends on configuration that SOQL cannot evaluate.
  */
 public class ExpenseSummaryData {
   @AuraEnabled
@@ -24,7 +34,11 @@ public class ExpenseSummaryData {
   public Decimal separate { get; set; }
   @AuraEnabled
   public Decimal net { get; set; }
-  /** Spending and savings paid on credit (credit payment method or credit account). */
+  /**
+   * Spending and savings paid on credit (credit payment method or credit account).
+   * A subset of what is already in spent/saved/separate - shown for
+   * information, never subtracted again from net.
+   */
   @AuraEnabled
   public Decimal creditSpent { get; set; }
   /** Spending divided by the days elapsed in the period. */
@@ -35,7 +49,7 @@ public class ExpenseSummaryData {
   public Decimal totalBudget { get; set; }
   @AuraEnabled
   public Integer transactionCount { get; set; }
-  /** True when the summary was built from a list cut at maxRecords. */
+  /** True when the summary was built from a list cut at maxRecords (totals would be understated). */
   @AuraEnabled
   public Boolean isPartial { get; set; }
 
@@ -58,11 +72,13 @@ public class ExpenseSummaryData {
   public List<Bucket> creditByAccount { get; set; }
   /**
    * One bucket per summary tile (key and label = tile name), in category sort
-   * order. Configured tiles are always present, even at zero.
+   * order. Configured tiles are always present, even at zero, so the tile row
+   * does not jump around from month to month.
    */
   @AuraEnabled
   public List<Bucket> separateTiles { get; set; }
 
+  /** Everything starts at zero / empty so callers can add with += and never null-check. */
   public ExpenseSummaryData() {
     this.income = 0;
     this.spent = 0;
@@ -84,7 +100,16 @@ public class ExpenseSummaryData {
     this.separateTiles = new List<Bucket>();
   }
 
-  /** One row of a breakdown. key is the filter value (null = not selectable). */
+  /**
+   * One row of a breakdown. key is the filter value (null = not selectable).
+   * The key doubles as the value the UI filters by when the row is clicked,
+   * which is why "Uncategorised" uses ExpenseFilterData.NONE as its key.
+   * One shape for every breakdown lets a single LWC (expenseBreakdown) render
+   * categories, payment methods, accounts and tags alike.
+   *
+   * Properties are public get/set (not private fields): only public
+   * @AuraEnabled properties are serialised to the LWC.
+   */
   public class Bucket {
     @AuraEnabled
     public String key { get; set; }
@@ -120,6 +145,7 @@ public class ExpenseSummaryData {
       this.color = ExpenseOptionData.DEFAULT_COLOR;
     }
 
+    /** Copies icon/colour from config; returns this so it can be chained after new. */
     public Bucket style(ExpenseOptionData option) {
       if (option != null) {
         this.iconName = option.iconName;

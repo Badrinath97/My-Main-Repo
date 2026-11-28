@@ -1,6 +1,13 @@
+/*
+ * Shared tokens and classes (glass, gloss, chips, amounts). Shadow DOM stops
+ * styles leaking between components, so each bundle imports the shared module.
+ */
 @import "c/expenseTrackerStyles";
 
-/* Tinted backdrop so the frosted panels stand out. */
+/*
+ * Tinted backdrop so the frosted panels stand out: backdrop-filter on .glass
+ * only shows when there is colour behind it.
+ */
 .surface {
   margin: 0 0.75rem;
   padding: 1rem;
@@ -59,6 +66,7 @@
   gap: 0.375rem;
 }
 
+/* Room for the loading spinner before any data has arrived. */
 .content {
   min-height: 8rem;
 }
@@ -101,6 +109,7 @@
     width: 100%;
   }
 
+  /* Visually hidden but still read by screen readers (assistive-text pattern). */
   .view-label {
     position: absolute;
     width: 1px;

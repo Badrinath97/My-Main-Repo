@@ -6,6 +6,17 @@
  *   regular account : balance     = opening + money in - money out
  *   credit account  : outstanding = opening + money out - money in
  *                     (balance = -outstanding, utilisation = outstanding / limit)
+ *
+ * Why balances are derived rather than stored: a stored running balance
+ * drifts as soon as a transaction is edited, deleted or back-dated. Summing
+ * the transactions every time keeps balances correct with no triggers.
+ *
+ * Why a credit account is inverted: on a card, spending increases what you
+ * owe and a bill payment (a Transfer whose To account is the card) reduces
+ * it - the opposite of a bank account.
+ *
+ * Why a DTO at all: the LWC only ever sees these camelCase properties, never
+ * field API names, so fields can be renamed or added without touching the UI.
  */
 public class ExpenseAccountData {
   @AuraEnabled
@@ -31,6 +42,8 @@ public class ExpenseAccountData {
   public String description { get; set; }
 
   // ---------------------------------------- derived (read-only)
+  // Filled by applyConfig / applyMovements. toRecord() ignores them, so a
+  // client sending them back on save cannot change anything.
   @AuraEnabled
   public String iconName { get; set; }
   @AuraEnabled
@@ -59,10 +72,12 @@ public class ExpenseAccountData {
   @AuraEnabled
   public Date nextDueDate { get; set; }
 
+  /** Used when the LWC sends an account to save; new accounts start active. */
   public ExpenseAccountData() {
     this.isActive = true;
   }
 
+  /** Maps a queried record. Balances start at the opening amount until applyMovements runs. */
   public ExpenseAccountData(Expense_Account__c rec) {
     this.id = rec.Id;
     this.name = rec.Name;
@@ -79,7 +94,13 @@ public class ExpenseAccountData {
     this.monthOutflow = 0;
   }
 
+  /**
+   * Behaviour comes from the account TYPE's configuration (custom metadata),
+   * not from the account's name, so a new type such as "Loan" can be marked
+   * as credit without code changes. Returns this for chaining.
+   */
   public ExpenseAccountData applyConfig(ExpenseConfigData config) {
+    // Unknown / unconfigured types fall back to defaults instead of failing.
     ExpenseOptionData option = config.findAccountType(this.accountType);
     this.iconName = option?.iconName ?? ExpenseOptionData.DEFAULT_ICON;
     this.color = option?.color ?? ExpenseOptionData.DEFAULT_COLOR;
@@ -91,6 +112,10 @@ public class ExpenseAccountData {
   /**
    * Fills balances from money moved in and out of the account (all time)
    * and during the selected month.
+   *
+   * The service computes the sums with aggregate queries and passes them in,
+   * so this class stays free of SOQL and is easy to unit test. "today" is a
+   * parameter (not Date.today()) for the same reason.
    */
   public ExpenseAccountData applyMovements(
     Decimal totalIn,
@@ -103,10 +128,16 @@ public class ExpenseAccountData {
     this.monthInflow = monthIn ?? 0;
     this.monthOutflow = monthOut ?? 0;
     if (this.isCredit == true) {
+      // For a card the opening amount is what was owed when it was added.
       this.outstanding = opening + (totalOut ?? 0) - (totalIn ?? 0);
+      // Negative balance keeps "money available" meaningful across all accounts.
       this.balance = -this.outstanding;
+      // Without a limit, available credit / utilisation are meaningless: leave null.
       if (this.creditLimit != null && this.creditLimit > 0) {
         this.availableCredit = this.creditLimit - this.outstanding;
+        // An overpaid card (negative outstanding) shows 0% rather than a negative bar.
+        // A ternary is used instead of Math.max(0, Decimal), which has no
+        // Integer/Decimal overload in Apex.
         Decimal owed = this.outstanding > 0 ? this.outstanding : 0;
         this.utilisationPercent = (owed /
           this.creditLimit *
@@ -120,6 +151,11 @@ public class ExpenseAccountData {
     return this;
   }
 
+  /**
+   * Maps back to an SObject for DML. Only user-editable fields are copied;
+   * derived values (balance, utilisation...) never reach the database.
+   * Is_Active__c defaults to true unless explicitly false.
+   */
   public Expense_Account__c toRecord() {
     return new Expense_Account__c(
       Id = this.id,
@@ -144,6 +180,7 @@ public class ExpenseAccountData {
       return null;
     }
     Date candidate = safeDate(today.year(), today.month(), dueDay);
+    // Already passed this month: the next due date is in the following month.
     if (candidate < today) {
       Date nextMonth = today.toStartOfMonth().addMonths(1);
       candidate = safeDate(nextMonth.year(), nextMonth.month(), dueDay);
@@ -151,6 +188,10 @@ public class ExpenseAccountData {
     return candidate;
   }
 
+  /**
+   * Date.newInstance would roll day 31 in a 30-day month over into the next
+   * month, so the day is clamped to the month's length (and to at least 1).
+   */
   private static Date safeDate(Integer year, Integer month, Integer day) {
     return Date.newInstance(
       year,

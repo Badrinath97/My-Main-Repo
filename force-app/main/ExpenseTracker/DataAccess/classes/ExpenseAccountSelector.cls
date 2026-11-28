@@ -1,6 +1,17 @@
 /**
  * Selector for Expense_Account__c. Every query against the object lives here.
  * All queries run in USER_MODE and are scoped to the running user's accounts.
+ *
+ * Why these choices:
+ *  - One place for queries: services hold business rules only, and the field
+ *    list is kept in sync in a single spot.
+ *  - USER_MODE: the platform enforces object/field permissions and sharing
+ *    for the running user, so no manual CRUD/FLS checks are needed.
+ *  - OwnerId = running user: this is a personal tracker. Even an admin with
+ *    "View All" only sees their own accounts here.
+ *  - Database.queryWithBinds: values are bound, never concatenated, so the
+ *    dynamic SOQL cannot be injected.
+ *  - inherited sharing: the caller (a with sharing service) decides sharing.
  */
 public inherited sharing class ExpenseAccountSelector {
   @TestVisible
@@ -17,6 +28,7 @@ public inherited sharing class ExpenseAccountSelector {
     'Description__c'
   };
 
+  /** Built from FIELDS so every query returns the same shape for ExpenseAccountData. */
   private static String selectClause() {
     return 'SELECT ' + String.join(FIELDS, ', ') + ' FROM Expense_Account__c';
   }
@@ -30,11 +42,18 @@ public inherited sharing class ExpenseAccountSelector {
     if (includeInactive != true) {
       soql += ' AND Is_Active__c = true';
     }
+    // Id as a tie-breaker keeps the order stable when two accounts share a name.
     soql += ' ORDER BY Name ASC, Id ASC';
     return Database.queryWithBinds(soql, binds, AccessLevel.USER_MODE);
   }
 
+  /**
+   * The running user's accounts among the given Ids. Ids owned by someone
+   * else are silently dropped, which is how services detect "not found or no
+   * access" without revealing whether the record exists.
+   */
   public List<Expense_Account__c> selectByIds(Set<Id> recordIds) {
+    // Skip the query (and a SOQL limit) when there is nothing to look up.
     if (recordIds == null || recordIds.isEmpty()) {
       return new List<Expense_Account__c>();
     }
@@ -47,6 +66,7 @@ public inherited sharing class ExpenseAccountSelector {
     return Database.queryWithBinds(soql, binds, AccessLevel.USER_MODE);
   }
 
+  /** One account, or null (rather than an exception) so callers choose the error message. */
   public Expense_Account__c selectById(Id recordId) {
     List<Expense_Account__c> records = selectByIds(new Set<Id>{ recordId });
     return records.isEmpty() ? null : records[0];

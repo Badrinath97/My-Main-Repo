@@ -1,10 +1,13 @@
 @import "c/expenseTrackerStyles";
 
+/* Panels sit in the container's Insights grid; min-width: 0 lets a grid item
+   shrink below its content so long labels ellipsize instead of overflowing. */
 :host {
   display: block;
   min-width: 0;
 }
 
+/* Equal-height panels in a grid row look tidier than ragged ones. */
 .panel {
   height: 100%;
   padding: 1rem;
@@ -81,6 +84,8 @@
   white-space: nowrap;
 }
 
+/* Rows are <button>s, whose content is phrasing-only; the bar spans must be
+   forced to block to take the full width inside the button. */
 .row .track,
 .row .fill {
   display: block;

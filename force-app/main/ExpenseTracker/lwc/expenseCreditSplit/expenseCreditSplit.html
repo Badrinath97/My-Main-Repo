@@ -21,12 +21,17 @@
     </header>
 
     <template lwc:if={hasRows}>
+      <!-- Visual column headings only; each row's button already reads its values. -->
       <div class="cols" aria-hidden="true">
         <span>Card</span>
         <span class="cols-right">{spentTitle}</span>
         <span class="cols-right">To repay</span>
       </div>
       <ul class="rows">
+        <!--
+          Each card is a toggle button that filters the list to that card.
+          "Card not specified" is disabled: it has no account to filter on.
+        -->
         <template for:each={rows} for:item="row">
           <li key={row.key}>
             <button

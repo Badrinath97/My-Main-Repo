@@ -1,5 +1,10 @@
+/**
+ * Account service tests, run as the tracker user so sharing/CRUD apply.
+ */
 @IsTest
 private class ExpenseAccountServiceTest {
+  // A fixed date (not today) so "this month" vs "last month" never depends
+  // on when the tests run.
   private static final Date MONTH_DAY = Date.newInstance(2026, 9, 15);
 
   @TestSetup
@@ -7,6 +12,13 @@ private class ExpenseAccountServiceTest {
     ExpenseTestDataFactory.createTrackerUser();
   }
 
+  /**
+   * One scenario covering every balance rule: a bank account (opening +
+   * in - out), a credit card (opening owed + spend - payments, utilisation
+   * against the limit, last month's spend counting towards outstanding but
+   * not "this month"), and a broker account receiving an SIP via To account.
+   * The expected values are written as sums so the rule is readable.
+   */
   @IsTest
   static void balancesAndCreditUtilisation() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -49,6 +61,8 @@ private class ExpenseAccountServiceTest {
         card.id
       );
       // Salary in, card bill paid from bank, SIP to broker.
+      // Transfer/Investment rows are inserted directly because they need
+      // To_Account__c, which the factory helper does not take.
       ExpenseTestDataFactory.insertTransaction(
         'Salary',
         MONTH_DAY,
@@ -96,6 +110,7 @@ private class ExpenseAccountServiceTest {
       Assert.areEqual(7000, bankResult.monthOutflow);
       Assert.isFalse(bankResult.isCredit);
 
+      // Credit: balance is the negative of what is owed; available = limit - owed.
       ExpenseAccountData cardResult = byName.get('Platinum CC');
       Assert.isTrue(cardResult.isCredit);
       Assert.areEqual(1000 + 3000 + 1000 - 2000, cardResult.outstanding);
@@ -111,6 +126,7 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /** The early return for users without accounts (no aggregate queries run). */
   @IsTest
   static void noAccountsReturnsEmptyList() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -120,6 +136,10 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /**
+   * Inactive accounts are hidden from pickers but still listed on request,
+   * so retired cards keep their history visible.
+   */
   @IsTest
   static void inactiveAccountsOnlyWhenAsked() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -141,6 +161,7 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /** A limit sent for a non-credit type is dropped; updates keep working. */
   @IsTest
   static void saveClearsCreditLimitForNonCreditAccounts() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -158,6 +179,7 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /** Service-level checks that run before any DML. */
   @IsTest
   static void saveValidation() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -173,6 +195,11 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /**
+   * An account with transactions cannot be deleted (history would lose its
+   * account) and the message suggests marking it inactive; an unused one
+   * can be. The final count proves only the unused one went.
+   */
   @IsTest
   static void deleteOnlyWhenUnused() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -210,6 +237,10 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /**
+   * Ownership guards. A User Id stands in for "an Id that is not one of my
+   * accounts": it is a valid Id the selector can never return.
+   */
   @IsTest
   static void requireAccountChecks() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -230,6 +261,12 @@ private class ExpenseAccountServiceTest {
     }
   }
 
+  /**
+   * Due dates: today counts as "next", a day that has passed rolls to next
+   * month, and a due day beyond the month's length (30 in February) clamps
+   * to the last day instead of overflowing into March. Pure date logic,
+   * so no user or records are needed.
+   */
   @IsTest
   static void nextDueDateRollsOverAndClamps() {
     Date today = Date.newInstance(2026, 1, 31);
@@ -249,6 +286,7 @@ private class ExpenseAccountServiceTest {
     Assert.isNull(ExpenseAccountData.nextDueDate(null, today));
   }
 
+  /** Asserts saveAccount throws with a message containing the fragment. */
   private static void assertSaveFails(
     ExpenseAccountData input,
     String expectedFragment

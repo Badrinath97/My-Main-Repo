@@ -1,5 +1,15 @@
+/**
+ * Configuration and filter-normalisation tests. No user or records needed:
+ * config is metadata plus describes, and filters are plain objects, so these
+ * run as the default test user without System.runAs.
+ */
 @IsTest
 private class ExpenseConfigServiceTest {
+  /**
+   * The shipped picklists + config records produce the behaviour the rest
+   * of the feature relies on (kinds, credit flags, Applies To). If someone
+   * edits a shipped record, this test names exactly what changed.
+   */
   @IsTest
   static void shippedConfigurationIsLoaded() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -45,6 +55,11 @@ private class ExpenseConfigServiceTest {
     Assert.isNull(config.findCategory(null));
   }
 
+  /**
+   * A type with no config (e.g. a picklist value added without a record)
+   * must still count somewhere; Outflow/spent is the safe default because
+   * it never inflates Income or Left over.
+   */
   @IsTest
   static void unknownTypesCountAsSpending() {
     ExpenseConfigData config = new ExpenseConfigData();
@@ -52,6 +67,12 @@ private class ExpenseConfigServiceTest {
     Assert.areEqual(ExpenseOptionData.KIND_SPENT, config.kindOf('X'));
   }
 
+  /**
+   * buildOptions with in-memory config records (custom metadata can be
+   * instantiated, though not inserted, in tests): covers hiding via
+   * Active = false, sort order, field mapping, Applies To parsing and the
+   * defaults for unconfigured values, independent of the shipped records.
+   */
   @IsTest
   static void buildOptionsMergesPicklistAndConfig() {
     List<Schema.PicklistEntry> entries = Expense_Transaction__c.Transaction_Type__c.getDescribe()
@@ -103,6 +124,11 @@ private class ExpenseConfigServiceTest {
     );
   }
 
+  /**
+   * normalize() is the guard for everything the client sends: month bounds,
+   * record cap, search length, blank list entries, reversed or too-long
+   * ranges. Lives here (not in a selector test) because it needs no data.
+   */
   @IsTest
   static void filterNormalizeDefaultsAndBounds() {
     ExpenseFilterData filter = new ExpenseFilterData();

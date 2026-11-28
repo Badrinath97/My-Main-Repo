@@ -5,6 +5,9 @@ import {
   formatMonthShort
 } from "c/expenseTrackerUtils";
 
+// Bars drawn per month. Home-Salary style amounts are deliberately not a
+// series: a fourth bar per month would crowd the chart, and those amounts are
+// shown in the table column and totals instead.
 const SERIES = [
   { key: "income", label: "Income" },
   { key: "spent", label: "Spent" },
@@ -15,6 +18,10 @@ const SERIES = [
  * Year overview: a bar per month for income, spending and savings, plus a
  * month-by-month table. Selecting a month fires `monthselect` with
  * detail { year, month }.
+ *
+ * Plain CSS bars instead of a chart library: no static resource, nothing to
+ * load, and the bars inherit the theme colours. Totals come from Apex
+ * aggregate queries (ExpenseYearData), so a year costs one SOQL query.
  */
 export default class ExpenseYearView extends LightningElement {
   /** ExpenseYearData */
@@ -22,7 +29,10 @@ export default class ExpenseYearView extends LightningElement {
   @api currencyCode;
   /** Highlighted month (1-12), e.g. the month last viewed. */
   @api activeMonth;
-  /** Name for amounts in category tiles, e.g. "Home-Salary". */
+  /**
+   * Name for amounts in category tiles, e.g. "Home-Salary". Passed in by the
+   * container from configuration, so this component never hard-codes it.
+   */
   @api separateLabel = "Set aside";
 
   get hasData() {
@@ -39,7 +49,13 @@ export default class ExpenseYearView extends LightningElement {
     );
   }
 
-  /** The category-tile column appears only when the year has such amounts. */
+  /**
+   * The category-tile column appears only when the year has such amounts.
+   * Users without Home-Salary style categories (or years before they started
+   * using one) keep the original four-column table instead of a column of
+   * zeros. Left over already subtracts these amounts, so the column explains
+   * why Income − Spent − Saved differs from Left over.
+   */
   get showSeparate() {
     return Number(this.yearData?.separate) > 0;
   }
@@ -101,6 +117,8 @@ export default class ExpenseYearView extends LightningElement {
       return [];
     }
     const money = (v) => formatCurrency(v, this.currencyCode);
+    // One shared scale for every bar of the year, so months compare at a
+    // glance. The floor of 1 avoids dividing by zero for an empty year.
     const max = Math.max(
       1,
       ...(y.months || []).flatMap((m) =>

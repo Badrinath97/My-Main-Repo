@@ -9,6 +9,9 @@ import {
   toOptions
 } from "c/expenseTrackerUtils";
 
+// Labels for the "Only: ..." chip. Category tiles (tile:<name>) and tag tiles
+// (tag:<tag>) are not listed here: their label is derived from the focus value
+// itself (see focusLabel), so new tiles need no change in this component.
 const FOCUS_LABELS = {
   [FOCUS.INCOME]: "Income",
   [FOCUS.SPENT]: "Spent",
@@ -20,6 +23,11 @@ const FOCUS_LABELS = {
  * Search, filter and sort controls for the ledger.
  * Fires `filterchange` with the changed keys only, e.g. { category: 'Food' },
  * `sorttoggle` and `clear`.
+ *
+ * The component is stateless: the container owns the filter and passes it
+ * back in. Firing only the changed keys lets the container merge them into
+ * its filter, so this bar never needs to know about filters it does not show
+ * (e.g. a focus set by clicking a summary tile).
  */
 export default class ExpenseFilterBar extends LightningElement {
   /** ExpenseConfigData (already scoped to the instance). */
@@ -34,6 +42,9 @@ export default class ExpenseFilterBar extends LightningElement {
   @api sortDirection = "DESC";
 
   connectedCallback() {
+    // Every filter change reloads the month from Apex. Debouncing the search
+    // box avoids one server call per keystroke: the search fires once the
+    // user pauses typing for 350 ms.
     this.fireSearch = debounce((searchTerm) => this.fire({ searchTerm }), 350);
   }
 
@@ -43,7 +54,15 @@ export default class ExpenseFilterBar extends LightningElement {
     return toOptions(this.config?.transactionTypes, "All types");
   }
 
-  /** Categories that fit the chosen type (or the focus' types). */
+  /**
+   * Categories that fit the chosen type (or the focus' types).
+   *
+   * Offering only matching categories keeps the user from picking a
+   * combination that can never return rows (e.g. "Salary" while the Spent tile
+   * is active). The same Applies To rules drive the transaction form, so the
+   * filter and the form always agree on which categories belong to a type.
+   * "Uncategorised" (NONE) is always offered so blank categories can be found.
+   */
   get categoryOptions() {
     const type = this.filter?.transactionType;
     const focusTypes = (this.config?.transactionTypes || [])
@@ -54,6 +73,7 @@ export default class ExpenseFilterBar extends LightningElement {
         return isAllowed(c.appliesTo, type);
       }
       if (focusTypes.length) {
+        // Categories without Applies To work with every type, so keep them.
         return (
           !c.appliesTo?.length ||
           c.appliesTo.some((t) => focusTypes.includes(t))
@@ -68,6 +88,8 @@ export default class ExpenseFilterBar extends LightningElement {
     ];
   }
 
+  // "Not specified" (NONE) finds entries saved without a payment method;
+  // Apex turns NONE into "field = NULL" (see ExpenseTransactionSelector.addIn).
   get methodOptions() {
     return [
       ...toOptions(this.config?.paymentMethods, "All payment methods"),
@@ -75,6 +97,8 @@ export default class ExpenseFilterBar extends LightningElement {
     ];
   }
 
+  // Inactive accounts stay filterable (their history still exists) but are
+  // marked, because the transaction form no longer offers them.
   get accountOptions() {
     return toOptions(
       (this.accounts || []).map((a) => ({
@@ -87,6 +111,8 @@ export default class ExpenseFilterBar extends LightningElement {
 
   get tagOptions() {
     const tags = [...(this.tags || [])];
+    // Only the most used tags are loaded. A tag picked from a ledger chip may
+    // not be among them; add it so the combobox can still show the selection.
     if (this.filter?.tag && !tags.includes(this.filter.tag)) {
       tags.unshift(this.filter.tag);
     }
@@ -137,6 +163,7 @@ export default class ExpenseFilterBar extends LightningElement {
 
   // ------------------------------------------------------------ handlers
 
+  // `|| ""` keeps a cleared search box as an empty string, never undefined.
   handleSearch(event) {
     this.fireSearch(event.detail.value || "");
   }
@@ -146,6 +173,8 @@ export default class ExpenseFilterBar extends LightningElement {
     const value = event.detail.value || "";
     const changes = { [field]: value };
     // A new type can invalidate the category; picking a type replaces the tile focus.
+    // (A tile focus also narrows types, so keeping both would make the type
+    // dropdown and the highlighted tile disagree about what is shown.)
     if (field === "transactionType") {
       changes.focus = "";
       const category = this.filter?.category;
@@ -170,6 +199,8 @@ export default class ExpenseFilterBar extends LightningElement {
   }
 
   handleClear() {
+    // The search input keeps its own typed value; reset it directly so the box
+    // empties at once instead of waiting for the container's new filter.
     const search = this.template.querySelector('[data-field="searchTerm"]');
     if (search) {
       search.value = "";

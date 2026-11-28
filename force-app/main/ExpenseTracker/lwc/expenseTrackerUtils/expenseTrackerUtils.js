@@ -1,8 +1,15 @@
 /**
  * Shared constants and helpers for the Expense Tracker components.
  * Import with: import { ... } from 'c/expenseTrackerUtils';
+ *
+ * A service module (no template) so every component formats money, dates and
+ * filters the same way, and the pure functions can be unit tested in Jest.
+ * String constants that mirror Apex values must stay in sync with the Apex
+ * class named next to them.
  */
 
+// The user's Salesforce locale/currency, so numbers follow their settings
+// (e.g. en-IN gives 1,00,000 grouping) without hard-coding a format.
 import LOCALE from "@salesforce/i18n/locale";
 import CURRENCY from "@salesforce/i18n/currency";
 
@@ -18,7 +25,11 @@ export const VIEWS = Object.freeze([
   { value: "year", label: "Year", iconName: "utility:event" }
 ]);
 
-/** Must match ExpenseOptionData.KIND_*. */
+/**
+ * Must match ExpenseOptionData.KIND_*. A "kind" is how an entry counts in
+ * totals; Apex derives it from configuration (type cash flow + savings flag +
+ * category Summary Tile), so the UI never hard-codes type names.
+ */
 export const KIND = Object.freeze({
   INCOME: "income",
   SPENT: "spent",
@@ -38,7 +49,12 @@ export const CASH_FLOW = Object.freeze({
 /** Must match ExpenseFilterData.NONE: filter value for "no category / no method". */
 export const NONE = "__none__";
 
-/** Summary tiles that act as quick filters ("focus"). */
+/**
+ * Summary tiles that act as quick filters ("focus"). Income/Spent/Saved reuse
+ * the KIND values so typesForFocus can match them directly. Category and tag
+ * tiles are dynamic, so they use prefixed values instead (see tileFocus and
+ * tagFocus below) rather than entries here.
+ */
 export const FOCUS = Object.freeze({
   INCOME: KIND.INCOME,
   SPENT: KIND.SPENT,
@@ -49,9 +65,12 @@ export const FOCUS = Object.freeze({
 /**
  * Panels on the Insights view. Each one renders a summary breakdown with the
  * generic c-expense-breakdown component; add or reorder entries freely.
- *   source    : ExpenseSummaryData property holding the buckets
+ *   key       : ExpenseSummaryData property holding the buckets
  *   dimension : filter applied when a row is clicked (category, paymentMethod, accountId, tag)
- *   focus     : quick filter applied together with the dimension
+ *   focus     : quick filter applied together with the dimension, so the list
+ *               matches the row (e.g. "Food" under spending shows only spent Food)
+ * Payment method / account panels use no focus because they cover spending
+ * and savings together.
  */
 export const INSIGHT_PANELS = Object.freeze([
   {
@@ -107,7 +126,11 @@ export const INSIGHT_PANELS = Object.freeze([
 
 // ------------------------------------------------------------------ parsing
 
-/** "Expense, Income , " -> ['Expense', 'Income'] */
+/**
+ * "Expense, Income , " -> ['Expense', 'Income']
+ * App Builder only has String properties, so multi-value settings are
+ * comma-separated; arrays are accepted too so callers need not care.
+ */
 export function parseList(value) {
   if (Array.isArray(value)) {
     return value.filter(Boolean);
@@ -118,7 +141,11 @@ export function parseList(value) {
     .filter(Boolean);
 }
 
-/** True when the list is empty (no restriction) or contains the value. */
+/**
+ * True when the list is empty (no restriction) or contains the value.
+ * Same rule as ExpenseOptionData.isAvailableFor in Apex ("Applies To" blank =
+ * everywhere), so UI options and server validation agree.
+ */
 export function isAllowed(list, value) {
   return !list || list.length === 0 || list.includes(value);
 }
@@ -135,7 +162,11 @@ export function findOption(options, value) {
   return (options || []).find((o) => o.value === value);
 }
 
-/** Transaction type values whose kind matches the focus (income/spent/saved). */
+/**
+ * Transaction type values whose kind matches the focus (income/spent/saved).
+ * Empty for credit and for tile/tag focus values: those filter by other fields
+ * (creditOnly, categories, tag), and an empty list means "all types" in Apex.
+ */
 export function typesForFocus(config, focus) {
   if (!config || !focus || focus === FOCUS.CREDIT) {
     return [];
@@ -145,6 +176,8 @@ export function typesForFocus(config, focus) {
     .map((t) => t.value);
 }
 
+// Focus is a single string (one tile active at a time), so dynamic tiles are
+// encoded with a prefix. The prefixes cannot collide with the fixed FOCUS values.
 const TILE_FOCUS_PREFIX = "tile:";
 
 /** Focus value for a category summary tile, e.g. "tile:Home-Salary". */
@@ -175,7 +208,9 @@ export function tagOfFocus(focus) {
 
 /**
  * Category values that have their own summary tile (Summary Tile in
- * configuration), optionally only those of one tile.
+ * configuration), optionally only those of one tile. Used both to list a
+ * tile's entries and to exclude them from the Spent/Saved lists, mirroring
+ * how Apex keeps them out of those totals.
  */
 export function separateCategories(config, tileName) {
   return (config?.categories || [])
@@ -185,7 +220,7 @@ export function separateCategories(config, tileName) {
     .map((c) => c.value);
 }
 
-/** Distinct summary tile names, in category order. */
+/** Distinct summary tile names, in category order (several categories may share one tile). */
 export function summaryTileNames(config) {
   return [
     ...new Set(
@@ -197,6 +232,8 @@ export function summaryTileNames(config) {
 /**
  * Narrows the configuration to an instance's allowed transaction types and
  * payment methods; categories follow the remaining types.
+ * Done client-side from the one cached config, so several differently scoped
+ * instances on a page share a single getConfig call.
  */
 export function scopeConfig(config, allowedTypes, allowedMethods) {
   if (!config) {
@@ -221,11 +258,17 @@ export function scopeConfig(config, allowedTypes, allowedMethods) {
 
 // ---------------------------------------------------------------- formatting
 
+// Intl.NumberFormat is relatively expensive to build and a month can render
+// hundreds of amounts, so one formatter per locale+currency is cached.
 const currencyFormatters = new Map();
 
-/** 1078.82 -> "₹1,078.82", 2000 -> "₹2,000" (user locale and currency). */
+/**
+ * 1078.82 -> "₹1,078.82", 2000 -> "₹2,000" (user locale and currency).
+ * Whole amounts drop ".00" to read like the source spreadsheet.
+ */
 export function formatCurrency(value, currencyCode) {
   const amount = Number(value) || 0;
+  // Instance property (e.g. INR) first, then the user's Salesforce currency.
   const currency = currencyCode || CURRENCY || "USD";
   const key = `${LOCALE}|${currency}`;
   let formatter = currencyFormatters.get(key);
@@ -238,6 +281,8 @@ export function formatCurrency(value, currencyCode) {
         maximumFractionDigits: 2
       });
     } catch {
+      // An invalid ISO code typed in App Builder throws; show plain numbers
+      // rather than breaking the whole component.
       formatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
     }
     currencyFormatters.set(key, formatter);
@@ -250,7 +295,7 @@ export function formatPercent(value) {
   return `${Math.round(Number(value) || 0)}%`;
 }
 
-/** Clamp to 0-100 for bar widths. */
+/** Clamp to 0-100 for bar widths (over-budget shows a full bar, not an overflow). */
 export function clampPercent(value) {
   return Math.max(0, Math.min(100, Number(value) || 0));
 }
@@ -265,7 +310,11 @@ export function barStyle(percent, color) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
-/** Local date -> "YYYY-MM-DD" (no UTC shift). */
+/**
+ * Local date -> "YYYY-MM-DD" (no UTC shift). toISOString() would convert to
+ * UTC and give yesterday's date for IST users before 5:30 am.
+ * Dates travel as ISO strings because Apex Date fields serialise that way.
+ */
 export function toIsoDate(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
@@ -279,7 +328,10 @@ export function todayParts() {
   return { year: now.getFullYear(), month: now.getMonth() + 1 };
 }
 
-/** { year, month } moved by delta months (month is 1-12). */
+/**
+ * { year, month } moved by delta months (month is 1-12). Counting months
+ * since year 0 handles year boundaries without special cases.
+ */
 export function shiftMonth(year, month, delta) {
   const index = year * 12 + (month - 1) + delta;
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
@@ -287,6 +339,7 @@ export function shiftMonth(year, month, delta) {
 
 /** First and last day of a month as ISO strings. */
 export function monthBounds(year, month) {
+  // Day 0 of the next month is the last day of this one (handles leap years).
   const last = new Date(year, month, 0).getDate();
   return {
     start: `${year}-${pad(month)}-01`,
@@ -294,11 +347,15 @@ export function monthBounds(year, month) {
   };
 }
 
+// String prefix check: avoids Date parsing and its time-zone pitfalls.
 export function isIsoInMonth(iso, year, month) {
   return typeof iso === "string" && iso.startsWith(`${year}-${pad(month)}-`);
 }
 
-/** Date-only values are read as UTC so they never shift a day. */
+/**
+ * Date-only values are read as UTC (and formatted with timeZone UTC below) so
+ * they never shift a day, whatever the browser's time zone.
+ */
 function utcDate(iso) {
   return new Date(`${iso}T00:00:00Z`);
 }
@@ -351,16 +408,22 @@ export function formatShortDate(iso) {
 
 // -------------------------------------------------------------------- misc
 
+/** Delays fn until typing pauses, so the search box doesn't call Apex per keystroke. */
 export function debounce(fn, wait = 300) {
   let timer;
   return (...args) => {
     clearTimeout(timer);
+    // A timer is the point of a debounce, hence the lint exception.
     // eslint-disable-next-line @lwc/lwc/no-async-operation
     timer = setTimeout(() => fn(...args), wait);
   };
 }
 
-/** Turns LDS / Apex / JS errors into a single readable message. */
+/**
+ * Turns LDS / Apex / JS errors into a single readable message. Covers the
+ * shapes Salesforce returns: AuraHandledException (body.message), DML
+ * validation rules (pageErrors / fieldErrors), arrays of errors, plain JS errors.
+ */
 export function reduceErrors(errors) {
   const list = Array.isArray(errors) ? errors : [errors];
   return list

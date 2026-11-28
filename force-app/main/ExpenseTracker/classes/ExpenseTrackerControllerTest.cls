@@ -1,10 +1,22 @@
+/**
+ * Tests for the @AuraEnabled facade. Business rules are covered in the
+ * service tests; here we only prove that every endpoint is wired to the
+ * right service and that errors reach the LWC as readable
+ * AuraHandledExceptions.
+ */
 @IsTest
 private class ExpenseTrackerControllerTest {
+  /** One tracker user for all tests (created once, reused via getTrackerUser). */
   @TestSetup
   static void setup() {
     ExpenseTestDataFactory.createTrackerUser();
   }
 
+  /**
+   * Walks every endpoint once in the order the UI uses them: config, add a
+   * card, add a card expense, read the month/accounts/year/tags, then clean
+   * up. One amount (321.8) flows through so each read can be cross-checked.
+   */
   @IsTest
   static void endToEndHappyPath() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -53,6 +65,7 @@ private class ExpenseTrackerControllerTest {
         ExpenseTrackerController.getTags(5)
       );
 
+      // Transaction first: an account still in use cannot be deleted.
       ExpenseTrackerController.deleteTransaction(saved.id);
       ExpenseTrackerController.deleteAccount(card.id);
       Assert.areEqual(0, ExpenseTrackerController.getMonth(null).totalCount);
@@ -60,6 +73,11 @@ private class ExpenseTrackerControllerTest {
     }
   }
 
+  /**
+   * Each write endpoint (and the period validation of the reads) must turn
+   * a service exception into an AuraHandledException carrying the
+   * service's own message, so the user sees why it failed.
+   */
   @IsTest
   static void serviceErrorsBecomeAuraHandledExceptions() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {
@@ -104,6 +122,11 @@ private class ExpenseTrackerControllerTest {
     }
   }
 
+  /**
+   * A validation rule failure must show the rule's message only, not the
+   * raw "Insert failed. FIELD_CUSTOM_VALIDATION_EXCEPTION..." text
+   * (see toAuraException's use of getDmlMessage).
+   */
   @IsTest
   static void dmlErrorsSurfaceValidationMessage() {
     System.runAs(ExpenseTestDataFactory.getTrackerUser()) {

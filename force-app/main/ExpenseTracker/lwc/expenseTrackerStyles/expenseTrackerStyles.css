@@ -8,9 +8,20 @@
  *   saved    indigo  (savings & investments)
  *   transfer slate   (between your own accounts)
  *   credit   amber   (credit card spending)
+ *   separate teal    (category tiles, e.g. Home-Salary)
+ *
+ * This is a CSS-only module (no JS, no template). Shadow DOM keeps each
+ * component's styles private, so sharing works by @import into every bundle.
+ * Jest cannot resolve a CSS-only module on its own, which is why
+ * jest.config.js maps "c/expenseTrackerStyles" to a stub.
  */
 
 /* ------------------------------------------------------------- tokens */
+/*
+ * Tokens live on :host because the file is imported into each component's
+ * shadow root; :root would not reach inside it. --x- prefix avoids clashing
+ * with SLDS styling hooks (--slds-*).
+ */
 :host {
   --x-income: #16a34a;
   --x-income-soft: #dcfce7;
@@ -24,6 +35,7 @@
   --x-credit-soft: #fef3c7;
   --x-separate: #0d9488;
   --x-separate-soft: #ccfbf1;
+  /* Text greys: primary, secondary, hints/placeholders. */
   --x-ink: #0f172a;
   --x-ink-soft: #475569;
   --x-ink-faint: #94a3b8;
@@ -33,6 +45,10 @@
 }
 
 /* ------------------------------------------------------------- glass */
+/*
+ * Frosted panel: translucent white + backdrop blur over the tinted surface
+ * of the container. The -webkit- prefix is still needed for Safari.
+ */
 .glass {
   background: rgba(255, 255, 255, 0.7);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -48,6 +64,8 @@
  * backdrop-filter gives every glass card its own stacking context, so a
  * dropdown or menu opened inside one card would be painted under the cards
  * after it. Lift the card that holds focus (open combobox / menu) above them.
+ * :focus-within is used because the dropdown is open exactly while its input
+ * or menu has focus, so no JS is needed to track it.
  */
 .glass:focus-within {
   position: relative;
@@ -55,6 +73,11 @@
 }
 
 /* ------------------------------------------------------------ amounts */
+/*
+ * tabular-nums gives every digit the same width so amounts line up in
+ * columns; nowrap stops "₹1,00,000" breaking across lines.
+ * amount_<kind> classes are built from the Apex kind (see KIND in utils).
+ */
 .amount {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -65,6 +88,7 @@
   color: var(--x-income);
 }
 
+/* Spending is the normal case, so it stays plain ink; red is kept for negatives. */
 .amount_spent {
   color: var(--x-ink);
 }
@@ -86,7 +110,11 @@
 }
 
 /* -------------------------------------------------------------- chips */
-/* Small labelled chip; colour comes from --chip-color set inline. */
+/*
+ * Small labelled chip; colour comes from --chip-color set inline (from the
+ * option's configured Color__c). color-mix derives the tint, border and text
+ * from that single colour, so any configured colour stays readable.
+ */
 .chip {
   --chip-color: #64748b;
   display: inline-flex;
@@ -128,6 +156,7 @@ button.chip:focus-visible {
 /* Round icon badge tinted with --chip-color. */
 .icon-badge {
   --chip-color: #64748b;
+  /* SLDS styling hook: the supported way to colour a lightning-icon inside. */
   --slds-c-icon-color-foreground-default: var(--chip-color);
   display: inline-flex;
   align-items: center;
@@ -142,6 +171,10 @@ button.chip:focus-visible {
 }
 
 /* ---------------------------------------------------------------- bars */
+/*
+ * Progress bars (budget, share, utilisation): width is set inline via
+ * barStyle(); fill_ok / fill_warn / fill_over colour it by threshold.
+ */
 .track {
   height: 6px;
   border-radius: 999px;
@@ -214,6 +247,12 @@ button.chip:focus-visible {
 }
 
 /* ----------------------------------------------- glossy icon buttons */
+/*
+ * Glossy buttons, the same look as the Media Tracker. Plain <button>s are
+ * styled instead of lightning-button because base components' internals
+ * can't be restyled from outside their shadow root. Variants only override
+ * the --gloss-* variables, so one rule set serves every colour.
+ */
 .gloss {
   --gloss-top: #ffffff;
   --gloss-mid: #eef2ff;
@@ -254,6 +293,7 @@ button.chip:focus-visible {
     filter 0.2s ease;
 }
 
+/* The highlight "shine" on the top half; ignores clicks so it never blocks the button. */
 .gloss::before {
   content: "";
   position: absolute;
@@ -380,6 +420,7 @@ button.chip:focus-visible {
   --gloss-glow: rgba(225, 29, 72, 0.45);
 }
 
+/* Respect the OS "reduce motion" setting: no hover lifts or animated bars. */
 @media (prefers-reduced-motion: reduce) {
   .gloss,
   button.chip,

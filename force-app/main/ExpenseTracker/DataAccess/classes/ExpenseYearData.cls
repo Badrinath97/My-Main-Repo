@@ -1,10 +1,15 @@
 /**
  * Data class for the year overview: income, spending and savings per month.
+ *
+ * Filled from SOQL aggregates (month x type x category) rather than loading a
+ * year of transactions, so the year view costs one small query regardless of
+ * how many entries exist. Uses the same kinds and net formula as the month
+ * summary, so a month's figures match between the two views.
  */
 public class ExpenseYearData {
   @AuraEnabled
   public Integer year { get; set; }
-  /** Always 12 entries, January first. */
+  /** Always 12 entries, January first (empty months included, so the chart has no gaps). */
   @AuraEnabled
   public List<MonthTotal> months { get; set; }
   @AuraEnabled
@@ -32,8 +37,13 @@ public class ExpenseYearData {
     this.net = 0;
   }
 
-  /** Adds an amount of the given kind (see ExpenseOptionData.KIND_*) to a month. */
+  /**
+   * Adds an amount of the given kind (see ExpenseOptionData.KIND_*) to a month.
+   * Transfers are ignored on purpose: moving money between your own accounts
+   * is neither income nor spending.
+   */
   public void add(Integer month, String kind, Decimal amount) {
+    // Defensive: bad aggregate rows are skipped rather than failing the view.
     if (month == null || month < 1 || month > 12 || amount == null) {
       return;
     }
@@ -51,10 +61,13 @@ public class ExpenseYearData {
       total.separate += amount;
       this.separate += amount;
     }
+    // Recomputed on every add (cheap) so net is never stale; same formula as
+    // ExpenseSummaryData.net.
     total.net = total.income - total.spent - total.saved - total.separate;
     this.net = this.income - this.spent - this.saved - this.separate;
   }
 
+  /** One month's totals. Public properties because only those serialise to the LWC. */
   public class MonthTotal {
     /** 1-12 */
     @AuraEnabled

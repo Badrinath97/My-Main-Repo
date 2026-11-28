@@ -1,5 +1,7 @@
 <template>
   <div class="bar glass">
+    <!-- Labels are hidden to keep the bar compact, but each control still has
+         a label so screen readers announce what it filters. -->
     <div class="fields">
       <lightning-input
         class="field field_search"
@@ -38,6 +40,8 @@
         value={filter.paymentMethod}
         onchange={handleChange}
       ></lightning-combobox>
+      <!-- Account and tag filters only appear once there is something to pick,
+           so a new user is not shown empty dropdowns. -->
       <template lwc:if={hasAccounts}>
         <lightning-combobox
           class="field"
@@ -63,6 +67,8 @@
     </div>
 
     <div class="actions">
+      <!-- A summary tile focus has no dropdown of its own; this chip shows it
+           and is the quickest way to drop it. -->
       <template lwc:if={focusLabel}>
         <button
           class="chip focus-chip"
