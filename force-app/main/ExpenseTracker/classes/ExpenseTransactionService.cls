@@ -40,7 +40,7 @@ public with sharing class ExpenseTransactionService {
     // "Credit only" is resolved from configuration (methods/account types
     // flagged Is_Credit) rather than hard-coding 'Credit Card', so a new
     // credit method such as Pay Later is picked up automatically.
-    if (normalized.creditOnly) {
+    if (normalized.creditOnly || normalized.excludeCredit) {
       normalized.creditPaymentMethods = config.creditPaymentMethods();
       normalized.creditAccountTypes = config.creditAccountTypes();
     }

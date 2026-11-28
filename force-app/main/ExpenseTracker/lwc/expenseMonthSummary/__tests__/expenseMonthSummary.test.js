@@ -54,7 +54,7 @@ describe("c-expense-month-summary", () => {
   });
 
   it("toggles the focus when a tile is clicked", () => {
-    const element = render({ activeFocus: "spent" });
+    const element = render({ activeFocus: "spent-no-credit" });
     const handler = jest.fn();
     element.addEventListener("focusselect", handler);
 
@@ -72,6 +72,27 @@ describe("c-expense-month-summary", () => {
         .querySelector(".tile_spent")
         .getAttribute("aria-pressed")
     ).toBe("true");
+  });
+
+  it("shows spending not paid by credit card on the Spent tile", () => {
+    const element = render({
+      summary: {
+        ...SUMMARY,
+        totalBudget: null,
+        spentExcludingCredit: 180,
+        averageDailySpendExcludingCredit: 6
+      }
+    });
+    const spent = element.shadowRoot.querySelector(".tile_spent");
+    expect(spent.querySelector(".tile-value").textContent).toBe("$180");
+    expect(spent.querySelector(".tile-hint").textContent).toBe("$6 / day");
+    const credit = element.shadowRoot.querySelector(".tile_credit");
+    expect(credit.querySelector(".tile-value").textContent).toBe("$1,078.82");
+
+    const handler = jest.fn();
+    element.addEventListener("focusselect", handler);
+    spent.click();
+    expect(handler.mock.calls[0][0].detail.focus).toBe("spent-no-credit");
   });
 
   describe("category tiles", () => {

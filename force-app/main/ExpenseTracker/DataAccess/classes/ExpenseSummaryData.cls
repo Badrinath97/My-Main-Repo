@@ -44,6 +44,16 @@ public class ExpenseSummaryData {
   /** Spending divided by the days elapsed in the period. */
   @AuraEnabled
   public Decimal averageDailySpend { get; set; }
+  /**
+   * Spending NOT paid by credit (the Spent tile). Credit card spending is
+   * shown on its own tile (creditSpent), so the user sees the two apart.
+   * spent still holds the full figure for Left over, budgets and Insights.
+   */
+  @AuraEnabled
+  public Decimal spentExcludingCredit { get; set; }
+  /** spentExcludingCredit divided by the days elapsed (the Spent tile's "/ day"). */
+  @AuraEnabled
+  public Decimal averageDailySpendExcludingCredit { get; set; }
   /** Sum of category budgets (null when no category has a budget). */
   @AuraEnabled
   public Decimal totalBudget { get; set; }
@@ -88,6 +98,8 @@ public class ExpenseSummaryData {
     this.net = 0;
     this.creditSpent = 0;
     this.averageDailySpend = 0;
+    this.spentExcludingCredit = 0;
+    this.averageDailySpendExcludingCredit = 0;
     this.transactionCount = 0;
     this.isPartial = false;
     this.spendingByCategory = new List<Bucket>();

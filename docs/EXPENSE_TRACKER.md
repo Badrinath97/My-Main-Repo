@@ -78,7 +78,9 @@ Each transaction type has a **cash flow** and a **savings** flag in configuratio
 | saved    | Savings flag set (not Inflow)                                            | Investment   |
 | transfer | Cash flow = Transfer (between your own accounts, not income or spending) | Transfer     |
 
-The month summary shows **Income**, **Spent**, **Saved & invested**, **On credit cards** (spending paid with a credit payment method or from a credit account) and **Left over** (income − spent − saved − category tiles).
+The month summary shows **Income**, **Spent**, **Saved & invested**, **On credit cards** (spending paid with a credit payment method or from a credit account) and **Left over** (income − all spending − saved − category tiles).
+
+The **Spent** tile shows only spending paid by regular methods (cash, UPI, debit card and so on). Credit card spending appears on **On credit cards** instead, and clicking Spent lists only the non-card entries. Card spending still counts everywhere else: Left over, budgets, the Insights breakdowns, the Year view and the day totals in the list.
 
 **Category tiles:** a category whose config record has a **Summary Tile** name (shipped: _Home_ → **Home-Salary**) gets its own tile. Its entries count as neither Spent nor Saved, so they are left out of Spent, spending by category and spending by tag, and the Spent filter. They still come off Left over, because the money did leave, and they still count towards credit card and payment-method totals. Categories with the same tile name share one tile. The Year view adds a column for them when a year has any.
 

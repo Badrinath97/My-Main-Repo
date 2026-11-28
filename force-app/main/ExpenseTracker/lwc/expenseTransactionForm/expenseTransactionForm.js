@@ -312,6 +312,20 @@ export default class ExpenseTransactionForm extends LightningModal {
     ) {
       draft.accountId = "";
     }
+    // New expense: "From account" is only for credit card spending (which
+    // card, for the per-card split). Choosing any non-credit "Paid with"
+    // resets it to None. Limited to a new Outflow entry without a "to"
+    // account, so edits, income ("Into account") and transfers / investments
+    // (where "From account" is the source of the money) keep their account.
+    if (
+      "paymentMethod" in changes &&
+      !this.isEdit &&
+      type?.cashFlow === CASH_FLOW.OUTFLOW &&
+      !type?.usesToAccount &&
+      method?.isCredit !== true
+    ) {
+      draft.accountId = "";
+    }
     if (draft.toAccountId && draft.toAccountId === draft.accountId) {
       draft.toAccountId = "";
     }

@@ -81,6 +81,12 @@ public class ExpenseFilterData {
   /** Only transactions paid by a credit payment method or from a credit account. */
   @AuraEnabled
   public Boolean creditOnly { get; set; }
+  /**
+   * The opposite of creditOnly: leave out credit-paid transactions. Used by
+   * the Spent tile, which shows spending paid by regular methods only.
+   */
+  @AuraEnabled
+  public Boolean excludeCredit { get; set; }
   /** 'ASC' = oldest first, anything else = newest first. */
   @AuraEnabled
   public String sortDirection { get; set; }
@@ -88,7 +94,8 @@ public class ExpenseFilterData {
   public Integer maxRecords { get; set; }
 
   /**
-   * Resolved by the service from configuration when creditOnly is set.
+   * Resolved by the service from configuration when creditOnly or
+   * excludeCredit is set.
    * Not @AuraEnabled: the client says "credit only" and the server decides
    * what counts as credit, so the rule cannot be bypassed from the browser.
    */
@@ -115,6 +122,7 @@ public class ExpenseFilterData {
       ? null
       : this.searchTerm.trim().left(MAX_SEARCH_LENGTH);
     this.creditOnly = this.creditOnly == true;
+    this.excludeCredit = this.excludeCredit == true;
     // Whitelisted to exactly 'ASC' / 'DESC' because it is concatenated into
     // ORDER BY (sort direction cannot be a bind variable).
     this.sortDirection = 'ASC'.equalsIgnoreCase(this.sortDirection)
@@ -146,7 +154,8 @@ public class ExpenseFilterData {
       !this.accountIds.isEmpty() ||
       this.tag != null ||
       this.searchTerm != null ||
-      this.creditOnly;
+      this.creditOnly ||
+      this.excludeCredit;
   }
 
   /**

@@ -65,11 +65,15 @@ export default class ExpenseMonthSummary extends LightningElement {
         subHint: this.otherIncomeHint(s, money)
       },
       {
-        key: FOCUS.SPENT,
+        // Spending paid by regular methods only: credit card spending has its
+        // own tile ("On credit cards"). Falls back to the full figure for a
+        // summary from an older server version without the split.
+        key: FOCUS.SPENT_NO_CREDIT,
+        cssKey: "spent",
         label: "Spent",
         iconName: "utility:cart",
-        value: money(s.spent),
-        hint: `${money(s.averageDailySpend)} / day`,
+        value: money(s.spentExcludingCredit ?? s.spent),
+        hint: `${money(s.averageDailySpendExcludingCredit ?? s.averageDailySpend)} / day`,
         // Its own row (subHint) so it stays visible when the budget bar
         // replaces the "/ day" hint.
         subHint: this.salaryLeftHint(s, money),

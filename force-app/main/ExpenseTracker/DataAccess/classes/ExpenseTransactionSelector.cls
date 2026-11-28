@@ -303,6 +303,18 @@ public inherited sharing class ExpenseTransactionSelector {
       binds.put('creditMethods', filter.creditPaymentMethods);
       binds.put('creditAccountTypes', filter.creditAccountTypes);
     }
+    if (filter.excludeCredit) {
+      // Exact negation of the creditOnly rule (the Spent tile's list). Blank
+      // method / no account are spelled out so those rows are always kept.
+      conditions.add(
+        '(Payment_Method__c = NULL OR Payment_Method__c NOT IN :creditMethods)'
+      );
+      conditions.add(
+        '(Account__c = NULL OR Account__r.Account_Type__c NOT IN :creditAccountTypes)'
+      );
+      binds.put('creditMethods', filter.creditPaymentMethods);
+      binds.put('creditAccountTypes', filter.creditAccountTypes);
+    }
     return ' WHERE ' + String.join(conditions, ' AND ');
   }
 

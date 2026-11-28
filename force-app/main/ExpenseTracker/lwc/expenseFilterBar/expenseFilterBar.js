@@ -16,7 +16,8 @@ const FOCUS_LABELS = {
   [FOCUS.INCOME]: "Income",
   [FOCUS.SPENT]: "Spent",
   [FOCUS.SAVED]: "Saved & invested",
-  [FOCUS.CREDIT]: "Credit cards"
+  [FOCUS.CREDIT]: "Credit cards",
+  [FOCUS.SPENT_NO_CREDIT]: "Spent (not on credit cards)"
 };
 
 /**
@@ -65,8 +66,13 @@ export default class ExpenseFilterBar extends LightningElement {
    */
   get categoryOptions() {
     const type = this.filter?.transactionType;
+    // The Spent tile's focus lists spending types, just without card payments.
+    const focusKind =
+      this.filter?.focus === FOCUS.SPENT_NO_CREDIT
+        ? FOCUS.SPENT
+        : this.filter?.focus;
     const focusTypes = (this.config?.transactionTypes || [])
-      .filter((t) => t.kind === this.filter?.focus)
+      .filter((t) => t.kind === focusKind)
       .map((t) => t.value);
     const categories = (this.config?.categories || []).filter((c) => {
       if (type) {

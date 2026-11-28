@@ -59,7 +59,11 @@ export const FOCUS = Object.freeze({
   INCOME: KIND.INCOME,
   SPENT: KIND.SPENT,
   SAVED: KIND.SAVED,
-  CREDIT: "credit"
+  CREDIT: "credit",
+  // The Spent tile: spending NOT paid by credit card (card spending has its
+  // own tile). Insights rows keep using SPENT, which includes card spending,
+  // so their lists still add up to their totals.
+  SPENT_NO_CREDIT: "spent-no-credit"
 });
 
 /**

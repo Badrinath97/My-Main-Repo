@@ -230,6 +230,14 @@ private class ExpenseSummaryServiceTest {
     );
 
     Assert.areEqual(1725, summary.creditSpent);
+    Assert.areEqual(1815, summary.spent, 'Full spending is unchanged');
+    Assert.areEqual(
+      90,
+      summary.spentExcludingCredit,
+      'Spent tile: only what was not paid by credit'
+    );
+    Assert.areEqual(3.00, summary.averageDailySpendExcludingCredit);
+    Assert.areEqual(-1815, summary.net, 'Left over still counts card spending');
     Assert.areEqual(3, summary.creditByAccount.size(), 'Two cards + unknown');
     Assert.areEqual(String.valueOf(coralId), summary.creditByAccount[0].key);
     Assert.areEqual(1000, summary.creditByAccount[0].amount);

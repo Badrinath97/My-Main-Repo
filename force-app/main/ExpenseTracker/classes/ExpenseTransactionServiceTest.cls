@@ -163,6 +163,30 @@ private class ExpenseTransactionServiceTest {
         'Summary covers the whole month'
       );
 
+      // The Spent tile's list: everything except the credit-paid entry.
+      Integer all = ExpenseTransactionService.getMonth(
+          ExpenseTestDataFactory.monthFilter(MONTH_DAY)
+        )
+        .totalCount;
+      ExpenseFilterData notCredit = ExpenseTestDataFactory.monthFilter(
+        MONTH_DAY
+      );
+      notCredit.excludeCredit = true;
+      ExpenseMonthData notCreditMonth = ExpenseTransactionService.getMonth(
+        notCredit
+      );
+      Assert.areEqual(all - 1, notCreditMonth.totalCount);
+      for (ExpenseDayData day : notCreditMonth.days) {
+        for (ExpenseTransactionData row : day.transactions) {
+          Assert.isFalse(row.isCredit, 'Credit entries are left out');
+        }
+      }
+      Assert.areEqual(
+        creditMonth.summary.spentExcludingCredit,
+        notCreditMonth.summary.spentExcludingCredit,
+        'Tiles ignore the list filter'
+      );
+
       ExpenseFilterData byTag = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
       byTag.tag = 'Bike';
       Assert.areEqual(1, ExpenseTransactionService.getMonth(byTag).totalCount);

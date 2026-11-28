@@ -372,6 +372,8 @@ export default class ExpenseTracker extends LightningElement {
       // Credit is not a transaction type: Apex resolves which methods and
       // account types are credit from configuration.
       creditOnly: f.focus === FOCUS.CREDIT,
+      // The Spent tile shows spending not paid by card, so its list must too.
+      excludeCredit: f.focus === FOCUS.SPENT_NO_CREDIT,
       sortDirection: this.sortDirection,
       maxRecords: Number(this.maxRecords) || DEFAULT_MAX_RECORDS
     };
@@ -383,7 +385,11 @@ export default class ExpenseTracker extends LightningElement {
    * so the list uses the same type/category rules to add up to it.
    */
   focusKind(focus) {
-    return tagOfFocus(focus) ? FOCUS.SPENT : focus;
+    // The Spent tile (SPENT_NO_CREDIT) also lists spending; credit is then
+    // removed with excludeCredit in buildRequest.
+    return tagOfFocus(focus) || focus === FOCUS.SPENT_NO_CREDIT
+      ? FOCUS.SPENT
+      : focus;
   }
 
   /** Tags that get their own summary tile (App Builder property). */

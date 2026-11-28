@@ -91,6 +91,12 @@ public with sharing class ExpenseSummaryService {
         savingsByCategory.add(categoryKey(txn), amount);
       } else {
         summary.spent += amount;
+        // The Spent tile shows spending paid by regular methods only; credit
+        // card spending is tracked on its own tile. summary.spent keeps the
+        // full figure because Left over, budgets and Insights rely on it.
+        if (txn.isCredit != true) {
+          summary.spentExcludingCredit += amount;
+        }
         spendingByCategory.add(categoryKey(txn), amount);
         if (String.isNotBlank(txn.tag)) {
           byTag.add(txn.tag, amount);
@@ -151,6 +157,11 @@ public with sharing class ExpenseSummaryService {
     }
     summary.averageDailySpend = averagePerDay(
       summary.spent,
+      startDate,
+      endDate
+    );
+    summary.averageDailySpendExcludingCredit = averagePerDay(
+      summary.spentExcludingCredit,
       startDate,
       endDate
     );
