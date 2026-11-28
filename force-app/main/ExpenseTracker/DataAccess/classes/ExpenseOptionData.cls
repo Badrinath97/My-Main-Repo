@@ -20,6 +20,8 @@ public class ExpenseOptionData {
   public static final String KIND_SPENT = 'spent';
   public static final String KIND_SAVED = 'saved';
   public static final String KIND_TRANSFER = 'transfer';
+  /** Spending or saving in a category with its own summary tile (e.g. Home-Salary). */
+  public static final String KIND_SEPARATE = 'separate';
 
   @AuraEnabled
   public String value { get; set; }
@@ -59,6 +61,12 @@ public class ExpenseOptionData {
   /** Categories: optional monthly budget. */
   @AuraEnabled
   public Decimal monthlyBudget { get; set; }
+  /**
+   * Categories: name of the summary tile its amounts are shown in, instead of
+   * Spent / Saved (still deducted from Left over). Blank = normal category.
+   */
+  @AuraEnabled
+  public String summaryTile { get; set; }
 
   public ExpenseOptionData(String value, String label) {
     this.value = value;
@@ -93,6 +101,9 @@ public class ExpenseOptionData {
     this.isCredit = config.Is_Credit__c == true;
     this.isSavings = config.Is_Savings__c == true;
     this.monthlyBudget = config.Monthly_Budget__c;
+    this.summaryTile = String.isBlank(config.Summary_Tile__c)
+      ? null
+      : config.Summary_Tile__c.trim();
     return this;
   }
 

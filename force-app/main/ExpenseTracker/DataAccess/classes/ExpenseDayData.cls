@@ -12,6 +12,9 @@ public class ExpenseDayData {
   public Decimal saved { get; set; }
   @AuraEnabled
   public Decimal transferred { get; set; }
+  /** Amounts in categories with their own summary tile (e.g. Home-Salary). */
+  @AuraEnabled
+  public Decimal separate { get; set; }
   @AuraEnabled
   public List<ExpenseTransactionData> transactions { get; set; }
 
@@ -21,6 +24,7 @@ public class ExpenseDayData {
     this.spent = 0;
     this.saved = 0;
     this.transferred = 0;
+    this.separate = 0;
     this.transactions = new List<ExpenseTransactionData>();
   }
 
@@ -33,6 +37,8 @@ public class ExpenseDayData {
       this.saved += amount;
     } else if (txn.kind == ExpenseOptionData.KIND_TRANSFER) {
       this.transferred += amount;
+    } else if (txn.kind == ExpenseOptionData.KIND_SEPARATE) {
+      this.separate += amount;
     } else {
       this.spent += amount;
     }

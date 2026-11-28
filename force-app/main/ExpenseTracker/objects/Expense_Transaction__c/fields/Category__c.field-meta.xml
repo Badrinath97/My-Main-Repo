@@ -87,6 +87,11 @@
                 <label>Family</label>
             </value>
             <value>
+                <fullName>Home</fullName>
+                <default>false</default>
+                <label>Home</label>
+            </value>
+            <value>
                 <fullName>EMI</fullName>
                 <default>false</default>
                 <label>EMI</label>

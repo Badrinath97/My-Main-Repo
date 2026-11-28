@@ -133,15 +133,15 @@ public inherited sharing class ExpenseTransactionSelector {
   }
 
   /**
-   * The running user's totals per calendar month and type within the range,
-   * limited to the given scope. Aliases: mon, typ, total.
+   * The running user's totals per calendar month, type and category within the
+   * range, limited to the given scope. Aliases: mon, typ, cat, total.
    */
   public List<AggregateResult> sumByMonthAndType(ExpenseFilterData scope) {
     Map<String, Object> binds = new Map<String, Object>();
     String soql =
-      'SELECT CALENDAR_MONTH(Transaction_Date__c) mon, Transaction_Type__c typ, SUM(Amount__c) total FROM Expense_Transaction__c' +
+      'SELECT CALENDAR_MONTH(Transaction_Date__c) mon, Transaction_Type__c typ, Category__c cat, SUM(Amount__c) total FROM Expense_Transaction__c' +
       buildWhereClause(scope, binds) +
-      ' GROUP BY CALENDAR_MONTH(Transaction_Date__c), Transaction_Type__c';
+      ' GROUP BY CALENDAR_MONTH(Transaction_Date__c), Transaction_Type__c, Category__c';
     return (List<AggregateResult>) Database.queryWithBinds(
       soql,
       binds,
@@ -202,6 +202,12 @@ public inherited sharing class ExpenseTransactionSelector {
       filter.transactionTypes
     );
     addIn(conditions, binds, 'Category__c', 'categories', filter.categories);
+    if (!filter.excludeCategories.isEmpty()) {
+      conditions.add(
+        '(Category__c = NULL OR Category__c NOT IN :excludeCategories)'
+      );
+      binds.put('excludeCategories', filter.excludeCategories);
+    }
     addIn(
       conditions,
       binds,

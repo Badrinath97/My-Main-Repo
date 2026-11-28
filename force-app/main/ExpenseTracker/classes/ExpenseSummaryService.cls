@@ -33,6 +33,10 @@ public with sharing class ExpenseSummaryService {
     BucketBuilder byTag = new BucketBuilder();
     BucketBuilder creditByAccount = new BucketBuilder();
     Map<String, ExpenseOptionData> accountStyles = new Map<String, ExpenseOptionData>();
+    Map<String, ExpenseSummaryData.Bucket> tiles = separateTiles(
+      summary,
+      config
+    );
 
     for (ExpenseTransactionData txn : transactions) {
       Decimal amount = txn.amount ?? 0;
@@ -48,8 +52,15 @@ public with sharing class ExpenseSummaryService {
         continue;
       }
 
-      // Money that left: spent or saved.
-      if (txn.kind == ExpenseOptionData.KIND_SAVED) {
+      // Money that left: spent, saved, or in a category with its own tile.
+      if (txn.kind == ExpenseOptionData.KIND_SEPARATE) {
+        summary.separate += amount;
+        ExpenseSummaryData.Bucket tile = tiles.get(txn.summaryTile);
+        if (tile != null) {
+          tile.amount += amount;
+          tile.count++;
+        }
+      } else if (txn.kind == ExpenseOptionData.KIND_SAVED) {
         summary.saved += amount;
         savingsByCategory.add(categoryKey(txn), amount);
       } else {
@@ -87,7 +98,19 @@ public with sharing class ExpenseSummaryService {
       }
     }
 
-    summary.net = summary.income - summary.spent - summary.saved;
+    summary.net =
+      summary.income -
+      summary.spent -
+      summary.saved -
+      summary.separate;
+    for (ExpenseSummaryData.Bucket tile : summary.separateTiles) {
+      tile.percent = summary.separate > 0
+        ? (tile.amount /
+            summary.separate *
+            100)
+            .setScale(1, System.RoundingMode.HALF_UP)
+        : 0;
+    }
     summary.averageDailySpend = averagePerDay(
       summary.spent,
       startDate,
@@ -151,7 +174,7 @@ public with sharing class ExpenseSummaryService {
     for (AggregateResult row : transactionSelector.sumByMonthAndType(scope)) {
       data.add(
         (Integer) row.get('mon'),
-        config.kindOf((String) row.get('typ')),
+        config.kindOf((String) row.get('typ'), (String) row.get('cat')),
         (Decimal) row.get('total')
       );
     }
@@ -179,6 +202,28 @@ public with sharing class ExpenseSummaryService {
     return days <= 0
       ? 0
       : (amount / days).setScale(2, System.RoundingMode.HALF_UP);
+  }
+
+  /**
+   * One empty bucket per configured summary tile, in category order, added
+   * to summary.separateTiles. Styled like the first category in the tile.
+   */
+  private static Map<String, ExpenseSummaryData.Bucket> separateTiles(
+    ExpenseSummaryData summary,
+    ExpenseConfigData config
+  ) {
+    Map<String, ExpenseSummaryData.Bucket> tiles = new Map<String, ExpenseSummaryData.Bucket>();
+    for (ExpenseOptionData category : config.categories) {
+      String name = category.summaryTile;
+      if (name == null || tiles.containsKey(name)) {
+        continue;
+      }
+      ExpenseSummaryData.Bucket tile = new ExpenseSummaryData.Bucket(name, name)
+        .style(category);
+      tiles.put(name, tile);
+      summary.separateTiles.add(tile);
+    }
+    return tiles;
   }
 
   private static String categoryKey(ExpenseTransactionData txn) {

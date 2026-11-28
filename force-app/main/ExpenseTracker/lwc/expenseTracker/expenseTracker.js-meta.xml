@@ -54,6 +54,12 @@
         description="ISO code used to display amounts, e.g. INR or USD. Leave blank to use your Salesforce currency."
       />
             <property
+        name="tagTiles"
+        type="String"
+        label="Tags with their own tile"
+        description="Comma-separated tags, e.g. Bujji. Each gets a summary tile with that month's spending for the tag; click it to list those expenses."
+      />
+            <property
         name="dayOrder"
         type="String"
         label="Order of dates"

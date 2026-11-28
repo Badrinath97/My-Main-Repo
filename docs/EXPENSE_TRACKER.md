@@ -78,7 +78,9 @@ Each transaction type has a **cash flow** and a **savings** flag in configuratio
 | saved    | Savings flag set (not Inflow)                                            | Investment   |
 | transfer | Cash flow = Transfer (between your own accounts, not income or spending) | Transfer     |
 
-The month summary shows **Income**, **Spent**, **Saved & invested**, **On credit cards** (spending paid with a credit payment method or from a credit account) and **Left over** (income − spent − saved).
+The month summary shows **Income**, **Spent**, **Saved & invested**, **On credit cards** (spending paid with a credit payment method or from a credit account) and **Left over** (income − spent − saved − category tiles).
+
+**Category tiles:** a category whose config record has a **Summary Tile** name (shipped: _Home_ → **Home-Salary**) gets its own tile. Its entries count as neither Spent nor Saved, so they are left out of Spent, spending by category and spending by tag, and the Spent filter. They still come off Left over, because the money did leave, and they still count towards credit card and payment-method totals. Categories with the same tile name share one tile. The Year view adds a column for them when a year has any.
 
 ### Account balances
 
@@ -126,6 +128,7 @@ Then:
 | Limit to transaction types           | _(all)_            | e.g. `Investment` for an "Investments" page                   |
 | Limit to payment methods             | _(all)_            | e.g. `Credit Card` for a "Credit cards" page                  |
 | Currency code                        | _(user currency)_  | e.g. `INR`                                                    |
+| Tags with their own tile             | _(none)_           | e.g. `Bujji`: a tile with the month's spending for that tag   |
 | Order of dates                       | newest             | `newest` or `oldest` (sheet order)                            |
 | Most transactions per month          | 2000               | Max 5000. Beyond it the list and totals say they are partial. |
 | Hide summary tiles / Hide Add button | false              |                                                               |
@@ -149,6 +152,7 @@ Every option is a picklist value. A matching `Expense_Option_Config__mdt` record
 | Requires Account                     | Payment Method                 | An account must be picked (which card was used)                         |
 | Credit                               | Payment Method, Account Type   | Tracked as credit: outstanding and utilisation                          |
 | Monthly Budget                       | Category                       | Shown against actual spending on the Insights view and Spent tile       |
+| Summary Tile                         | Category                       | Own tile with this name, kept out of Spent/Saved (e.g. `Home-Salary`)   |
 
 ### Common changes
 

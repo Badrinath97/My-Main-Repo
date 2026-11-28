@@ -170,6 +170,20 @@ private class ExpenseTransactionServiceTest {
       Assert.areEqual(1, none.totalCount);
       Assert.areEqual('Misc', none.days[0].transactions[0].description);
 
+      ExpenseFilterData notFood = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
+      notFood.excludeCategories = new List<String>{ 'Food' };
+      ExpenseMonthData withoutFood = ExpenseTransactionService.getMonth(
+        notFood
+      );
+      Boolean keptUncategorised = false;
+      for (ExpenseDayData day : withoutFood.days) {
+        for (ExpenseTransactionData row : day.transactions) {
+          Assert.areNotEqual('Food', row.category, 'Excluded category');
+          keptUncategorised |= row.category == null;
+        }
+      }
+      Assert.isTrue(keptUncategorised, 'Blank categories are kept');
+
       ExpenseFilterData scoped = ExpenseTestDataFactory.monthFilter(MONTH_DAY);
       scoped.scopePaymentMethods = new List<String>{ 'Cash' };
       ExpenseMonthData cashOnly = ExpenseTransactionService.getMonth(scoped);

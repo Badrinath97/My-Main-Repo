@@ -21,7 +21,8 @@ public inherited sharing class ExpenseOptionConfigSelector {
         Uses_To_Account__c,
         Is_Credit__c,
         Is_Savings__c,
-        Monthly_Budget__c
+        Monthly_Budget__c,
+        Summary_Tile__c
       FROM Expense_Option_Config__mdt
       ORDER BY Sort_Order__c ASC NULLS LAST
     ]) {

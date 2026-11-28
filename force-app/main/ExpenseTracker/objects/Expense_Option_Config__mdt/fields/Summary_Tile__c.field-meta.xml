@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Summary_Tile__c</fullName>
+    <label>Summary Tile</label>
+    <description
+  >Categories: show this category's amounts in their own summary tile with this name (e.g. Home-Salary) instead of Spent or Saved. Still deducted from Left over.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <inlineHelpText
+  >Leave blank for normal categories. Categories sharing a name share one tile.</inlineHelpText>
+    <length>40</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

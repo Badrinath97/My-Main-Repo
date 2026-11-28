@@ -147,6 +147,10 @@
   text-align: right;
 }
 
+.table_wide .table-row {
+  grid-template-columns: 1.5fr repeat(5, 1fr);
+}
+
 .table-row > :first-child {
   text-align: left;
 }
@@ -188,7 +192,8 @@ button.table-row:focus-visible {
     display: none;
   }
 
-  .table-row {
+  .table-row,
+  .table_wide .table-row {
     grid-template-columns: repeat(2, 1fr);
     text-align: left;
   }

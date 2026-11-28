@@ -94,6 +94,8 @@
             summary={summary}
             currency-code={currencyCode}
             active-focus={filter.focus}
+            tile-names={summaryTileNames}
+            tag-tiles={tagTileList}
             onfocusselect={handleFocusSelect}
           ></c-expense-month-summary>
         </template>
@@ -191,6 +193,7 @@
         <template lwc:elseif={isYearView}>
           <c-expense-year-view
             year-data={yearData}
+            separate-label={separateLabel}
             currency-code={currencyCode}
             active-month={month}
             onmonthselect={handleMonthSelect}

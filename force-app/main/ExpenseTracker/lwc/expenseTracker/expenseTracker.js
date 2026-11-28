@@ -21,7 +21,11 @@ import {
   parseList,
   reduceErrors,
   scopeConfig,
+  separateCategories,
   shiftMonth,
+  summaryTileNames,
+  tagOfFocus,
+  tileOfFocus,
   todayIso,
   todayParts,
   typesForFocus
@@ -74,6 +78,8 @@ export default class ExpenseTracker extends LightningElement {
   @api maxRecords = DEFAULT_MAX_RECORDS;
   @api hideSummary = false;
   @api hideAddButton = false;
+  /** Comma-separated tags shown as their own summary tiles, e.g. "Bujji". */
+  @api tagTiles = "";
 
   config;
   year;
@@ -306,16 +312,52 @@ export default class ExpenseTracker extends LightningElement {
       scopePaymentMethods: this.allowedMethods,
       transactionTypes: f.transactionType
         ? [f.transactionType]
-        : typesForFocus(this.config, f.focus),
-      categories: f.category ? [f.category] : [],
+        : typesForFocus(this.config, this.focusKind(f.focus)),
+      categories: f.category ? [f.category] : this.focusCategories(f.focus),
+      excludeCategories: f.category
+        ? []
+        : this.excludedCategories(this.focusKind(f.focus)),
       paymentMethods: f.paymentMethod ? [f.paymentMethod] : [],
       accountIds: f.accountId ? [f.accountId] : [],
-      tag: f.tag || null,
+      tag: f.tag || tagOfFocus(f.focus) || null,
       searchTerm: f.searchTerm || null,
       creditOnly: f.focus === FOCUS.CREDIT,
       sortDirection: this.sortDirection,
       maxRecords: Number(this.maxRecords) || DEFAULT_MAX_RECORDS
     };
+  }
+
+  /** A tag tile (e.g. Bujji) lists spending with that tag, like the Spent tile does. */
+  focusKind(focus) {
+    return tagOfFocus(focus) ? FOCUS.SPENT : focus;
+  }
+
+  /** Tags that get their own summary tile (App Builder property). */
+  get tagTileList() {
+    return parseList(this.tagTiles);
+  }
+
+  /** A category tile (e.g. Home-Salary) shows only its categories. */
+  focusCategories(focus) {
+    const tile = tileOfFocus(focus);
+    return tile ? separateCategories(this.config, tile) : [];
+  }
+
+  /** Spent and Saved leave out categories that have their own tile, matching the tiles. */
+  excludedCategories(focus) {
+    return focus === FOCUS.SPENT || focus === FOCUS.SAVED
+      ? separateCategories(this.config)
+      : [];
+  }
+
+  /** Tile names offered by this instance (categories in its scope). */
+  get summaryTileNames() {
+    return summaryTileNames(this.scopedConfig);
+  }
+
+  /** Year view column for category tiles, e.g. "Home-Salary". */
+  get separateLabel() {
+    return summaryTileNames(this.config).join(" & ") || "Set aside";
   }
 
   async loadMonth() {
@@ -551,7 +593,7 @@ export default class ExpenseTracker extends LightningElement {
   newRecordDefaults(date) {
     const f = this.filter;
     const defaults = { transactionDate: date };
-    const focusTypes = typesForFocus(this.config, f.focus);
+    const focusTypes = typesForFocus(this.config, this.focusKind(f.focus));
     const type =
       f.transactionType || (focusTypes.length === 1 ? focusTypes[0] : "");
     if (type) {
@@ -561,6 +603,18 @@ export default class ExpenseTracker extends LightningElement {
     }
     if (f.category && f.category !== NONE) {
       defaults.category = f.category;
+    } else if (tileOfFocus(f.focus)) {
+      // "+" while a category tile is active: pre-fill its first category.
+      const [category] = this.focusCategories(f.focus);
+      const option = (this.config?.categories || []).find(
+        (c) => c.value === category
+      );
+      if (option) {
+        defaults.category = option.value;
+        if (!type && option.appliesTo?.length === 1) {
+          defaults.transactionType = option.appliesTo[0];
+        }
+      }
     }
     if (f.paymentMethod && f.paymentMethod !== NONE) {
       defaults.paymentMethod = f.paymentMethod;
@@ -570,8 +624,8 @@ export default class ExpenseTracker extends LightningElement {
     if (f.accountId) {
       defaults.accountId = f.accountId;
     }
-    if (f.tag) {
-      defaults.tag = f.tag;
+    if (f.tag || tagOfFocus(f.focus)) {
+      defaults.tag = f.tag || tagOfFocus(f.focus);
     }
     return defaults;
   }

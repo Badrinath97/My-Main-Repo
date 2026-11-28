@@ -23,7 +23,9 @@ export const KIND = Object.freeze({
   INCOME: "income",
   SPENT: "spent",
   SAVED: "saved",
-  TRANSFER: "transfer"
+  TRANSFER: "transfer",
+  /** In a category with its own summary tile (e.g. Home-Salary). */
+  SEPARATE: "separate"
 });
 
 /** Must match ExpenseOptionData.FLOW_*. */
@@ -141,6 +143,55 @@ export function typesForFocus(config, focus) {
   return (config.transactionTypes || [])
     .filter((t) => t.kind === focus)
     .map((t) => t.value);
+}
+
+const TILE_FOCUS_PREFIX = "tile:";
+
+/** Focus value for a category summary tile, e.g. "tile:Home-Salary". */
+export function tileFocus(tileName) {
+  return `${TILE_FOCUS_PREFIX}${tileName}`;
+}
+
+/** The tile name of a tile focus, or null for any other focus. */
+export function tileOfFocus(focus) {
+  return typeof focus === "string" && focus.startsWith(TILE_FOCUS_PREFIX)
+    ? focus.slice(TILE_FOCUS_PREFIX.length)
+    : null;
+}
+
+const TAG_FOCUS_PREFIX = "tag:";
+
+/** Focus value for a tag tile, e.g. "tag:Bujji". */
+export function tagFocus(tag) {
+  return `${TAG_FOCUS_PREFIX}${tag}`;
+}
+
+/** The tag of a tag focus, or null for any other focus. */
+export function tagOfFocus(focus) {
+  return typeof focus === "string" && focus.startsWith(TAG_FOCUS_PREFIX)
+    ? focus.slice(TAG_FOCUS_PREFIX.length)
+    : null;
+}
+
+/**
+ * Category values that have their own summary tile (Summary Tile in
+ * configuration), optionally only those of one tile.
+ */
+export function separateCategories(config, tileName) {
+  return (config?.categories || [])
+    .filter((c) => {
+      return tileName ? c.summaryTile === tileName : Boolean(c.summaryTile);
+    })
+    .map((c) => c.value);
+}
+
+/** Distinct summary tile names, in category order. */
+export function summaryTileNames(config) {
+  return [
+    ...new Set(
+      (config?.categories || []).map((c) => c.summaryTile).filter(Boolean)
+    )
+  ];
 }
 
 /**

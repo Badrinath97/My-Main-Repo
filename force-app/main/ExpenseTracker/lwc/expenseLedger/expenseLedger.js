@@ -31,6 +31,14 @@ export default class ExpenseLedger extends LightningElement {
     return (this.days || []).map((day) => this.toGroup(day));
   }
 
+  /** Day total label for category-tile entries, e.g. "Home-Salary". */
+  separateLabel(day) {
+    const names = new Set(
+      (day.transactions || []).map((t) => t.summaryTile).filter(Boolean)
+    );
+    return names.size === 1 ? [...names][0] : "Set aside";
+  }
+
   toGroup(day) {
     const parts = formatDayParts(day.transactionDate);
     const money = (v) => formatCurrency(v, this.currencyCode);
@@ -47,6 +55,12 @@ export default class ExpenseLedger extends LightningElement {
         value: day.saved,
         label: "Saved",
         className: "total total_saved"
+      },
+      {
+        key: "separate",
+        value: day.separate,
+        label: this.separateLabel(day),
+        className: "total total_separate"
       },
       {
         key: "income",

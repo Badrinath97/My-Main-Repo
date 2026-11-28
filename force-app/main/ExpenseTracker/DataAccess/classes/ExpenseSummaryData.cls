@@ -4,7 +4,9 @@
  *   income  - money in (Inflow types)
  *   spent   - money out that was spent
  *   saved   - money set aside into savings / investments
- *   net     - income - spent - saved ("left over")
+ *   separate- amounts in categories with their own summary tile (e.g. Home-Salary),
+ *             counted in neither spent nor saved
+ *   net     - income - spent - saved - separate ("left over")
  *
  * Every breakdown is a list of Buckets sorted by amount, so the UI can
  * render any of them with the same generic component.
@@ -18,6 +20,8 @@ public class ExpenseSummaryData {
   public Decimal saved { get; set; }
   @AuraEnabled
   public Decimal transferred { get; set; }
+  @AuraEnabled
+  public Decimal separate { get; set; }
   @AuraEnabled
   public Decimal net { get; set; }
   /** Spending and savings paid on credit (credit payment method or credit account). */
@@ -52,12 +56,19 @@ public class ExpenseSummaryData {
   /** creditSpent split by card (key = account Id, null = card not specified). */
   @AuraEnabled
   public List<Bucket> creditByAccount { get; set; }
+  /**
+   * One bucket per summary tile (key and label = tile name), in category sort
+   * order. Configured tiles are always present, even at zero.
+   */
+  @AuraEnabled
+  public List<Bucket> separateTiles { get; set; }
 
   public ExpenseSummaryData() {
     this.income = 0;
     this.spent = 0;
     this.saved = 0;
     this.transferred = 0;
+    this.separate = 0;
     this.net = 0;
     this.creditSpent = 0;
     this.averageDailySpend = 0;
@@ -70,6 +81,7 @@ public class ExpenseSummaryData {
     this.outflowByAccount = new List<Bucket>();
     this.spendingByTag = new List<Bucket>();
     this.creditByAccount = new List<Bucket>();
+    this.separateTiles = new List<Bucket>();
   }
 
   /** One row of a breakdown. key is the filter value (null = not selectable). */

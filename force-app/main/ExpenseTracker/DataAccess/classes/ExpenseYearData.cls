@@ -13,6 +13,9 @@ public class ExpenseYearData {
   public Decimal spent { get; set; }
   @AuraEnabled
   public Decimal saved { get; set; }
+  /** Amounts in categories with their own summary tile (e.g. Home-Salary). */
+  @AuraEnabled
+  public Decimal separate { get; set; }
   @AuraEnabled
   public Decimal net { get; set; }
 
@@ -25,6 +28,7 @@ public class ExpenseYearData {
     this.income = 0;
     this.spent = 0;
     this.saved = 0;
+    this.separate = 0;
     this.net = 0;
   }
 
@@ -43,9 +47,12 @@ public class ExpenseYearData {
     } else if (kind == ExpenseOptionData.KIND_SAVED) {
       total.saved += amount;
       this.saved += amount;
+    } else if (kind == ExpenseOptionData.KIND_SEPARATE) {
+      total.separate += amount;
+      this.separate += amount;
     }
-    total.net = total.income - total.spent - total.saved;
-    this.net = this.income - this.spent - this.saved;
+    total.net = total.income - total.spent - total.saved - total.separate;
+    this.net = this.income - this.spent - this.saved - this.separate;
   }
 
   public class MonthTotal {
@@ -59,6 +66,8 @@ public class ExpenseYearData {
     @AuraEnabled
     public Decimal saved { get; set; }
     @AuraEnabled
+    public Decimal separate { get; set; }
+    @AuraEnabled
     public Decimal net { get; set; }
 
     public MonthTotal(Integer month) {
@@ -66,6 +75,7 @@ public class ExpenseYearData {
       this.income = 0;
       this.spent = 0;
       this.saved = 0;
+      this.separate = 0;
       this.net = 0;
     }
   }

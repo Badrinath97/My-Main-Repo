@@ -22,6 +22,8 @@ export default class ExpenseYearView extends LightningElement {
   @api currencyCode;
   /** Highlighted month (1-12), e.g. the month last viewed. */
   @api activeMonth;
+  /** Name for amounts in category tiles, e.g. "Home-Salary". */
+  @api separateLabel = "Set aside";
 
   get hasData() {
     return Boolean(this.yearData);
@@ -29,7 +31,21 @@ export default class ExpenseYearView extends LightningElement {
 
   get isEmpty() {
     const y = this.yearData || {};
-    return !(Number(y.income) || Number(y.spent) || Number(y.saved));
+    return !(
+      Number(y.income) ||
+      Number(y.spent) ||
+      Number(y.saved) ||
+      Number(y.separate)
+    );
+  }
+
+  /** The category-tile column appears only when the year has such amounts. */
+  get showSeparate() {
+    return Number(this.yearData?.separate) > 0;
+  }
+
+  get tableClass() {
+    return this.showSeparate ? "table table_wide glass" : "table glass";
   }
 
   get totals() {
@@ -55,6 +71,16 @@ export default class ExpenseYearView extends LightningElement {
         value: money(y.saved),
         className: "total-value amount amount_saved"
       },
+      ...(this.showSeparate
+        ? [
+            {
+              key: "separate",
+              label: this.separateLabel,
+              value: money(y.separate),
+              className: "total-value amount amount_separate"
+            }
+          ]
+        : []),
       {
         key: "net",
         label: "Left over",
@@ -100,6 +126,7 @@ export default class ExpenseYearView extends LightningElement {
         income: money(m.income),
         spent: money(m.spent),
         saved: money(m.saved),
+        separate: money(m.separate),
         net: money(net),
         netClass: net < 0 ? "amount amount_negative" : "amount"
       };

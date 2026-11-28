@@ -81,6 +81,102 @@ private class ExpenseSummaryServiceTest {
     Assert.areEqual(1, summary.incomeByCategory.size());
   }
 
+  /** Shipped category with Summary Tile = Home-Salary. */
+  private static final String HOME = 'Home';
+
+  @IsTest
+  static void summarizeKeepsTileCategoriesOutOfSpending() {
+    ExpenseConfigData config = ExpenseConfigService.getConfig();
+    String tileName = config.summaryTileOf(HOME);
+    Assert.isNotNull(tileName, 'Home ships with its own summary tile');
+
+    List<ExpenseTransactionData> txns = new List<ExpenseTransactionData>{
+      txn('Salary', 100000, 'Income', 'Salary', null, null, config),
+      txn('Lunch', 500, 'Expense', 'Food', 'Cash', 'Home', config),
+      txn('For home', 40000, 'Expense', HOME, 'Cash', 'Home', config),
+      txn('For home', 5000, 'Expense', HOME, 'Credit Card', null, config),
+      txn('Stocks', 2000, 'Investment', 'Stocks', 'UPI', null, config)
+    };
+
+    ExpenseSummaryData summary = ExpenseSummaryService.summarize(
+      txns,
+      config,
+      Date.newInstance(2026, 9, 1),
+      Date.newInstance(2026, 9, 30),
+      true
+    );
+
+    Assert.areEqual(500, summary.spent, 'Home is not spending');
+    Assert.areEqual(2000, summary.saved);
+    Assert.areEqual(45000, summary.separate);
+    Assert.areEqual(100000 - 500 - 2000 - 45000, summary.net);
+    Assert.areEqual(5000, summary.creditSpent, 'Still paid by credit');
+
+    ExpenseSummaryData.Bucket tile = findBucket(
+      summary.separateTiles,
+      tileName
+    );
+    Assert.areEqual(45000, tile.amount);
+    Assert.areEqual(2, tile.count);
+    Assert.areEqual(100.0, tile.percent);
+
+    for (ExpenseSummaryData.Bucket bucket : summary.spendingByCategory) {
+      Assert.areNotEqual(HOME, bucket.key, 'Not in spending by category');
+    }
+    Assert.areEqual(
+      500,
+      summary.spendingByTag[0].amount,
+      'Tags: spending only'
+    );
+    Assert.areEqual(
+      ExpenseOptionData.KIND_SEPARATE,
+      txns[2].kind,
+      'Ledger rows know they are separate'
+    );
+    Assert.areEqual(tileName, txns[2].summaryTile);
+  }
+
+  @IsTest
+  static void summarizeShowsConfiguredTilesAtZero() {
+    ExpenseConfigData config = ExpenseConfigService.getConfig();
+    ExpenseSummaryData summary = ExpenseSummaryService.summarize(
+      new List<ExpenseTransactionData>(),
+      config,
+      Date.newInstance(2026, 9, 1),
+      Date.newInstance(2026, 9, 30),
+      false
+    );
+    ExpenseSummaryData.Bucket tile = findBucket(
+      summary.separateTiles,
+      config.summaryTileOf(HOME)
+    );
+    Assert.areEqual(0, tile.amount);
+    Assert.areEqual(0, summary.separate);
+  }
+
+  @IsTest
+  static void kindOfOnlyMovesSpendingAndSaving() {
+    ExpenseConfigData config = ExpenseConfigService.getConfig();
+    Assert.areEqual(
+      ExpenseOptionData.KIND_SEPARATE,
+      config.kindOf('Expense', HOME)
+    );
+    Assert.areEqual(
+      ExpenseOptionData.KIND_SPENT,
+      config.kindOf('Expense', 'Food')
+    );
+    Assert.areEqual(
+      ExpenseOptionData.KIND_SPENT,
+      config.kindOf('Expense', null)
+    );
+    Assert.areEqual(
+      ExpenseOptionData.KIND_INCOME,
+      config.kindOf('Income', HOME),
+      'Income stays income'
+    );
+    Assert.isTrue(config.separateCategories().contains(HOME));
+  }
+
   @IsTest
   static void summarizeSplitsCreditByCard() {
     ExpenseConfigData config = ExpenseConfigService.getConfig();
@@ -168,17 +264,26 @@ private class ExpenseSummaryServiceTest {
           Transaction_Date__c = Date.newInstance(2027, 1, 5),
           Amount__c = 999,
           Transaction_Type__c = 'Expense'
+        ),
+        new Expense_Transaction__c(
+          Name = 'For home',
+          Transaction_Date__c = Date.newInstance(2026, 1, 7),
+          Amount__c = 10000,
+          Transaction_Type__c = 'Expense',
+          Category__c = HOME
         )
       };
 
       ExpenseYearData year = ExpenseSummaryService.getYear(2026, null, null);
       Assert.areEqual(12, year.months.size());
       Assert.areEqual(50000, year.months[0].income);
-      Assert.areEqual(15000, year.months[0].spent);
-      Assert.areEqual(35000, year.months[0].net);
+      Assert.areEqual(15000, year.months[0].spent, 'Home is not spending');
+      Assert.areEqual(10000, year.months[0].separate);
+      Assert.areEqual(25000, year.months[0].net);
       Assert.areEqual(5000, year.months[2].saved);
       Assert.areEqual(15000, year.spent);
-      Assert.areEqual(50000 - 15000 - 5000, year.net);
+      Assert.areEqual(10000, year.separate);
+      Assert.areEqual(50000 - 15000 - 5000 - 10000, year.net);
 
       ExpenseYearData upiOnly = ExpenseSummaryService.getYear(
         2026,

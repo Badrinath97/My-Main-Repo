@@ -22,6 +22,8 @@
   --x-transfer-soft: #f1f5f9;
   --x-credit: #d97706;
   --x-credit-soft: #fef3c7;
+  --x-separate: #0d9488;
+  --x-separate-soft: #ccfbf1;
   --x-ink: #0f172a;
   --x-ink-soft: #475569;
   --x-ink-faint: #94a3b8;
@@ -40,6 +42,16 @@
   box-shadow:
     0 8px 24px -14px rgba(30, 41, 99, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/*
+ * backdrop-filter gives every glass card its own stacking context, so a
+ * dropdown or menu opened inside one card would be painted under the cards
+ * after it. Lift the card that holds focus (open combobox / menu) above them.
+ */
+.glass:focus-within {
+  position: relative;
+  z-index: 5;
 }
 
 /* ------------------------------------------------------------ amounts */
@@ -63,6 +75,10 @@
 
 .amount_transfer {
   color: var(--x-transfer);
+}
+
+.amount_separate {
+  color: var(--x-separate);
 }
 
 .amount_negative {

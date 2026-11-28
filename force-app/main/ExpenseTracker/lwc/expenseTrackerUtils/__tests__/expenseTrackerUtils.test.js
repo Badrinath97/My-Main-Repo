@@ -11,7 +11,13 @@ import {
   parseList,
   reduceErrors,
   scopeConfig,
+  separateCategories,
   shiftMonth,
+  summaryTileNames,
+  tagFocus,
+  tagOfFocus,
+  tileFocus,
+  tileOfFocus,
   toIsoDate,
   toOptions,
   typesForFocus
@@ -120,5 +126,46 @@ describe("c-expense-tracker-utils", () => {
       })
     ).toBe("bad");
     expect(reduceErrors({ statusText: "Offline" })).toBe("Offline");
+  });
+});
+
+describe("summary tile helpers", () => {
+  const TILE_CONFIG = {
+    categories: [
+      { value: "Food" },
+      { value: "Home", summaryTile: "Home-Salary" },
+      { value: "Parents", summaryTile: "Home-Salary" },
+      { value: "Charity", summaryTile: "Giving" }
+    ]
+  };
+
+  it("round-trips a tile focus", () => {
+    expect(tileFocus("Home-Salary")).toBe("tile:Home-Salary");
+    expect(tileOfFocus("tile:Home-Salary")).toBe("Home-Salary");
+    expect(tileOfFocus("spent")).toBeNull();
+    expect(tileOfFocus(undefined)).toBeNull();
+  });
+
+  it("finds tile categories and names", () => {
+    expect(separateCategories(TILE_CONFIG)).toEqual([
+      "Home",
+      "Parents",
+      "Charity"
+    ]);
+    expect(separateCategories(TILE_CONFIG, "Home-Salary")).toEqual([
+      "Home",
+      "Parents"
+    ]);
+    expect(summaryTileNames(TILE_CONFIG)).toEqual(["Home-Salary", "Giving"]);
+    expect(summaryTileNames(undefined)).toEqual([]);
+  });
+});
+
+describe("tag tile helpers", () => {
+  it("round-trips a tag focus", () => {
+    expect(tagFocus("Bujji")).toBe("tag:Bujji");
+    expect(tagOfFocus("tag:Bujji")).toBe("Bujji");
+    expect(tagOfFocus("tile:Home-Salary")).toBeNull();
+    expect(tagOfFocus(null)).toBeNull();
   });
 });

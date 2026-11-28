@@ -45,9 +45,12 @@ public class ExpenseTransactionData {
   /** Inflow, Outflow or Transfer. */
   @AuraEnabled
   public String cashFlow { get; set; }
-  /** income, spent, saved or transfer - see ExpenseConfigData.kindOf. */
+  /** income, spent, saved, transfer or separate - see ExpenseConfigData.kindOf. */
   @AuraEnabled
   public String kind { get; set; }
+  /** For separate entries: the summary tile they count in (e.g. Home-Salary). */
+  @AuraEnabled
+  public String summaryTile { get; set; }
   /** Paid with a credit payment method or from a credit account. */
   @AuraEnabled
   public Boolean isCredit { get; set; }
@@ -78,7 +81,10 @@ public class ExpenseTransactionData {
 
   public ExpenseTransactionData applyConfig(ExpenseConfigData config) {
     this.cashFlow = config.cashFlowOf(this.transactionType);
-    this.kind = config.kindOf(this.transactionType);
+    this.kind = config.kindOf(this.transactionType, this.category);
+    this.summaryTile = this.kind == ExpenseOptionData.KIND_SEPARATE
+      ? config.summaryTileOf(this.category)
+      : null;
     this.isCredit =
       config.isCreditPaymentMethod(this.paymentMethod) ||
       config.isCreditAccountType(this.accountType);

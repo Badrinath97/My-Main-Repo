@@ -20,6 +20,10 @@
                     <value>daily,insights,accounts,year</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
+                    <name>tagTiles</name>
+                    <value>Bujji</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
                     <name>dayOrder</name>
                     <value>newest</value>
                 </componentInstanceProperties>

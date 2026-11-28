@@ -4,6 +4,7 @@
       <button
         key={tile.key}
         class={tile.className}
+        style={tile.style}
         data-key={tile.key}
         aria-pressed={tile.pressed}
         title={tile.title}
@@ -34,6 +35,9 @@
         </template>
         <template lwc:else>
           <span class="tile-hint">{tile.hint}</span>
+        </template>
+        <template lwc:if={tile.subHint}>
+          <span class="tile-hint">{tile.subHint}</span>
         </template>
       </button>
     </template>

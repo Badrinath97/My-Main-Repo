@@ -73,4 +73,160 @@ describe("c-expense-month-summary", () => {
         .getAttribute("aria-pressed")
     ).toBe("true");
   });
+
+  describe("category tiles", () => {
+    const WITH_TILE = {
+      ...SUMMARY,
+      separate: 105000,
+      separateTiles: [
+        {
+          key: "Home-Salary",
+          label: "Home-Salary",
+          amount: 105000,
+          iconName: "utility:home",
+          color: "#0d9488"
+        }
+      ]
+    };
+
+    it("adds a tile after Saved & invested", () => {
+      const element = render({ summary: WITH_TILE });
+      const labels = [
+        ...element.shadowRoot.querySelectorAll(".tile-label")
+      ].map((l) => l.textContent);
+      expect(labels).toEqual([
+        "Income",
+        "Spent",
+        "Saved & invested",
+        "Home-Salary",
+        "On credit cards",
+        "Left over"
+      ]);
+      const tile = element.shadowRoot.querySelector(".tile_separate");
+      expect(tile.querySelector(".tile-value").textContent).toBe("$105,000");
+      expect(tile.getAttribute("style")).toContain("#0d9488");
+    });
+
+    it("focuses on the tile when clicked", () => {
+      const element = render({ summary: WITH_TILE });
+      const handler = jest.fn();
+      element.addEventListener("focusselect", handler);
+      element.shadowRoot.querySelector(".tile_separate").click();
+      expect(handler.mock.calls[0][0].detail.focus).toBe("tile:Home-Salary");
+    });
+
+    it("only shows tiles in the instance's scope", () => {
+      const element = render({ summary: WITH_TILE, tileNames: [] });
+      expect(element.shadowRoot.querySelector(".tile_separate")).toBeNull();
+    });
+  });
+
+  describe("income hint", () => {
+    const hint = (element) =>
+      element.shadowRoot.querySelector(".tile_income .tile-hint").textContent;
+
+    it("shows the month's salary under the income total", () => {
+      const element = render({
+        summary: {
+          ...SUMMARY,
+          incomeByCategory: [
+            { key: "Refunds", label: "Refunds", amount: 50 },
+            { key: "Salary", label: "Salary", amount: 500 }
+          ]
+        }
+      });
+      expect(hint(element)).toBe("Salary $500");
+    });
+
+    it("falls back to Money in without salary", () => {
+      expect(hint(render())).toBe("Money in");
+    });
+  });
+
+  describe("salary after category tiles and tag tiles", () => {
+    const FULL = {
+      ...SUMMARY,
+      incomeByCategory: [{ key: "Salary", label: "Salary", amount: 1000 }],
+      separate: 600,
+      separateTiles: [
+        { key: "Home-Salary", label: "Home-Salary", amount: 600 }
+      ],
+      spendingByTag: [{ key: "Bujji", label: "Bujji", amount: 75, count: 3 }]
+    };
+    const NO_BUDGET = { ...FULL, totalBudget: null };
+
+    const spentRows = (element) =>
+      [...element.shadowRoot.querySelectorAll(".tile_spent .tile-hint")].map(
+        (h) => h.textContent
+      );
+
+    it("shows salary minus Home-Salary on a row below the daily average", () => {
+      expect(spentRows(render({ summary: NO_BUDGET }))).toEqual([
+        "$41.96 / day",
+        "$400 after Home-Salary"
+      ]);
+    });
+
+    it("keeps the row under the budget bar too", () => {
+      expect(spentRows(render({ summary: FULL }))).toEqual([
+        "63% of $2,000 budget",
+        "$400 after Home-Salary"
+      ]);
+    });
+
+    it("keeps only the daily average without salary or tiles", () => {
+      const element = render({ summary: { ...SUMMARY, totalBudget: null } });
+      expect(spentRows(element)).toEqual(["$41.96 / day"]);
+    });
+
+    it("adds a tile per tag with its spending, and focuses on click", () => {
+      const element = render({ summary: FULL, tagTiles: ["bujji", "Trip"] });
+      const tiles = element.shadowRoot.querySelectorAll(".tile_tag");
+      expect(tiles.length).toBe(2);
+      expect(tiles[0].querySelector(".tile-label").textContent).toBe("bujji");
+      expect(tiles[0].querySelector(".tile-value").textContent).toBe("$75");
+      expect(tiles[0].querySelector(".tile-hint").textContent).toBe(
+        "Spent · 3 entries"
+      );
+      expect(tiles[1].querySelector(".tile-value").textContent).toBe("$0");
+
+      const handler = jest.fn();
+      element.addEventListener("focusselect", handler);
+      tiles[0].click();
+      expect(handler.mock.calls[0][0].detail.focus).toBe("tag:Bujji");
+    });
+
+    it("shows no tag tiles by default", () => {
+      const element = render({ summary: FULL });
+      expect(element.shadowRoot.querySelector(".tile_tag")).toBeNull();
+    });
+  });
+
+  describe("other income row", () => {
+    const rows = (element) =>
+      [...element.shadowRoot.querySelectorAll(".tile_income .tile-hint")].map(
+        (h) => h.textContent
+      );
+
+    it("shows income beyond salary on a second row", () => {
+      const element = render({
+        summary: {
+          ...SUMMARY,
+          incomeByCategory: [{ key: "Salary", label: "Salary", amount: 500 }]
+        }
+      });
+      expect(rows(element)).toEqual(["Salary $500", "Other income $50"]);
+    });
+
+    it("has no second row when income is all salary or there is no salary", () => {
+      const allSalary = render({
+        summary: {
+          ...SUMMARY,
+          incomeByCategory: [{ key: "Salary", label: "Salary", amount: 550 }]
+        }
+      });
+      expect(rows(allSalary)).toEqual(["Salary $550"]);
+      expect(rows(render())).toEqual(["Money in"]);
+    });
+  });
 });

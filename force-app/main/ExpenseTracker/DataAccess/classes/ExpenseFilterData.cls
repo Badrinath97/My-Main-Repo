@@ -41,6 +41,9 @@ public class ExpenseFilterData {
   public List<String> transactionTypes { get; set; }
   @AuraEnabled
   public List<String> categories { get; set; }
+  /** Categories to leave out (blank categories are kept). */
+  @AuraEnabled
+  public List<String> excludeCategories { get; set; }
   @AuraEnabled
   public List<String> paymentMethods { get; set; }
   /** Matches either side of a transaction (Account__c or To_Account__c). */
@@ -69,6 +72,7 @@ public class ExpenseFilterData {
     this.scopePaymentMethods = clean(this.scopePaymentMethods);
     this.transactionTypes = clean(this.transactionTypes);
     this.categories = clean(this.categories);
+    this.excludeCategories = clean(this.excludeCategories);
     this.paymentMethods = clean(this.paymentMethods);
     this.accountIds = cleanIds(this.accountIds);
     this.tag = String.isBlank(this.tag) ? null : this.tag.trim();
@@ -96,6 +100,7 @@ public class ExpenseFilterData {
   public Boolean hasUserFilters() {
     return !this.transactionTypes.isEmpty() ||
       !this.categories.isEmpty() ||
+      !this.excludeCategories.isEmpty() ||
       !this.paymentMethods.isEmpty() ||
       !this.accountIds.isEmpty() ||
       this.tag != null ||

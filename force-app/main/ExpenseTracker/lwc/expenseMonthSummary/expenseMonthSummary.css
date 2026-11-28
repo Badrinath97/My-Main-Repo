@@ -67,6 +67,14 @@
   --tile-accent: var(--x-credit);
 }
 
+.tile_tag {
+  --tile-accent: #db2777;
+}
+
+.tile_separate {
+  --tile-accent: var(--x-separate);
+}
+
 .tile_net {
   --tile-accent: #0ea5e9;
 }

@@ -71,6 +71,39 @@ public class ExpenseConfigData {
     return ExpenseOptionData.KIND_SPENT;
   }
 
+  /**
+   * Kind of a transaction: the type's kind, except that spending or saving
+   * in a category with its own summary tile counts as separate.
+   */
+  public String kindOf(String transactionType, String category) {
+    String kind = kindOf(transactionType);
+    if (
+      (kind == ExpenseOptionData.KIND_SPENT ||
+      kind == ExpenseOptionData.KIND_SAVED) && summaryTileOf(category) != null
+    ) {
+      return ExpenseOptionData.KIND_SEPARATE;
+    }
+    return kind;
+  }
+
+  /** Name of the category's own summary tile, or null. */
+  public String summaryTileOf(String category) {
+    return String.isBlank(category)
+      ? null
+      : findCategory(category)?.summaryTile;
+  }
+
+  /** Categories that have their own summary tile. */
+  public List<String> separateCategories() {
+    List<String> result = new List<String>();
+    for (ExpenseOptionData category : this.categories) {
+      if (category.summaryTile != null) {
+        result.add(category.value);
+      }
+    }
+    return result;
+  }
+
   public Boolean isCreditPaymentMethod(String paymentMethod) {
     return findPaymentMethod(paymentMethod)?.isCredit == true;
   }

@@ -103,6 +103,11 @@
   color: var(--x-ink-soft);
 }
 
+.total_separate {
+  background: var(--x-separate-soft);
+  color: #115e59;
+}
+
 .rows {
   margin: 0;
   padding: 0;

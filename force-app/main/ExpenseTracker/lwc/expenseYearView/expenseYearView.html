@@ -54,12 +54,15 @@
       </div>
     </section>
 
-    <section class="table glass">
+    <section class={tableClass}>
       <div class="table-row table-head" aria-hidden="true">
         <span>Month</span>
         <span>Income</span>
         <span>Spent</span>
         <span>Saved</span>
+        <template lwc:if={showSeparate}>
+          <span>{separateLabel}</span>
+        </template>
         <span>Left over</span>
       </div>
       <template for:each={months} for:item="m">
@@ -76,6 +79,11 @@
           >
           <span class="amount" data-label="Spent">{m.spent}</span>
           <span class="amount amount_saved" data-label="Saved">{m.saved}</span>
+          <template lwc:if={showSeparate}>
+            <span class="amount amount_separate" data-label={separateLabel}
+              >{m.separate}</span
+            >
+          </template>
           <span class={m.netClass} data-label="Left over">{m.net}</span>
         </button>
       </template>

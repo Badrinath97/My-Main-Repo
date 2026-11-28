@@ -4,6 +4,8 @@ import {
   NONE,
   debounce,
   isAllowed,
+  tagOfFocus,
+  tileOfFocus,
   toOptions
 } from "c/expenseTrackerUtils";
 
@@ -105,7 +107,9 @@ export default class ExpenseFilterBar extends LightningElement {
   // --------------------------------------------------------------- state
 
   get focusLabel() {
-    return FOCUS_LABELS[this.filter?.focus] || "";
+    const focus = this.filter?.focus;
+    const tag = tagOfFocus(focus);
+    return FOCUS_LABELS[focus] || tileOfFocus(focus) || (tag ? `#${tag}` : "");
   }
 
   get hasActiveFilters() {
