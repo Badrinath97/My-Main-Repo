@@ -1,0 +1,170 @@
+import { createElement } from "lwc";
+import AgeTracker from "c/ageTracker";
+import getProfiles from "@salesforce/apex/AgeTrackerController.getProfiles";
+import getRelationships from "@salesforce/apex/AgeTrackerController.getRelationships";
+import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
+import AgeProfileForm from "c/ageProfileForm";
+import LightningConfirm from "lightning/confirm";
+
+jest.mock(
+  "@salesforce/apex/AgeTrackerController.getProfiles",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/AgeTrackerController.getRelationships",
+  () => {
+    const { createApexTestWireAdapter } = require("@salesforce/sfdx-lwc-jest");
+    return { default: createApexTestWireAdapter(jest.fn()) };
+  },
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/AgeTrackerController.deleteProfile",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+// lightning/modal has no Jest stub; the form is exercised in the org.
+jest.mock(
+  "c/ageProfileForm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+jest.mock(
+  "lightning/confirm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+
+const PEOPLE = [
+  {
+    id: "a01000000000001",
+    name: "Amma",
+    birthDate: "1965-12-21",
+    relationship: "Mother"
+  },
+  {
+    id: "a01000000000002",
+    name: "Ravi",
+    birthDate: "1990-05-17",
+    relationship: "Friend"
+  }
+];
+
+// eslint-disable-next-line @lwc/lwc/no-async-operation
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function mount(props = {}) {
+  const el = createElement("c-age-tracker", { is: AgeTracker });
+  Object.assign(el, props);
+  document.body.appendChild(el);
+  return el;
+}
+
+const cards = (el) => [...el.shadowRoot.querySelectorAll("li.person")];
+const unit = (card, name) =>
+  card.querySelector(`[data-unit="${name}"]`).textContent;
+
+describe("c-age-tracker", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["setTimeout"] });
+    jest.setSystemTime(new Date(2026, 11, 21, 10, 0, 0)); // 21 Dec 2026, local
+    getProfiles.mockResolvedValue(PEOPLE);
+  });
+
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+    jest.useRealTimers();
+    jest.clearAllMocks();
+  });
+
+  it("shows each person's age in years, months and days", async () => {
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    const [amma, ravi] = cards(el);
+    expect(amma.querySelector(".person__name").textContent).toBe("Amma");
+    expect([
+      unit(amma, "years"),
+      unit(amma, "months"),
+      unit(amma, "days")
+    ]).toEqual(["61", "0", "0"]);
+    expect([
+      unit(ravi, "years"),
+      unit(ravi, "months"),
+      unit(ravi, "days")
+    ]).toEqual(["36", "7", "4"]);
+    expect(ravi.textContent).toContain("Turns 37 on 17 May 2027");
+    expect(ravi.textContent).toContain("in 147 days");
+  });
+
+  it("puts the next birthday first and celebrates birthdays today", async () => {
+    const el = mount();
+    await flush();
+    expect(cards(el)[0].querySelector(".person__name").textContent).toBe(
+      "Amma"
+    );
+    expect(cards(el)[0].classList).toContain("person_birthday");
+    expect(
+      el.shadowRoot.querySelector('[data-id="birthday-banner"]').textContent
+    ).toContain("Amma celebrates their 61st birthday today!");
+  });
+
+  it("updates the ages when the day changes", async () => {
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    jest.setSystemTime(new Date(2026, 11, 22, 0, 0, 5));
+    document.dispatchEvent(new CustomEvent("visibilitychange"));
+    await flush();
+    const ravi = cards(el)[1];
+    expect(unit(ravi, "days")).toBe("5");
+    expect(
+      el.shadowRoot.querySelector('[data-id="today"]').textContent
+    ).toContain("22 Dec 2026");
+  });
+
+  it("filters by search term", async () => {
+    const el = mount();
+    await flush();
+    const search = el.shadowRoot.querySelector('[data-id="search"]');
+    search.dispatchEvent(
+      new CustomEvent("change", { detail: { value: "friend" } })
+    );
+    await flush();
+    expect(cards(el)).toHaveLength(1);
+    expect(el.shadowRoot.querySelector('[data-id="count"]').textContent).toBe(
+      "1 of 2 people"
+    );
+  });
+
+  it("shows an empty state with no people", async () => {
+    getProfiles.mockResolvedValue([]);
+    const el = mount();
+    await flush();
+    expect(el.shadowRoot.querySelector('[data-id="empty"]')).not.toBeNull();
+  });
+
+  it("opens the form and reloads after a save", async () => {
+    getRelationships.emit([{ label: "Friend", value: "Friend" }]);
+    AgeProfileForm.open.mockResolvedValue({ id: "x", name: "New" });
+    const el = mount();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="add"]').click();
+    await flush();
+    expect(AgeProfileForm.open).toHaveBeenCalledWith(
+      expect.objectContaining({ label: "Add a person" })
+    );
+    expect(getProfiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("deletes after confirmation", async () => {
+    LightningConfirm.open.mockResolvedValue(true);
+    deleteProfile.mockResolvedValue();
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    cards(el)[1].querySelector('[data-action="delete"]').click();
+    await flush();
+    expect(deleteProfile).toHaveBeenCalledWith({ recordId: "a01000000000002" });
+  });
+});

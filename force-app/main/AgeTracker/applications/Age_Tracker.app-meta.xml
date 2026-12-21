@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#DB2777</headerColor>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <description
+  >See the exact age (years, months, days) of family and friends, updated every day, with upcoming birthdays.</description>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <label>Age Tracker</label>
+    <navType>Standard</navType>
+    <tabs>Age_Tracker</tabs>
+    <tabs>Age_Profile__c</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

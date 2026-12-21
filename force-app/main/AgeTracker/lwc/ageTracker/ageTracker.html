@@ -1,0 +1,171 @@
+<template>
+  <lightning-card title={cardTitle} icon-name="standard:event">
+    <template lwc:if={showAddButton}>
+      <lightning-button
+        slot="actions"
+        variant="brand"
+        icon-name="utility:add"
+        label="Add person"
+        data-id="add"
+        onclick={handleAdd}
+      ></lightning-button>
+    </template>
+
+    <div class="surface">
+      <!-- The date every age below is calculated for; rolls over at midnight. -->
+      <p class="today" data-id="today">
+        <lightning-icon
+          icon-name="utility:event"
+          size="x-small"
+        ></lightning-icon>
+        Ages as of {todayLabel}
+      </p>
+
+      <template lwc:if={hasBirthdaysToday}>
+        <div class="banner" role="status" data-id="birthday-banner">
+          <template for:each={birthdaysToday} for:item="b">
+            <p key={b.id}>🎂 {b.text}</p>
+          </template>
+        </div>
+      </template>
+
+      <template lwc:if={error}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+          role="alert"
+        >
+          {error}
+        </div>
+      </template>
+
+      <template lwc:if={hasPeople}>
+        <div class="toolbar">
+          <lightning-input
+            class="toolbar__search"
+            type="search"
+            label="Search"
+            variant="label-hidden"
+            placeholder="Search by name or relation"
+            value={searchTerm}
+            onchange={handleSearch}
+            data-id="search"
+          ></lightning-input>
+          <lightning-combobox
+            label="Relation"
+            variant="label-hidden"
+            options={relationFilterOptions}
+            value={relationFilter}
+            onchange={handleRelationFilter}
+            data-id="relation-filter"
+          ></lightning-combobox>
+          <lightning-combobox
+            label="Sort by"
+            variant="label-hidden"
+            options={sortOptions}
+            value={sortBy}
+            onchange={handleSort}
+            data-id="sort"
+          ></lightning-combobox>
+          <span class="toolbar__count" data-id="count">{countLabel}</span>
+        </div>
+      </template>
+
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading"
+          size="small"
+        ></lightning-spinner>
+      </template>
+
+      <template lwc:if={hasVisiblePeople}>
+        <ul class="people">
+          <template for:each={visiblePeople} for:item="p">
+            <li key={p.id} class={p.cardClass} data-id={p.id}>
+              <header class="person__head">
+                <span class="avatar" style={p.avatarStyle} aria-hidden="true"
+                  >{p.initials}</span
+                >
+                <div class="person__who">
+                  <h3 class="person__name" title={p.name}>{p.name}</h3>
+                  <span class="relation">{p.relationship}</span>
+                </div>
+                <div class="person__actions">
+                  <lightning-button-icon
+                    icon-name="utility:edit"
+                    variant="bare"
+                    alternative-text={p.editLabel}
+                    title={p.editLabel}
+                    data-id={p.id}
+                    data-action="edit"
+                    onclick={handleEdit}
+                  ></lightning-button-icon>
+                  <lightning-button-icon
+                    icon-name="utility:delete"
+                    variant="bare"
+                    alternative-text={p.deleteLabel}
+                    title={p.deleteLabel}
+                    data-id={p.id}
+                    data-action="delete"
+                    onclick={handleDelete}
+                  ></lightning-button-icon>
+                </div>
+              </header>
+
+              <!-- The age itself: completed years / months / remaining days. -->
+              <div class="age" aria-label={p.ageSummary} data-id="age">
+                <div class="age__part">
+                  <span class="age__value" data-unit="years"
+                    >{p.age.years}</span
+                  >
+                  <span class="age__unit">Years</span>
+                </div>
+                <div class="age__part">
+                  <span class="age__value" data-unit="months"
+                    >{p.age.months}</span
+                  >
+                  <span class="age__unit">Months</span>
+                </div>
+                <div class="age__part">
+                  <span class="age__value" data-unit="days">{p.age.days}</span>
+                  <span class="age__unit">Days</span>
+                </div>
+              </div>
+
+              <dl class="facts">
+                <div>
+                  <dt>Born</dt>
+                  <dd>{p.bornLabel}</dd>
+                </div>
+                <div>
+                  <dt>Lived</dt>
+                  <dd>{p.totalDaysLabel} · {p.totalMonthsLabel}</dd>
+                </div>
+              </dl>
+
+              <footer class="next">
+                <span>🎂 {p.nextLabel}</span>
+                <span class={p.countdownClass}>{p.countdown}</span>
+              </footer>
+
+              <template lwc:if={p.notes}>
+                <p class="notes">{p.notes}</p>
+              </template>
+            </li>
+          </template>
+        </ul>
+      </template>
+      <template lwc:elseif={hasPeople}>
+        <p class="empty" data-id="no-match">No one matches your search.</p>
+      </template>
+      <template lwc:elseif={showEmptyState}>
+        <div class="empty" data-id="empty">
+          <p class="empty__title">No one here yet</p>
+          <p>
+            Add a person with their date of birth to see their exact age,
+            updated every day.
+          </p>
+        </div>
+      </template>
+    </div>
+  </lightning-card>
+</template>

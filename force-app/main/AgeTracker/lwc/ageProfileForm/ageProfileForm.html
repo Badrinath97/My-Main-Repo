@@ -1,0 +1,109 @@
+<template>
+  <lightning-modal-header label={label}></lightning-modal-header>
+
+  <lightning-modal-body>
+    <template lwc:if={error}>
+      <div
+        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+        role="alert"
+      >
+        {error}
+      </div>
+    </template>
+
+    <div class="grid">
+      <lightning-input
+        data-field="name"
+        label="Whose birthday?"
+        placeholder="e.g. Amma, Ravi, Myself"
+        required
+        max-length="80"
+        value={draft.name}
+        onchange={handleChange}
+      ></lightning-input>
+      <lightning-combobox
+        data-field="relationship"
+        label="Relation to me"
+        placeholder="Choose a relation"
+        required
+        options={relationships}
+        value={draft.relationship}
+        onchange={handleChange}
+      ></lightning-combobox>
+    </div>
+
+    <fieldset class="birth">
+      <legend class="slds-form-element__legend slds-form-element__label">
+        Date of birth
+      </legend>
+      <div class="grid grid_three">
+        <lightning-input
+          data-field="day"
+          type="number"
+          label="Day"
+          placeholder="DD"
+          required
+          min="1"
+          max="31"
+          step="1"
+          value={draft.day}
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-combobox
+          data-field="month"
+          label="Month"
+          placeholder="Month"
+          required
+          options={monthOptions}
+          value={draft.month}
+          onchange={handleChange}
+        ></lightning-combobox>
+        <lightning-input
+          data-field="year"
+          type="number"
+          label="Year"
+          placeholder="YYYY"
+          required
+          min="1900"
+          max={currentYear}
+          step="1"
+          value={draft.year}
+          onchange={handleChange}
+        ></lightning-input>
+      </div>
+      <template lwc:if={dateProblem}>
+        <p class="hint hint_error" data-id="date-problem">{dateProblem}</p>
+      </template>
+      <template lwc:elseif={agePreview}>
+        <p class="hint" data-id="age-preview">{agePreview}</p>
+      </template>
+    </fieldset>
+
+    <lightning-input
+      data-field="notes"
+      label="Notes"
+      placeholder="Optional, e.g. gift idea"
+      max-length="255"
+      value={draft.notes}
+      onchange={handleChange}
+    ></lightning-input>
+  </lightning-modal-body>
+
+  <lightning-modal-footer>
+    <lightning-button
+      label="Cancel"
+      data-id="cancel"
+      onclick={handleCancel}
+      disabled={isSaving}
+    ></lightning-button>
+    <lightning-button
+      class="slds-m-left_x-small"
+      variant="brand"
+      icon-name="utility:check"
+      label={saveLabel}
+      data-id="save"
+      onclick={handleSave}
+      disabled={isSaving}
+    ></lightning-button>
+  </lightning-modal-footer>
+</template>

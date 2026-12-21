@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Birth_Date_Not_In_Future</fullName>
+    <active>true</active>
+    <errorConditionFormula>Birth_Date__c &gt; TODAY()</errorConditionFormula>
+    <errorDisplayField>Birth_Date__c</errorDisplayField>
+    <errorMessage>Date of birth cannot be in the future.</errorMessage>
+</ValidationRule>

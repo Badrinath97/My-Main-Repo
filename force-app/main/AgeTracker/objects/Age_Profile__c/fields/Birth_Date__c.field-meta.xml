@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Birth_Date__c</fullName>
+    <label>Date of Birth</label>
+    <description
+  >Day, month and year of birth. The age (years, months, days) is calculated from it every day by the ageTracker component.</description>
+    <required>true</required>
+    <trackHistory>false</trackHistory>
+    <type>Date</type>
+</CustomField>
