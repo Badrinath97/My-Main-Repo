@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Counts_Not_Negative</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >OR(Notes_500__c &lt; 0, Notes_200__c &lt; 0, Notes_100__c &lt; 0, Notes_50__c &lt; 0, Notes_20__c &lt; 0, Notes_10__c &lt; 0, Coins__c &lt; 0)</errorConditionFormula>
+    <errorDisplayField>Notes_500__c</errorDisplayField>
+    <errorMessage>Note counts and coins cannot be negative.</errorMessage>
+</ValidationRule>

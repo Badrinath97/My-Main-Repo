@@ -1,0 +1,76 @@
+# Savings Tracker (Savings Jar)
+
+Set a savings goal for each month, then record the money you put aside note by note: how many ₹500, ₹200, ₹100, ₹50, ₹20 and ₹10 notes, plus any loose coins. The **Savings Jar** component shows:
+
+- **This month against its goal.** A progress ring, how much is left, how many days are left, and how much to put aside per day or per week to get there. A status pill says whether you are on track, a little behind, or have reached the goal.
+- **Notes in the jar.** The month's notes added up per denomination. Each note has a small swatch in its real colour.
+- **Deposits.** Every time you saved, with its notes and an optional remark. You can edit or delete each one.
+- **The year at a glance.** One bar per month with its goal marked, the total saved this year, how many goals you met, your goal streak and your all-time total. Click a bar to open that month.
+
+You can move back to past months, or ahead to plan up to 12 months in advance. Future months accept a goal but not deposits.
+
+## Folder layout
+
+```
+force-app/main/SavingsTracker/
+  objects/Savings_Month__c/      Month: Month Start, Savings Goal, Saved (roll-up), Saving For
+  objects/Savings_Deposit__c/    Deposit (master-detail): Saved On, note counts, Coins, Amount (formula), Remarks
+  DataAccess/classes/            SavingsMonthData, SavingsDepositData (DTOs), SavingsMonthSelector, SavingsDepositSelector (all SOQL)
+  classes/                       SavingsService, SavingsTrackerController, tests
+  lwc/savingsTracker/            the Savings Jar (App Builder component)
+  lwc/savingsDepositForm/        add / edit deposit modal (note steppers)
+  lwc/savingsGoalForm/           set / change / remove goal modal
+  lwc/savingsTrackerUtils/       money, notes and month maths (pure functions, unit tested)
+  applications, tabs, flexipages, layouts, permissionsets
+manifest/savingsTracker.xml      package.xml for just this tracker
+```
+
+## Architecture
+
+It uses the same layers as the other trackers. The LWC calls a thin `SavingsTrackerController`, which passes each call to `SavingsService`. All queries live in the selectors. They run in `USER_MODE` and only return the running user's months. Deposits have no owner of their own, so "mine" means the deposit's month belongs to you.
+
+**Amounts come from the notes, not from typing.** `Savings_Deposit__c.Amount__c` is a formula: `500 × ₹500 notes + … + 10 × ₹10 notes + coins`. `Savings_Month__c.Saved_Amount__c` is a roll-up of those amounts. The rupees therefore always match what is in the jar, and reports work without any code.
+
+**One record per month, created when needed.** A deposit always belongs to the month of its date. The service finds that month, or creates it with no goal, the first time you save in it. You can therefore put money aside before setting a goal. If you change a deposit's date to another month, the deposit moves to that month. A month left with no goal and no deposits is deleted, so empty months never show up.
+
+**Guarded twice.** The service checks every rule and returns one clear message. Validation rules enforce the same rules for edits made outside the component: no future dates, at least one note, no negative counts, the date inside its month, and Month Start on the 1st.
+
+**"On track"** compares what you saved with what an even pace would have reached by today. For example, on 21 December you would expect 21/31 of the goal.
+
+**Goal streak.** This counts consecutive months whose goal was reached. The current month counts once you reach its goal. Until then the streak carries on from last month, so it does not drop to zero on the 1st.
+
+## Setup
+
+```bash
+sf project deploy start --source-dir force-app/main/SavingsTracker --target-org <alias>
+sf org assign permset --name Savings_Tracker_User --target-org <alias>
+```
+
+Open the **Savings Tracker** app from the App Launcher, or drag **Savings Jar** onto any App, Home or Record page in Lightning App Builder.
+
+1. Click **Set goal** and enter how much you want to save this month. You can also pick a quick amount, and add what you are saving for.
+2. Click **Add savings**. Tap **+** for each note you put aside, or type a round amount and click **Split into notes**. The total updates as you go.
+3. Watch the ring fill up, and check the year chart to compare months.
+
+### Component properties
+
+| Property      | Default     | Meaning                                               |
+| ------------- | ----------- | ----------------------------------------------------- |
+| Title         | Savings Jar | Card title                                            |
+| Currency code | INR         | ISO code used to show amounts (Indian digit grouping) |
+
+## Tests
+
+- **Apex:** `SavingsServiceTest` and `SavingsTrackerControllerTest`, with test data from `SavingsTestDataFactory`. They run as a Standard User with the permission set and cover:
+  - the amount and roll-up maths
+  - one month per goal
+  - removing empty months
+  - moving a deposit to another month
+  - every validation message
+  - "cannot see or change another user's savings"
+- **LWC Jest:** `npm run test:unit`. The utils tests cover the note maths, splitting an amount into notes, month arithmetic across year ends, pace and the streak. The container test fixes the clock at 21 Dec 2026 and checks:
+  - the ring, status and pace
+  - the notes in the jar
+  - the year summary
+  - month navigation and planning future months
+  - opening the forms, and deleting a deposit

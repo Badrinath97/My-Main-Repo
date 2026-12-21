@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Amount_Must_Be_Positive</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >AND(BLANKVALUE(Notes_500__c, 0) &gt;= 0, BLANKVALUE(Notes_200__c, 0) &gt;= 0, BLANKVALUE(Notes_100__c, 0) &gt;= 0, BLANKVALUE(Notes_50__c, 0) &gt;= 0, BLANKVALUE(Notes_20__c, 0) &gt;= 0, BLANKVALUE(Notes_10__c, 0) &gt;= 0, BLANKVALUE(Coins__c, 0) &gt;= 0, Amount__c &lt;= 0)</errorConditionFormula>
+    <errorDisplayField>Notes_500__c</errorDisplayField>
+    <errorMessage>Add at least one note or some coins.</errorMessage>
+</ValidationRule>

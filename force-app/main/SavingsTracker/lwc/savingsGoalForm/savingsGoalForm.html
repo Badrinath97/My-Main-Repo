@@ -1,0 +1,84 @@
+<template>
+  <lightning-modal-header label={label}></lightning-modal-header>
+
+  <lightning-modal-body>
+    <template lwc:if={error}>
+      <div
+        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+        role="alert"
+      >
+        {error}
+      </div>
+    </template>
+
+    <lightning-input
+      data-field="target"
+      type="number"
+      label="How much do you want to save this month?"
+      placeholder="e.g. 10000"
+      required
+      min="1"
+      step="1"
+      message-when-range-underflow="Enter an amount above zero."
+      message-when-step-mismatch="Whole rupees only."
+      value={draft.target}
+      onchange={handleChange}
+    ></lightning-input>
+
+    <div class="presets" role="group" aria-label="Quick amounts">
+      <template for:each={presets} for:item="p">
+        <lightning-button
+          key={p.key}
+          class="presets__item"
+          label={p.label}
+          variant={p.variant}
+          data-value={p.value}
+          onclick={handlePreset}
+        ></lightning-button>
+      </template>
+    </div>
+
+    <template lwc:if={paceHint}>
+      <p class="hint" data-id="pace-hint">{paceHint}</p>
+    </template>
+
+    <lightning-input
+      data-field="remarks"
+      label="What are you saving for?"
+      placeholder="Optional, e.g. Emergency fund, Goa trip"
+      max-length="255"
+      value={draft.remarks}
+      onchange={handleChange}
+    ></lightning-input>
+  </lightning-modal-body>
+
+  <lightning-modal-footer>
+    <div class="footer">
+      <template lwc:if={hasExistingGoal}>
+        <lightning-button
+          variant="destructive-text"
+          label="Remove goal"
+          data-id="remove"
+          onclick={handleRemove}
+          disabled={isSaving}
+        ></lightning-button>
+      </template>
+      <span class="footer__spacer"></span>
+      <lightning-button
+        label="Cancel"
+        data-id="cancel"
+        onclick={handleCancel}
+        disabled={isSaving}
+      ></lightning-button>
+      <lightning-button
+        class="slds-m-left_x-small"
+        variant="brand"
+        icon-name="utility:check"
+        label={saveLabel}
+        data-id="save"
+        onclick={handleSave}
+        disabled={isSaving}
+      ></lightning-button>
+    </div>
+  </lightning-modal-footer>
+</template>

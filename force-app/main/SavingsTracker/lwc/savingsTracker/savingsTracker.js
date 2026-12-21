@@ -1,0 +1,576 @@
+import { LightningElement, api } from "lwc";
+import { ShowToastEvent } from "lightning/platformShowToastEvent";
+import LightningConfirm from "lightning/confirm";
+import getSavings from "@salesforce/apex/SavingsTrackerController.getSavings";
+import deleteDeposit from "@salesforce/apex/SavingsTrackerController.deleteDeposit";
+import SavingsDepositForm from "c/savingsDepositForm";
+import SavingsGoalForm from "c/savingsGoalForm";
+import {
+  addMonths,
+  breakdown,
+  compareMonths,
+  daysInMonth,
+  depositTotal,
+  formatDate,
+  formatMoney,
+  formatMoneyShort,
+  goalStatus,
+  goalStreak,
+  monthKey,
+  monthLabel,
+  niceCeiling,
+  noteCount,
+  parseIsoDate,
+  plural,
+  progressPercent,
+  reduceErrors,
+  savingPace,
+  shortMonth,
+  toIsoDate,
+  todayParts
+} from "c/savingsTrackerUtils";
+
+const RING_LENGTH = 2 * Math.PI * 52; // circumference of the r=52 ring
+const MAX_MONTHS_AHEAD = 12; // how far ahead goals can be planned
+
+const STATUS = {
+  reached: { label: "Goal reached", icon: "utility:success" },
+  ontrack: { label: "On track", icon: "utility:trending" },
+  behind: { label: "A little behind", icon: "utility:clock" },
+  missed: { label: "Goal missed", icon: "utility:warning" },
+  upcoming: { label: "Planned", icon: "utility:event" },
+  none: { label: "No goal yet", icon: "utility:target" }
+};
+
+/**
+ * Savings Tracker ("Savings Jar"): set a goal for each month and record the
+ * money you put aside, note by note.
+ *
+ * One month is shown at a time (this month by default): a progress ring
+ * against the goal, the pace needed to reach it, the notes in the jar and
+ * the month's deposits. Below, the year at a glance: one bar per month
+ * with its goal marked, plus totals and the goal streak.
+ *
+ * All the maths is in savingsTrackerUtils; this class only shapes data for
+ * the template. `today` refreshes when the tab becomes visible again so the
+ * "days left" never goes stale on a page left open overnight.
+ */
+export default class SavingsTracker extends LightningElement {
+  @api cardTitle = "Savings Jar";
+  /** ISO currency for amounts; the notes are rupee notes, so INR by default. */
+  @api currencyCode = "INR";
+
+  months = [];
+  today = todayParts();
+  view = { year: this.today.year, month: this.today.month };
+  isLoading = false;
+  error;
+
+  _onVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      const now = todayParts();
+      if (now.day !== this.today.day || now.month !== this.today.month) {
+        this.today = now;
+      }
+    }
+  };
+
+  connectedCallback() {
+    this.loadSavings();
+    document.addEventListener("visibilitychange", this._onVisibilityChange);
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener("visibilitychange", this._onVisibilityChange);
+  }
+
+  async loadSavings() {
+    this.isLoading = true;
+    try {
+      this.months = (await getSavings()) || [];
+      this.error = undefined;
+    } catch (e) {
+      this.error = reduceErrors(e);
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  money(value) {
+    return formatMoney(value, this.currencyCode);
+  }
+
+  // ---------------------------------------------------------------- data
+
+  /** "YYYY-MM" -> month with numbers parsed and deposits attached. */
+  get byKey() {
+    const map = new Map();
+    for (const m of this.months) {
+      const start = parseIsoDate(m.monthStart);
+      if (start && !map.has(monthKey(start))) {
+        map.set(monthKey(start), {
+          ...m,
+          start,
+          saved: Number(m.saved) || 0,
+          target:
+            m.target === null || m.target === undefined
+              ? null
+              : Number(m.target),
+          deposits: m.deposits || []
+        });
+      }
+    }
+    return map;
+  }
+
+  /** The month on screen; an empty one if nothing is recorded for it yet. */
+  get selected() {
+    return (
+      this.byKey.get(monthKey(this.view)) || {
+        saved: 0,
+        target: null,
+        deposits: [],
+        remarks: null
+      }
+    );
+  }
+
+  get viewWhen() {
+    return compareMonths(this.view, this.today);
+  }
+
+  // ---------------------------------------------------------- month bar
+
+  get viewLabel() {
+    return monthLabel(this.view);
+  }
+
+  get isThisMonth() {
+    return this.viewWhen === 0;
+  }
+
+  get isOtherMonth() {
+    return this.viewWhen !== 0;
+  }
+
+  get isFutureMonth() {
+    return this.viewWhen > 0;
+  }
+
+  get disableNext() {
+    return (
+      compareMonths(this.view, addMonths(this.today, MAX_MONTHS_AHEAD)) >= 0
+    );
+  }
+
+  get monthCaption() {
+    if (this.isThisMonth) {
+      return "This month";
+    }
+    return this.isFutureMonth ? "Planning ahead" : "Looking back";
+  }
+
+  // ---------------------------------------------------------------- hero
+
+  get hasGoal() {
+    return this.selected.target !== null && this.selected.target > 0;
+  }
+
+  get savedText() {
+    return this.money(this.selected.saved);
+  }
+
+  get targetText() {
+    return this.money(this.selected.target);
+  }
+
+  get savedCaption() {
+    if (this.isThisMonth) {
+      return "Saved this month";
+    }
+    return this.isFutureMonth ? "Saved so far" : `Saved in ${this.viewLabel}`;
+  }
+
+  get percent() {
+    return progressPercent(this.selected.saved, this.selected.target);
+  }
+
+  get percentLabel() {
+    return this.hasGoal ? `${this.percent}%` : "—";
+  }
+
+  get ringLength() {
+    return RING_LENGTH.toFixed(2);
+  }
+
+  get ringOffset() {
+    const p = this.hasGoal ? Math.min(this.percent, 100) : 0;
+    return (RING_LENGTH * (1 - p / 100)).toFixed(2);
+  }
+
+  get ringAriaLabel() {
+    return this.hasGoal
+      ? `${this.percent}% of the ${this.targetText} goal saved`
+      : "No goal set for this month";
+  }
+
+  /** reached / ontrack / behind / missed / upcoming / none */
+  get statusKey() {
+    const status = goalStatus(this.selected, this.view, this.today);
+    if (status !== "active") {
+      return status;
+    }
+    // Where you would be if you saved evenly through the month.
+    const { target, saved } = this.selected;
+    const expected =
+      (target * this.today.day) / daysInMonth(this.view.year, this.view.month);
+    return saved >= expected ? "ontrack" : "behind";
+  }
+
+  get status() {
+    return STATUS[this.statusKey];
+  }
+
+  get statusClass() {
+    return `pill pill_${this.statusKey}`;
+  }
+
+  get ringClass() {
+    return this.statusKey === "reached" ? "ring ring_done" : "ring";
+  }
+
+  /** One or two short lines on what it takes to reach the goal. */
+  get paceLines() {
+    const { saved, target } = this.selected;
+    const pace = savingPace(this.selected, this.view, this.today);
+    const money = (v) => this.money(v);
+    switch (this.statusKey) {
+      case "reached":
+        return saved > target
+          ? [`🎉 ${money(saved - target)} more than you planned.`]
+          : ["🎉 Right on target. Well done!"];
+      case "missed":
+        return [`Ended ${money(pace.remaining)} short of the goal.`];
+      case "upcoming":
+        return [
+          `${money(pace.remaining)} to save in ${plural(pace.daysLeft, "day")}.`,
+          `About ${money(pace.perWeek)} a week.`
+        ];
+      case "none":
+        return [
+          this.isFutureMonth
+            ? "Set a goal to plan this month."
+            : "Set a goal to see how far along you are."
+        ];
+      default:
+        return [
+          `${money(pace.remaining)} to go · ${plural(pace.daysLeft, "day")} left.`,
+          `Put aside about ${money(pace.perDay)} a day (${money(pace.perWeek)} a week).`
+        ];
+    }
+  }
+
+  get paceItems() {
+    return this.paceLines.map((text, i) => ({ key: `pace-${i}`, text }));
+  }
+
+  get goalButtonLabel() {
+    return this.hasGoal ? "Change goal" : "Set goal";
+  }
+
+  // ----------------------------------------------------------------- jar
+
+  get jarItems() {
+    return breakdown(this.selected.deposits).map((row) => ({
+      ...row,
+      swatchStyle: `background:${row.colour}`,
+      countText: row.count === null ? "" : `× ${row.count}`,
+      amountText: this.money(row.amount),
+      ariaLabel:
+        row.count === null
+          ? `Coins worth ${this.money(row.amount)}`
+          : `${row.count} ${row.label} notes, ${this.money(row.amount)}`
+    }));
+  }
+
+  get hasJarItems() {
+    return this.jarItems.length > 0;
+  }
+
+  get jarSummary() {
+    const notes = this.selected.deposits.reduce(
+      (sum, d) => sum + noteCount(d),
+      0
+    );
+    return plural(notes, "note");
+  }
+
+  // ------------------------------------------------------------ deposits
+
+  get depositRows() {
+    return this.selected.deposits.map((d) => {
+      const date = parseIsoDate(d.savedOn);
+      const amount = d.amount ?? depositTotal(d);
+      return {
+        ...d,
+        dateLabel: formatDate(date),
+        dayLabel: date ? String(date.day) : "",
+        monLabel: date ? shortMonth(date.month) : "",
+        amountText: `+ ${this.money(amount)}`,
+        chips: breakdown([d]).map((row) => ({
+          key: row.key,
+          swatchStyle: `background:${row.colour}`,
+          text:
+            row.count === null
+              ? `${this.money(row.amount)} coins`
+              : `${row.label} × ${row.count}`
+        })),
+        editLabel: `Edit deposit of ${formatDate(date)}`,
+        deleteLabel: `Delete deposit of ${formatDate(date)}`
+      };
+    });
+  }
+
+  get hasDeposits() {
+    return this.selected.deposits.length > 0;
+  }
+
+  get depositCountLabel() {
+    return plural(this.selected.deposits.length, "deposit");
+  }
+
+  get canAddDeposit() {
+    return !this.isFutureMonth;
+  }
+
+  get cannotAddDeposit() {
+    return this.isFutureMonth;
+  }
+
+  // ---------------------------------------------------------------- year
+
+  get yearMonths() {
+    const months = [];
+    for (let m = 1; m <= 12; m++) {
+      const parts = { year: this.view.year, month: m };
+      months.push({ parts, rec: this.byKey.get(monthKey(parts)) });
+    }
+    return months;
+  }
+
+  /** Axis top: a round number above the year's biggest saving or goal. */
+  get yearScale() {
+    const peak = this.yearMonths.reduce(
+      (max, { rec }) => Math.max(max, rec?.saved || 0, rec?.target || 0),
+      0
+    );
+    return niceCeiling(peak);
+  }
+
+  get yearScaleLabel() {
+    return formatMoneyShort(this.yearScale, this.currencyCode);
+  }
+
+  get yearBars() {
+    const scale = this.yearScale || 1;
+    const selectedKey = monthKey(this.view);
+    return this.yearMonths.map(({ parts, rec }) => {
+      const key = monthKey(parts);
+      const saved = rec?.saved || 0;
+      const target = rec?.target || 0;
+      const reached = target > 0 && saved >= target;
+      const isSelected = key === selectedKey;
+      const future = compareMonths(parts, this.today) > 0;
+      const name = monthLabel(parts);
+      const summary =
+        target > 0
+          ? `${this.money(saved)} of ${this.money(target)}${reached ? " ✓" : ""}`
+          : `${this.money(saved)} saved, no goal`;
+      return {
+        key,
+        label: shortMonth(parts.month).charAt(0),
+        name,
+        summary,
+        ariaLabel: `${name}: ${summary}. Show this month.`,
+        hasBar: saved > 0,
+        barStyle: `height:${(saved / scale) * 100}%`,
+        hasTarget: target > 0,
+        targetStyle: `bottom:${(target / scale) * 100}%`,
+        // Direct label on the selected month only, to keep the chart calm.
+        showValue: isSelected && saved > 0,
+        valueText: formatMoneyShort(saved, this.currencyCode),
+        valueStyle: `bottom:${(saved / scale) * 100}%`,
+        columnClass: [
+          "bars__col",
+          isSelected ? "bars__col_selected" : "",
+          reached ? "bars__col_reached" : "",
+          future ? "bars__col_future" : ""
+        ]
+          .filter(Boolean)
+          .join(" "),
+        tableSaved: this.money(saved),
+        tableTarget: target > 0 ? this.money(target) : "—"
+      };
+    });
+  }
+
+  get yearTitle() {
+    return `${this.view.year} at a glance`;
+  }
+
+  get yearSavedText() {
+    return this.money(
+      this.yearMonths.reduce((sum, { rec }) => sum + (rec?.saved || 0), 0)
+    );
+  }
+
+  get goalsMetText() {
+    const withGoal = this.yearMonths.filter(
+      ({ parts, rec }) =>
+        rec?.target > 0 && compareMonths(parts, this.today) <= 0
+    );
+    const met = withGoal.filter(({ rec }) => rec.saved >= rec.target).length;
+    return withGoal.length ? `${met} of ${withGoal.length}` : "—";
+  }
+
+  get streakText() {
+    const streak = goalStreak(this.byKey, this.today);
+    return streak ? `🔥 ${plural(streak, "month")}` : "—";
+  }
+
+  get allTimeText() {
+    return this.money(
+      this.months.reduce((sum, m) => sum + (Number(m.saved) || 0), 0)
+    );
+  }
+
+  get hasAnySavings() {
+    return this.months.length > 0;
+  }
+
+  // -------------------------------------------------------------- events
+
+  handlePrev() {
+    this.view = addMonths(this.view, -1);
+  }
+
+  handleNext() {
+    if (!this.disableNext) {
+      this.view = addMonths(this.view, 1);
+    }
+  }
+
+  handleThisMonth() {
+    this.view = { year: this.today.year, month: this.today.month };
+  }
+
+  handleSelectMonth(event) {
+    const [year, month] = event.currentTarget.dataset.key
+      .split("-")
+      .map(Number);
+    this.view = { year, month };
+  }
+
+  /** The most recent goal before the month on screen, to offer as a shortcut. */
+  get previousTarget() {
+    for (let i = 1; i <= 12; i++) {
+      const rec = this.byKey.get(monthKey(addMonths(this.view, -i)));
+      if (rec?.target > 0) {
+        return rec.target;
+      }
+    }
+    return null;
+  }
+
+  async handleSetGoal() {
+    const { id, target, remarks } = this.selected;
+    const saved = await SavingsGoalForm.open({
+      size: "small",
+      label: `Savings goal for ${this.viewLabel}`,
+      monthStart: toIsoDate(this.view),
+      record: { id, target, remarks },
+      previousTarget: this.previousTarget,
+      currencyCode: this.currencyCode
+    });
+    if (saved) {
+      this.toast(
+        saved.target > 0 ? `Goal set for ${this.viewLabel}` : "Goal removed",
+        "success"
+      );
+      await this.loadSavings();
+    }
+  }
+
+  handleAddDeposit() {
+    // This month: today. A past month: its last day (any date can be picked).
+    const defaultDate = this.isThisMonth
+      ? this.today
+      : {
+          ...this.view,
+          day: daysInMonth(this.view.year, this.view.month)
+        };
+    this.openDepositForm(undefined, "Add savings", toIsoDate(defaultDate));
+  }
+
+  handleEditDeposit(event) {
+    const record = this.selected.deposits.find(
+      (d) => d.id === event.currentTarget.dataset.id
+    );
+    if (record) {
+      this.openDepositForm(record, "Edit deposit", record.savedOn);
+    }
+  }
+
+  async openDepositForm(record, label, defaultDate) {
+    const saved = await SavingsDepositForm.open({
+      size: "small",
+      label,
+      record,
+      defaultDate,
+      maxDate: toIsoDate(this.today),
+      currencyCode: this.currencyCode
+    });
+    if (saved) {
+      this.toast(
+        record
+          ? "Deposit updated"
+          : `${this.money(saved.amount)} added to your jar`,
+        "success"
+      );
+      // Follow the deposit to its month, in case the date moved it.
+      const date = parseIsoDate(saved.savedOn);
+      if (date) {
+        this.view = { year: date.year, month: date.month };
+      }
+      await this.loadSavings();
+    }
+  }
+
+  async handleDeleteDeposit(event) {
+    const { id } = event.currentTarget.dataset;
+    const record = this.selected.deposits.find((d) => d.id === id);
+    if (!record) {
+      return;
+    }
+    const amount = this.money(record.amount ?? depositTotal(record));
+    const confirmed = await LightningConfirm.open({
+      label: "Delete deposit",
+      message: `Remove the ${amount} deposit of ${formatDate(parseIsoDate(record.savedOn))}?`,
+      theme: "warning"
+    });
+    if (!confirmed) {
+      return;
+    }
+    try {
+      await deleteDeposit({ recordId: id });
+      this.toast(`${amount} deposit deleted`, "success");
+      await this.loadSavings();
+    } catch (e) {
+      this.toast(reduceErrors(e), "error");
+    }
+  }
+
+  toast(title, variant) {
+    this.dispatchEvent(new ShowToastEvent({ title, variant }));
+  }
+}

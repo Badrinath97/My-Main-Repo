@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Saved_On_In_Its_Month</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >OR(YEAR(Saved_On__c) &lt;&gt; YEAR(Savings_Month__r.Month_Start__c), MONTH(Saved_On__c) &lt;&gt; MONTH(Savings_Month__r.Month_Start__c))</errorConditionFormula>
+    <errorDisplayField>Saved_On__c</errorDisplayField>
+    <errorMessage
+  >The deposit date must fall in its savings month.</errorMessage>
+</ValidationRule>

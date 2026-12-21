@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Savings_Month__c</fullName>
+    <label>Savings Month</label>
+    <description
+  >The month this deposit counts towards. Always the month of Saved On (the service moves the deposit if its date changes).</description>
+    <referenceTo>Savings_Month__c</referenceTo>
+    <relationshipLabel>Deposits</relationshipLabel>
+    <relationshipName>Deposits</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>true</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+    <trackHistory>false</trackHistory>
+    <type>MasterDetail</type>
+</CustomField>
