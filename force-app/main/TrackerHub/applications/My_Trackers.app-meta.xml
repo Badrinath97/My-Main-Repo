@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#0F766E</headerColor>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <description
+  >One place for all personal trackers: expenses, media, ages and savings.</description>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <label>My Trackers</label>
+    <navType>Standard</navType>
+    <tabs>Expense_Tracker</tabs>
+    <tabs>Media_Tracker</tabs>
+    <tabs>Age_Tracker</tabs>
+    <tabs>Savings_Tracker</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>
