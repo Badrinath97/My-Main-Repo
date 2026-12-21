@@ -12,6 +12,8 @@
     "test:unit:coverage": "sfdx-lwc-jest --coverage",
     "prettier": "prettier --write \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
     "prettier:verify": "prettier --check \"**/*.{cls,cmp,component,css,html,js,json,md,page,trigger,xml,yaml,yml}\"",
+    "scratch:create": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-scratch.ps1",
+    "scratch:delete": "sf org delete scratch --target-org trackers-so --no-prompt",
     "prepare": "husky || true",
     "precommit": "lint-staged"
   },
