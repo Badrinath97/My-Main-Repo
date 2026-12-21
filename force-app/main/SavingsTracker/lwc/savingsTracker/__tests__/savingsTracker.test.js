@@ -77,7 +77,21 @@ const MONTHS = [
     target: 8000,
     saved: 9000,
     remarks: null,
-    deposits: []
+    deposits: [
+      {
+        id: "a02000000000011",
+        savedOn: "2026-11-05",
+        notes500: 18,
+        notes200: 0,
+        notes100: 0,
+        notes50: 0,
+        notes20: 0,
+        notes10: 0,
+        coins: 0,
+        amount: 9000,
+        remarks: null
+      }
+    ]
   },
   {
     id: "a01000000000010",
@@ -86,7 +100,21 @@ const MONTHS = [
     target: 8000,
     saved: 8000,
     remarks: null,
-    deposits: []
+    deposits: [
+      {
+        id: "a02000000000010",
+        savedOn: "2026-10-03",
+        notes500: 15,
+        notes200: 0,
+        notes100: 5,
+        notes50: 0,
+        notes20: 0,
+        notes10: 0,
+        coins: 0,
+        amount: 8000,
+        remarks: null
+      }
+    ]
   }
 ];
 
@@ -133,19 +161,34 @@ describe("c-savings-tracker", () => {
     expect(text(el, "saving-for")).toBe("Saving for: Emergency fund");
   });
 
-  it("shows the notes in the jar and each deposit", async () => {
+  it("shows the total saved and every note in the jar, across all months", async () => {
     const el = mount();
     await flush();
+    expect(text(el, "all-time")).toBe("₹21,500");
+    // 7 + 18 + 15 of ₹500, 2 of ₹200, 5 + 5 of ₹100, plus coins.
     const notes = [...q(el, "jar").querySelectorAll(".note")].map((n) =>
-      n.textContent.replace(/\s+/g, "")
+      [...n.querySelectorAll("span:not(.note__swatch)")].map((c) =>
+        c.textContent.trim()
+      )
     );
     expect(notes).toEqual([
-      "₹500×7₹3,500",
-      "₹200×2₹400",
-      "₹100×5₹500",
-      "Coins₹100"
+      ["₹500", "40 notes", "₹20,000"],
+      ["₹200", "2 notes", "₹400"],
+      ["₹100", "10 notes", "₹1,000"],
+      ["Coins", "loose", "₹100"]
     ]);
-    expect(text(el, "jar-summary")).toBe("14 notes");
+    expect(text(el, "jar-summary")).toBe(
+      "52 notes in the jar · since October 2026"
+    );
+  });
+
+  it("shows the month's notes above its deposits", async () => {
+    const el = mount();
+    await flush();
+    const chips = [...q(el, "month-notes").querySelectorAll(".chip")].map((c) =>
+      c.textContent.trim()
+    );
+    expect(chips).toEqual(["₹500 × 7", "₹200 × 2", "₹100 × 5", "₹100 coins"]);
     const rows = q(el, "deposits").querySelectorAll(".deposit");
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain("+ ₹2,500");
@@ -159,7 +202,6 @@ describe("c-savings-tracker", () => {
     expect(text(el, "year-saved")).toBe("₹21,500");
     expect(text(el, "goals-met")).toBe("2 of 3");
     expect(text(el, "streak")).toBe("🔥 2 months");
-    expect(text(el, "all-time")).toBe("₹21,500");
     expect(q(el, "year-bars").querySelectorAll("button")).toHaveLength(12);
   });
 
@@ -171,7 +213,9 @@ describe("c-savings-tracker", () => {
     expect(text(el, "month-label")).toBe("November 2026");
     expect(text(el, "status")).toBe("Goal reached");
     expect(text(el, "pace")).toContain("₹1,000 more than you planned");
-    expect(text(el, "jar-summary")).toBe("0 notes");
+    expect(text(el, "month-notes")).toBe("This month's notes₹500 × 18");
+    // The jar total does not change with the month on screen.
+    expect(text(el, "all-time")).toBe("₹21,500");
 
     q(el, "this-month").click();
     await flush();
@@ -185,7 +229,8 @@ describe("c-savings-tracker", () => {
     q(el, "next").click();
     await flush();
     expect(text(el, "month-label")).toBe("January 2027");
-    expect(text(el, "status")).toBe("No goal yet");
+    expect(q(el, "status")).toBeNull(); // no pill without a goal
+    expect(q(el, "set-goal-inline")).not.toBeNull();
     expect(q(el, "add-deposit").disabled).toBe(true);
     expect(q(el, "future-month")).not.toBeNull();
   });

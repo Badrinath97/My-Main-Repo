@@ -71,71 +71,75 @@
         ></lightning-spinner>
       </template>
 
-      <!-- This month against its goal -->
+      <!-- Green tile: this month (left) and the whole jar (right) -->
       <section class="hero" data-id="hero">
-        <div class={ringClass} role="img" aria-label={ringAriaLabel}>
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="ring__track" cx="60" cy="60" r="52"></circle>
-            <circle
-              class="ring__value"
-              cx="60"
-              cy="60"
-              r="52"
-              stroke-dasharray={ringLength}
-              stroke-dashoffset={ringOffset}
-            ></circle>
-          </svg>
-          <div class="ring__centre">
-            <span class="ring__percent" data-id="percent">{percentLabel}</span>
-            <span class="ring__caption">of goal</span>
+        <div class="hero__month">
+          <div class={ringClass} role="img" aria-label={ringAriaLabel}>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring__track" cx="60" cy="60" r="52"></circle>
+              <circle
+                class="ring__value"
+                cx="60"
+                cy="60"
+                r="52"
+                stroke-dasharray={ringLength}
+                stroke-dashoffset={ringOffset}
+              ></circle>
+            </svg>
+            <div class="ring__centre">
+              <span class="ring__percent" data-id="percent"
+                >{percentLabel}</span
+              >
+              <span class="ring__caption">of goal</span>
+            </div>
+          </div>
+
+          <div class="hero__body">
+            <span class="eyebrow">{savedCaption}</span>
+            <p class="hero__amount" data-id="saved">{savedText}</p>
+            <template lwc:if={hasGoal}>
+              <p class="hero__goal" data-id="goal">
+                of your <strong>{targetText}</strong> goal
+              </p>
+            </template>
+            <template lwc:else>
+              <lightning-button
+                variant="base"
+                label="Set a savings goal"
+                icon-name="utility:target"
+                data-id="set-goal-inline"
+                onclick={handleSetGoal}
+              ></lightning-button>
+            </template>
+            <template lwc:if={showStatus}>
+              <span class={statusClass} data-id="status">
+                <lightning-icon
+                  icon-name={status.icon}
+                  size="xx-small"
+                  aria-hidden="true"
+                ></lightning-icon>
+                {status.label}
+              </span>
+            </template>
+            <template lwc:if={hasPace}>
+              <ul class="pace" data-id="pace">
+                <template for:each={paceItems} for:item="line">
+                  <li key={line.key}>{line.text}</li>
+                </template>
+              </ul>
+            </template>
+            <template lwc:if={selected.remarks}>
+              <p class="hero__for" data-id="saving-for">
+                Saving for: <strong>{selected.remarks}</strong>
+              </p>
+            </template>
           </div>
         </div>
 
-        <div class="hero__body">
-          <span class="eyebrow">{savedCaption}</span>
-          <p class="hero__amount" data-id="saved">{savedText}</p>
-          <template lwc:if={hasGoal}>
-            <p class="hero__goal" data-id="goal">
-              of your <strong>{targetText}</strong> goal
-            </p>
-          </template>
-          <template lwc:else>
-            <lightning-button
-              variant="base"
-              label="Set a savings goal"
-              icon-name="utility:target"
-              data-id="set-goal-inline"
-              onclick={handleSetGoal}
-            ></lightning-button>
-          </template>
-          <span class={statusClass} data-id="status">
-            <lightning-icon
-              icon-name={status.icon}
-              size="xx-small"
-              aria-hidden="true"
-            ></lightning-icon>
-            {status.label}
-          </span>
-          <ul class="pace" data-id="pace">
-            <template for:each={paceItems} for:item="line">
-              <li key={line.key}>{line.text}</li>
-            </template>
-          </ul>
-          <template lwc:if={selected.remarks}>
-            <p class="hero__for" data-id="saving-for">
-              Saving for: <strong>{selected.remarks}</strong>
-            </p>
-          </template>
-        </div>
-      </section>
-
-      <div class="columns">
-        <!-- Notes in the jar -->
-        <section class="panel" aria-labelledby="jar-heading">
-          <header class="panel__head">
-            <h3 class="panel__title" id="jar-heading">Notes in the jar</h3>
-            <span class="panel__meta" data-id="jar-summary">{jarSummary}</span>
-          </header>
+        <div class="hero__jar" role="group" aria-labelledby="jar-heading">
+          <span class="eyebrow" id="jar-heading">Total saved till now</span>
+          <p class="hero__amount" data-id="all-time">{allTimeText}</p>
+          <p class="hero__sub" data-id="jar-summary">{jarSummary}</p>
           <template lwc:if={hasJarItems}>
             <ul class="jar" data-id="jar">
               <template for:each={jarItems} for:item="n">
@@ -153,91 +157,106 @@
             </ul>
           </template>
           <template lwc:else>
-            <p class="panel__empty">
-              Your jar is empty for this month. Add the notes you put aside and
-              they will show up here.
+            <p class="hero__empty">
+              Your jar is empty. Add the notes you put aside and they will be
+              counted here.
             </p>
           </template>
-        </section>
+        </div>
+      </section>
 
-        <!-- Deposits -->
-        <section class="panel" aria-labelledby="deposits-heading">
-          <header class="panel__head">
-            <h3 class="panel__title" id="deposits-heading">Deposits</h3>
-            <span class="panel__meta" data-id="deposit-count"
-              >{depositCountLabel}</span
-            >
-          </header>
-          <template lwc:if={hasDeposits}>
-            <ul class="deposits" data-id="deposits">
-              <template for:each={depositRows} for:item="d">
-                <li key={d.id} class="deposit" data-id={d.id}>
-                  <span class="deposit__date" aria-label={d.dateLabel}>
-                    <span class="deposit__day">{d.dayLabel}</span>
-                    <span class="deposit__mon">{d.monLabel}</span>
-                  </span>
-                  <div class="deposit__body">
-                    <span class="deposit__amount">{d.amountText}</span>
-                    <span class="deposit__chips">
-                      <template for:each={d.chips} for:item="c">
-                        <span key={c.key} class="chip">
-                          <span
-                            class="chip__swatch"
-                            style={c.swatchStyle}
-                            aria-hidden="true"
-                          ></span>
-                          {c.text}
-                        </span>
-                      </template>
-                    </span>
-                    <template lwc:if={d.remarks}>
-                      <span class="deposit__remarks">{d.remarks}</span>
+      <!-- Deposits -->
+      <section class="panel" aria-labelledby="deposits-heading">
+        <header class="panel__head">
+          <h3 class="panel__title" id="deposits-heading">Deposits</h3>
+          <span class="panel__meta" data-id="deposit-count"
+            >{depositCountLabel}</span
+          >
+        </header>
+        <template lwc:if={hasMonthNotes}>
+          <div class="month-notes" data-id="month-notes">
+            <span class="month-notes__label">This month's notes</span>
+            <template for:each={monthNoteChips} for:item="c">
+              <span key={c.key} class="chip chip_strong">
+                <span
+                  class="chip__swatch"
+                  style={c.swatchStyle}
+                  aria-hidden="true"
+                ></span>
+                {c.text}
+              </span>
+            </template>
+          </div>
+        </template>
+        <template lwc:if={hasDeposits}>
+          <ul class="deposits" data-id="deposits">
+            <template for:each={depositRows} for:item="d">
+              <li key={d.id} class="deposit" data-id={d.id}>
+                <span class="deposit__date" aria-label={d.dateLabel}>
+                  <span class="deposit__day">{d.dayLabel}</span>
+                  <span class="deposit__mon">{d.monLabel}</span>
+                </span>
+                <div class="deposit__body">
+                  <span class="deposit__amount">{d.amountText}</span>
+                  <span class="deposit__chips">
+                    <template for:each={d.chips} for:item="c">
+                      <span key={c.key} class="chip">
+                        <span
+                          class="chip__swatch"
+                          style={c.swatchStyle}
+                          aria-hidden="true"
+                        ></span>
+                        {c.text}
+                      </span>
                     </template>
-                  </div>
-                  <div class="deposit__actions">
-                    <lightning-button-icon
-                      icon-name="utility:edit"
-                      variant="bare"
-                      alternative-text={d.editLabel}
-                      title={d.editLabel}
-                      data-id={d.id}
-                      data-action="edit"
-                      onclick={handleEditDeposit}
-                    ></lightning-button-icon>
-                    <lightning-button-icon
-                      icon-name="utility:delete"
-                      variant="bare"
-                      alternative-text={d.deleteLabel}
-                      title={d.deleteLabel}
-                      data-id={d.id}
-                      data-action="delete"
-                      onclick={handleDeleteDeposit}
-                    ></lightning-button-icon>
-                  </div>
-                </li>
-              </template>
-            </ul>
-          </template>
-          <template lwc:elseif={canAddDeposit}>
-            <div class="panel__empty" data-id="no-deposits">
-              <p>Nothing put aside yet this month.</p>
-              <lightning-button
-                class="slds-m-top_x-small"
-                variant="brand-outline"
-                label="Add your first deposit"
-                icon-name="utility:add"
-                onclick={handleAddDeposit}
-              ></lightning-button>
-            </div>
-          </template>
-          <template lwc:else>
-            <p class="panel__empty" data-id="future-month">
-              This month has not started yet. Set a goal now and add deposits
-              once it begins.
-            </p>
-          </template>
-        </section>
-      </div>
+                  </span>
+                  <template lwc:if={d.remarks}>
+                    <span class="deposit__remarks">{d.remarks}</span>
+                  </template>
+                </div>
+                <div class="deposit__actions">
+                  <lightning-button-icon
+                    icon-name="utility:edit"
+                    variant="bare"
+                    alternative-text={d.editLabel}
+                    title={d.editLabel}
+                    data-id={d.id}
+                    data-action="edit"
+                    onclick={handleEditDeposit}
+                  ></lightning-button-icon>
+                  <lightning-button-icon
+                    icon-name="utility:delete"
+                    variant="bare"
+                    alternative-text={d.deleteLabel}
+                    title={d.deleteLabel}
+                    data-id={d.id}
+                    data-action="delete"
+                    onclick={handleDeleteDeposit}
+                  ></lightning-button-icon>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </template>
+        <template lwc:elseif={canAddDeposit}>
+          <div class="panel__empty" data-id="no-deposits">
+            <p>Nothing put aside yet this month.</p>
+            <lightning-button
+              class="slds-m-top_x-small"
+              variant="brand-outline"
+              label="Add your first deposit"
+              icon-name="utility:add"
+              onclick={handleAddDeposit}
+            ></lightning-button>
+          </div>
+        </template>
+        <template lwc:else>
+          <p class="panel__empty" data-id="future-month">
+            This month has not started yet. Set a goal now and add deposits once
+            it begins.
+          </p>
+        </template>
+      </section>
 
       <!-- Year at a glance -->
       <section class="panel year" aria-labelledby="year-heading">
@@ -257,10 +276,6 @@
           <div class="stat">
             <dt>Goal streak</dt>
             <dd data-id="streak">{streakText}</dd>
-          </div>
-          <div class="stat">
-            <dt>Saved in total</dt>
-            <dd data-id="all-time">{allTimeText}</dd>
           </div>
         </dl>
 

@@ -2,10 +2,11 @@
 
 Set a savings goal for each month, then record the money you put aside note by note: how many ₹500, ₹200, ₹100, ₹50, ₹20 and ₹10 notes, plus any loose coins. The **Savings Jar** component shows:
 
-- **This month against its goal.** A progress ring, how much is left, how many days are left, and how much to put aside per day or per week to get there. A status pill says whether you are on track, a little behind, or have reached the goal.
-- **Notes in the jar.** The month's notes added up per denomination. Each note has a small swatch in its real colour.
-- **Deposits.** Every time you saved, with its notes and an optional remark. You can edit or delete each one.
-- **The year at a glance.** One bar per month with its goal marked, the total saved this year, how many goals you met, your goal streak and your all-time total. Click a bar to open that month.
+- **The green tile, in two halves:**
+  - **Left: the month on screen against its goal.** A progress ring, how much is left, how many days are left, and how much to put aside per day or per week to get there. A status pill says whether you are on track, a little behind, or have reached the goal. Without a goal it shows a "Set a savings goal" link instead.
+  - **Right: total saved till now.** Everything in the jar across all months, with one row per note: its value, how many notes there are, and what they are worth (for example ₹500 · 22 notes · ₹11,000). Coins appear as a separate row. Each note has a small swatch in its real colour. This half stays the same whichever month you look at.
+- **Deposits.** The month's notes are summed at the top (for example ₹500 × 6). Below that is every time you saved, with its notes and an optional remark. You can edit or delete each one.
+- **The year at a glance.** One bar per month with its goal marked, the total saved this year, how many goals you met and your goal streak. Click a bar to open that month.
 
 You can move back to past months, or ahead to plan up to 12 months in advance. Future months accept a goal but not deposits.
 
@@ -70,7 +71,7 @@ Open the **Savings Tracker** app from the App Launcher, or drag **Savings Jar** 
   - "cannot see or change another user's savings"
 - **LWC Jest:** `npm run test:unit`. The utils tests cover the note maths, splitting an amount into notes, month arithmetic across year ends, pace and the streak. The container test fixes the clock at 21 Dec 2026 and checks:
   - the ring, status and pace
-  - the notes in the jar
+  - the total saved and every note in the jar across all months, and the month's notes above its deposits
   - the year summary
   - month navigation and planning future months
   - opening the forms, and deleting a deposit

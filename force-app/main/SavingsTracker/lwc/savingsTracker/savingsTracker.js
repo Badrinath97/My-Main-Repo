@@ -257,11 +257,7 @@ export default class SavingsTracker extends LightningElement {
           `About ${money(pace.perWeek)} a week.`
         ];
       case "none":
-        return [
-          this.isFutureMonth
-            ? "Set a goal to plan this month."
-            : "Set a goal to see how far along you are."
-        ];
+        return []; // the "Set a savings goal" link says it all
       default:
         return [
           `${money(pace.remaining)} to go · ${plural(pace.daysLeft, "day")} left.`,
@@ -274,22 +270,37 @@ export default class SavingsTracker extends LightningElement {
     return this.paceLines.map((text, i) => ({ key: `pace-${i}`, text }));
   }
 
+  get hasPace() {
+    return this.paceItems.length > 0;
+  }
+
+  /** No pill without a goal: the inline "Set a savings goal" link stands in. */
+  get showStatus() {
+    return this.statusKey !== "none";
+  }
+
   get goalButtonLabel() {
     return this.hasGoal ? "Change goal" : "Set goal";
   }
 
-  // ----------------------------------------------------------------- jar
+  // ------------------------------------------------- the whole jar (all time)
 
+  /** Every deposit ever made, across all months. */
+  get allDeposits() {
+    return this.months.flatMap((m) => m.deposits || []);
+  }
+
+  /** All notes in the jar per denomination: "₹500 · 22 notes · ₹11,000". */
   get jarItems() {
-    return breakdown(this.selected.deposits).map((row) => ({
+    return breakdown(this.allDeposits).map((row) => ({
       ...row,
       swatchStyle: `background:${row.colour}`,
-      countText: row.count === null ? "" : `× ${row.count}`,
+      countText: row.count === null ? "loose" : plural(row.count, "note"),
       amountText: this.money(row.amount),
       ariaLabel:
         row.count === null
           ? `Coins worth ${this.money(row.amount)}`
-          : `${row.count} ${row.label} notes, ${this.money(row.amount)}`
+          : `${plural(row.count, `${row.label} note`)}, worth ${this.money(row.amount)}`
     }));
   }
 
@@ -297,12 +308,35 @@ export default class SavingsTracker extends LightningElement {
     return this.jarItems.length > 0;
   }
 
+  /** "41 notes in the jar · since October 2026" */
   get jarSummary() {
-    const notes = this.selected.deposits.reduce(
-      (sum, d) => sum + noteCount(d),
-      0
-    );
-    return plural(notes, "note");
+    const notes = this.allDeposits.reduce((sum, d) => sum + noteCount(d), 0);
+    const first = [...this.byKey.values()]
+      .filter((m) => m.deposits.length > 0)
+      .reduce(
+        (min, m) => (!min || compareMonths(m.start, min) < 0 ? m.start : min),
+        null
+      );
+    const since = first ? ` · since ${monthLabel(first)}` : "";
+    return `${plural(notes, "note")} in the jar${since}`;
+  }
+
+  // --------------------------------------------- the selected month's notes
+
+  /** Compact chips for the month's notes, shown in the Deposits header. */
+  get monthNoteChips() {
+    return breakdown(this.selected.deposits).map((row) => ({
+      key: row.key,
+      swatchStyle: `background:${row.colour}`,
+      text:
+        row.count === null
+          ? `${this.money(row.amount)} coins`
+          : `${row.label} × ${row.count}`
+    }));
+  }
+
+  get hasMonthNotes() {
+    return this.monthNoteChips.length > 0;
   }
 
   // ------------------------------------------------------------ deposits
