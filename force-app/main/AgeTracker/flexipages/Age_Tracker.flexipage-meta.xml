@@ -5,7 +5,7 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>cardTitle</name>
-                    <value>Age Tracker</value>
+                    <value>My People</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>defaultSort</name>

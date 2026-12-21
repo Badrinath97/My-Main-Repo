@@ -6,43 +6,47 @@ import getRelationships from "@salesforce/apex/AgeTrackerController.getRelations
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
 import {
+  birthdayProgress,
   calculateAge,
   countdownLabel,
   formatDate,
   formatNumber,
+  formatShortDate,
+  initialsOf,
   msUntilMidnight,
   nextBirthday,
   ordinal,
   parseIsoDate,
   plural,
   reduceErrors,
+  relationGroup,
   todayParts,
   weekdayOf
 } from "c/ageTrackerUtils";
 
 const SORTS = [
   { label: "Next birthday", value: "birthday" },
-  { label: "Name", value: "name" },
+  { label: "Name (A-Z)", value: "name" },
   { label: "Oldest first", value: "oldest" },
   { label: "Youngest first", value: "youngest" }
 ];
 
-// Avatar colours, picked from the name so a person keeps their colour.
-const PALETTE = [
-  "#db2777",
-  "#7c3aed",
-  "#2563eb",
-  "#0891b2",
-  "#059669",
-  "#d97706",
-  "#dc2626",
-  "#4f46e5"
-];
+// How many birthdays the "Upcoming" strip shows.
+const UPCOMING_COUNT = 4;
+// A birthday this close counts as "soon": highlighted card and countdown.
+const SOON_DAYS = 7;
+// How long a card stays highlighted after jumping to it from the strip.
+const HIGHLIGHT_MS = 2000;
 
 /**
  * Age Tracker: one card per person with their exact age in years, months
- * and days, how many days they have lived and a countdown to their next
- * birthday.
+ * and days, and a countdown to their next birthday.
+ *
+ * Layout, top to bottom:
+ *   header        title, "ages as of" date, Add person
+ *   upcoming      the next few birthdays; click one to jump to the card
+ *   toolbar       search, relation chips (with counts), sort
+ *   cards         the people
  *
  * The age is calculated in the browser from the stored date of birth
  * (see ageTrackerUtils.calculateAge). `today` is component state, refreshed
@@ -51,7 +55,7 @@ const PALETTE = [
  * left open rolls every card over to the new day by itself.
  */
 export default class AgeTracker extends LightningElement {
-  @api cardTitle = "Age Tracker";
+  @api cardTitle = "My People";
   /** 'birthday' | 'name' | 'oldest' | 'youngest' */
   @api defaultSort = "birthday";
   @api hideAddButton = false;
@@ -62,10 +66,13 @@ export default class AgeTracker extends LightningElement {
   searchTerm = "";
   relationFilter = "";
   sortBy = "birthday";
+  highlightId;
   isLoading = false;
   error;
 
   _midnightTimer;
+  _highlightTimer;
+  _scrollToId;
   _onVisibilityChange = () => {
     if (document.visibilityState === "visible") {
       this.refreshToday();
@@ -92,7 +99,19 @@ export default class AgeTracker extends LightningElement {
 
   disconnectedCallback() {
     clearTimeout(this._midnightTimer);
+    clearTimeout(this._highlightTimer);
     document.removeEventListener("visibilitychange", this._onVisibilityChange);
+  }
+
+  renderedCallback() {
+    // Scroll after the render that shows the card (filters may just have been cleared).
+    if (this._scrollToId) {
+      const card = this.template.querySelector(
+        `li[data-id="${this._scrollToId}"]`
+      );
+      this._scrollToId = undefined;
+      card?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }
   }
 
   // ------------------------------------------------------------ day roll
@@ -140,32 +159,38 @@ export default class AgeTracker extends LightningElement {
           return null;
         }
         const next = nextBirthday(birth, today);
-        const initials = (p.name || "?")
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((w) => w[0].toUpperCase())
-          .join("");
+        const group = relationGroup(p.relationship);
+        const isSoon = !next.isToday && next.daysUntil <= SOON_DAYS;
+        const progress = birthdayProgress(birth, today);
+        const cardClasses = ["person", `tone_${group}`];
+        if (next.isToday) {
+          cardClasses.push("person_birthday");
+        } else if (isSoon) {
+          cardClasses.push("person_soon");
+        }
+        if (p.id === this.highlightId) {
+          cardClasses.push("person_highlight");
+        }
         return {
           ...p,
-          birth,
           age,
           next,
-          initials,
-          avatarStyle: `background:${colourFor(p.name)}`,
-          bornLabel: `${weekdayOf(birth)}, ${formatDate(birth)}`,
-          totalDaysLabel: `${formatNumber(age.totalDays)} days`,
-          totalMonthsLabel: `${formatNumber(age.totalMonths)} months`,
-          ageSummary: `${plural(age.years, "year")}, ${plural(age.months, "month")}, ${plural(age.days, "day")}`,
+          isSoon,
+          initials: initialsOf(p.name),
+          cardClass: cardClasses.join(" "),
+          yearsUnit: age.years === 1 ? "year" : "years",
+          monthsLabel: plural(age.months, "month"),
+          daysLabel: plural(age.days, "day"),
+          ageSummary: `${p.name} is ${plural(age.years, "year")}, ${plural(age.months, "month")} and ${plural(age.days, "day")} old`,
+          bornLabel: `Born ${weekdayOf(birth)}, ${formatDate(birth)}`,
+          livedLabel: `${formatNumber(age.totalDays)} days lived`,
           nextLabel: next.isToday
-            ? `Turns ${next.turning} today`
-            : `Turns ${next.turning} on ${formatDate(next.date)}`,
+            ? `${ordinal(next.turning)} birthday today!`
+            : `Turns ${next.turning} on ${formatShortDate(next.date)} ${next.date.year}`,
           countdown: countdownLabel(next.daysUntil),
-          cardClass: next.isToday ? "person person_birthday" : "person",
-          countdownClass:
-            next.daysUntil <= 7 ? "countdown countdown_soon" : "countdown",
-          editLabel: `Edit ${p.name}`,
-          deleteLabel: `Delete ${p.name}`
+          progressStyle: `width:${progress}%`,
+          progressLabel: `${progress}% of the way to the next birthday`,
+          menuLabel: `Actions for ${p.name}`
         };
       })
       .filter(Boolean);
@@ -178,7 +203,8 @@ export default class AgeTracker extends LightningElement {
         (!this.relationFilter || p.relationship === this.relationFilter) &&
         (!term ||
           (p.name || "").toLowerCase().includes(term) ||
-          (p.relationship || "").toLowerCase().includes(term))
+          (p.relationship || "").toLowerCase().includes(term) ||
+          (p.notes || "").toLowerCase().includes(term))
     );
     const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
     const comparators = {
@@ -188,6 +214,33 @@ export default class AgeTracker extends LightningElement {
       youngest: (a, b) => a.age.totalDays - b.age.totalDays || byName(a, b)
     };
     return list.sort(comparators[this.sortBy] || byName);
+  }
+
+  /** The next few birthdays across everyone, regardless of filters. */
+  get upcoming() {
+    return [...this.people]
+      .sort(
+        (a, b) =>
+          a.next.daysUntil - b.next.daysUntil ||
+          (a.name || "").localeCompare(b.name || "")
+      )
+      .slice(0, UPCOMING_COUNT)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        initials: p.initials,
+        tileClass: `upcoming__tile tone_${relationGroup(p.relationship)}${
+          p.next.isToday ? " upcoming__tile_today" : ""
+        }`,
+        when: p.next.isToday ? "Today" : `${formatShortDate(p.next.date)}`,
+        turning: `Turns ${p.next.turning}`,
+        countdown: p.next.isToday ? "🎉" : countdownLabel(p.next.daysUntil),
+        title: `Show ${p.name}`
+      }));
+  }
+
+  get hasUpcoming() {
+    return this.upcoming.length > 0;
   }
 
   /** People celebrating today, for the banner. */
@@ -215,6 +268,10 @@ export default class AgeTracker extends LightningElement {
     return shown === total ? people : `${shown} of ${people}`;
   }
 
+  get hasTitle() {
+    return Boolean(this.cardTitle);
+  }
+
   get hasPeople() {
     return this.people.length > 0;
   }
@@ -227,6 +284,10 @@ export default class AgeTracker extends LightningElement {
     return this.visiblePeople.length > 0;
   }
 
+  get isFiltered() {
+    return Boolean(this.searchTerm.trim() || this.relationFilter);
+  }
+
   get showAddButton() {
     return !this.hideAddButton;
   }
@@ -235,13 +296,39 @@ export default class AgeTracker extends LightningElement {
     return SORTS;
   }
 
-  /** Only relations that are in use, plus "All". */
-  get relationFilterOptions() {
-    const used = new Set(this.profiles.map((p) => p.relationship));
+  /** "All" plus one chip per relation in use, in picklist order, with counts. */
+  get relationChips() {
+    const counts = new Map();
+    for (const p of this.people) {
+      counts.set(p.relationship, (counts.get(p.relationship) || 0) + 1);
+    }
+    const order = this.relationships.map((r) => r.value);
+    const used = [...counts.keys()].sort(
+      (a, b) =>
+        (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999) ||
+        String(a).localeCompare(String(b))
+    );
+    const chip = (value, label, count) => {
+      const selected = this.relationFilter === value;
+      return {
+        key: value || "__all",
+        value,
+        label,
+        count,
+        pressed: String(selected),
+        chipClass: `chip tone_${value ? relationGroup(value) : "all"}${
+          selected ? " chip_selected" : ""
+        }`
+      };
+    };
     return [
-      { label: "All relations", value: "" },
-      ...this.relationships.filter((r) => used.has(r.value))
+      chip("", "All", this.people.length),
+      ...used.map((r) => chip(r, r, counts.get(r)))
     ];
+  }
+
+  get showChips() {
+    return this.relationChips.length > 2;
   }
 
   // -------------------------------------------------------------- events
@@ -250,22 +337,51 @@ export default class AgeTracker extends LightningElement {
     this.searchTerm = event.detail.value || "";
   }
 
-  handleRelationFilter(event) {
-    this.relationFilter = event.detail.value;
+  handleChip(event) {
+    const { value } = event.currentTarget.dataset;
+    // Clicking the selected chip again goes back to "All".
+    this.relationFilter = this.relationFilter === value ? "" : value;
   }
 
   handleSort(event) {
     this.sortBy = event.detail.value;
   }
 
+  handleClearFilters() {
+    this.searchTerm = "";
+    this.relationFilter = "";
+  }
+
+  /** Jump from the Upcoming strip to the person's card and highlight it. */
+  handleUpcoming(event) {
+    const { id } = event.currentTarget.dataset;
+    if (!this.visiblePeople.some((p) => p.id === id)) {
+      this.handleClearFilters();
+    }
+    this.highlightId = id;
+    this._scrollToId = id;
+    clearTimeout(this._highlightTimer);
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    this._highlightTimer = setTimeout(() => {
+      this.highlightId = undefined;
+    }, HIGHLIGHT_MS);
+  }
+
   handleAdd() {
     this.openForm(undefined, "Add a person");
   }
 
-  handleEdit(event) {
-    const record = this.profiles.find(
-      (p) => p.id === event.currentTarget.dataset.id
-    );
+  handleMenu(event) {
+    const { id } = event.currentTarget.dataset;
+    if (event.detail.value === "edit") {
+      this.editPerson(id);
+    } else if (event.detail.value === "delete") {
+      this.deletePerson(id);
+    }
+  }
+
+  editPerson(id) {
+    const record = this.profiles.find((p) => p.id === id);
     if (record) {
       this.openForm(record, `Edit ${record.name}`);
     }
@@ -284,15 +400,14 @@ export default class AgeTracker extends LightningElement {
     }
   }
 
-  async handleDelete(event) {
-    const { id } = event.currentTarget.dataset;
+  async deletePerson(id) {
     const record = this.profiles.find((p) => p.id === id);
     if (!record) {
       return;
     }
     const confirmed = await LightningConfirm.open({
       label: "Delete person",
-      message: `Remove ${record.name} from your Age Tracker?`,
+      message: `Remove ${record.name} from your Age Tracker? This cannot be undone.`,
       theme: "warning"
     });
     if (!confirmed) {
@@ -310,12 +425,4 @@ export default class AgeTracker extends LightningElement {
   toast(title, variant) {
     this.dispatchEvent(new ShowToastEvent({ title, variant }));
   }
-}
-
-function colourFor(name = "") {
-  let hash = 0;
-  for (const ch of name) {
-    hash = (hash * 31 + ch.charCodeAt(0)) % 2147483647;
-  }
-  return PALETTE[hash % PALETTE.length];
 }

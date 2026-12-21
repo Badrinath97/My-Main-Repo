@@ -161,7 +161,8 @@ export function nextBirthday(birth, today) {
     day: Math.min(birth.day, daysInMonth(year, birth.month))
   });
   let date = onYear(today.year);
-  if (compareDates(date, today) < 0) {
+  // Already passed this year, or born today (a first birthday is next year).
+  if (compareDates(date, today) < 0 || date.year === birth.year) {
     date = onYear(today.year + 1);
   }
   const daysUntil = daysBetween(today, date);
@@ -224,6 +225,86 @@ export function ordinal(n) {
     return `${n}th`;
   }
   return n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+}
+
+/**
+ * How far through the year towards the next birthday, 0-100. Measured from
+ * the last birthday (or the birth itself, for a baby under one year).
+ */
+export function birthdayProgress(birth, today) {
+  const next = nextBirthday(birth, today);
+  if (!next) {
+    return 0;
+  }
+  if (next.isToday) {
+    return 100;
+  }
+  const lastYear = next.date.year - 1;
+  let previous = {
+    year: lastYear,
+    month: birth.month,
+    day: Math.min(birth.day, daysInMonth(lastYear, birth.month))
+  };
+  if (compareDates(previous, birth) < 0) {
+    previous = birth;
+  }
+  const span = daysBetween(previous, next.date);
+  return span > 0 ? Math.round((daysBetween(previous, today) / span) * 100) : 0;
+}
+
+/**
+ * Up to two initials from the letters and digits of a name, so
+ * "Myself (Original)" gives "MO" rather than "M(".
+ */
+export function initialsOf(name) {
+  const words = String(name || "")
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean);
+  if (!words.length) {
+    return "?";
+  }
+  return words
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+// Relation -> colour group. Any relation not listed (including values added
+// to the picklist later) falls into "other", so nothing breaks.
+const RELATION_GROUPS = {
+  Self: "self",
+  Spouse: "partner",
+  Father: "elder",
+  Mother: "elder",
+  Grandfather: "elder",
+  Grandmother: "elder",
+  Uncle: "elder",
+  Aunt: "elder",
+  Son: "child",
+  Daughter: "child",
+  Grandson: "child",
+  Granddaughter: "child",
+  Nephew: "child",
+  Niece: "child",
+  Brother: "sibling",
+  Sister: "sibling",
+  Cousin: "sibling",
+  Friend: "friend",
+  Colleague: "friend"
+};
+
+/** 'self' | 'partner' | 'elder' | 'child' | 'sibling' | 'inlaw' | 'friend' | 'other' */
+export function relationGroup(relationship) {
+  if (/-in-law$/i.test(relationship || "")) {
+    return "inlaw";
+  }
+  return RELATION_GROUPS[relationship] || "other";
+}
+
+/** "Fri, 10 Apr" - a short date for the upcoming-birthday strip. */
+export function formatShortDate(parts) {
+  return `${weekdayOf(parts).slice(0, 3)}, ${parts.day} ${MONTHS[parts.month - 1].slice(0, 3)}`;
 }
 
 /** Readable message from an Apex / LDS error or a plain Error. */

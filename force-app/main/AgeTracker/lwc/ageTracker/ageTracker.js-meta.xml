@@ -19,7 +19,7 @@
         name="cardTitle"
         type="String"
         label="Title"
-        default="Age Tracker"
+        default="My People"
       />
             <property
         name="defaultSort"

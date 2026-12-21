@@ -89,14 +89,16 @@ describe("c-age-tracker", () => {
       unit(amma, "years"),
       unit(amma, "months"),
       unit(amma, "days")
-    ]).toEqual(["61", "0", "0"]);
+    ]).toEqual(["61", "0 months", "0 days"]);
     expect([
       unit(ravi, "years"),
       unit(ravi, "months"),
       unit(ravi, "days")
-    ]).toEqual(["36", "7", "4"]);
-    expect(ravi.textContent).toContain("Turns 37 on 17 May 2027");
+    ]).toEqual(["36", "7 months", "4 days"]);
+    expect(ravi.textContent).toContain("Turns 37 on Mon, 17 May 2027");
     expect(ravi.textContent).toContain("in 147 days");
+    expect(ravi.querySelector(".relation").textContent).toBe("Friend");
+    expect(ravi.classList).toContain("tone_friend");
   });
 
   it("puts the next birthday first and celebrates birthdays today", async () => {
@@ -118,7 +120,7 @@ describe("c-age-tracker", () => {
     document.dispatchEvent(new CustomEvent("visibilitychange"));
     await flush();
     const ravi = cards(el)[1];
-    expect(unit(ravi, "days")).toBe("5");
+    expect(unit(ravi, "days")).toBe("5 days");
     expect(
       el.shadowRoot.querySelector('[data-id="today"]').textContent
     ).toContain("22 Dec 2026");
@@ -158,13 +160,57 @@ describe("c-age-tracker", () => {
     expect(getProfiles).toHaveBeenCalledTimes(2);
   });
 
-  it("deletes after confirmation", async () => {
+  it("deletes from the card menu after confirmation", async () => {
     LightningConfirm.open.mockResolvedValue(true);
     deleteProfile.mockResolvedValue();
     const el = mount({ defaultSort: "name" });
     await flush();
-    cards(el)[1].querySelector('[data-action="delete"]').click();
+    cards(el)[1]
+      .querySelector("lightning-button-menu")
+      .dispatchEvent(
+        new CustomEvent("select", { detail: { value: "delete" } })
+      );
     await flush();
     expect(deleteProfile).toHaveBeenCalledWith({ recordId: "a01000000000002" });
+  });
+
+  it("lists upcoming birthdays and jumps to the card", async () => {
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    const tiles = [...el.shadowRoot.querySelectorAll(".upcoming__tile")];
+    expect(
+      tiles.map((t) => t.querySelector(".upcoming__name").textContent)
+    ).toEqual(["Amma", "Ravi"]);
+    expect(tiles[1].textContent).toContain("Turns 37 · Mon, 17 May");
+    tiles[1].click();
+    await flush();
+    expect(cards(el)[1].classList).toContain("person_highlight");
+  });
+
+  it("filters by relation chip and toggles back to all", async () => {
+    const el = mount();
+    await flush();
+    const chip = () =>
+      [...el.shadowRoot.querySelectorAll(".chip")].find(
+        (c) => c.dataset.value === "Mother"
+      );
+    expect(chip().textContent).toContain("1");
+    chip().click();
+    await flush();
+    expect(cards(el)).toHaveLength(1);
+    expect(chip().getAttribute("aria-pressed")).toBe("true");
+    chip().click();
+    await flush();
+    expect(cards(el)).toHaveLength(2);
+  });
+
+  it("offers to clear filters when nothing matches", async () => {
+    const el = mount();
+    await flush();
+    el.shadowRoot
+      .querySelector('[data-id="search"]')
+      .dispatchEvent(new CustomEvent("change", { detail: { value: "zzz" } }));
+    await flush();
+    expect(el.shadowRoot.querySelector('[data-id="no-match"]')).not.toBeNull();
   });
 });

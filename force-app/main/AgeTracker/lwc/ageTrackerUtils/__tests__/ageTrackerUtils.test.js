@@ -1,5 +1,9 @@
 import {
+  birthdayProgress,
   calculateAge,
+  formatShortDate,
+  initialsOf,
+  relationGroup,
   countdownLabel,
   daysInMonth,
   formatDate,
@@ -186,5 +190,44 @@ describe("date helpers", () => {
   it("reduces Apex errors to a message", () => {
     expect(reduceErrors({ body: { message: "Boom" } })).toBe("Boom");
     expect(reduceErrors(new Error("Plain"))).toBe("Plain");
+  });
+});
+
+describe("card helpers", () => {
+  it("makes initials from letters only", () => {
+    expect(initialsOf("Myself (Original)")).toBe("MO");
+    expect(initialsOf("Alekhya Akka")).toBe("AA");
+    expect(initialsOf("nana")).toBe("N");
+    expect(initialsOf("  ")).toBe("?");
+  });
+
+  it("groups relations for colour", () => {
+    expect(relationGroup("Self")).toBe("self");
+    expect(relationGroup("Mother-in-law")).toBe("inlaw");
+    expect(relationGroup("Brother")).toBe("sibling");
+    expect(relationGroup("Friend")).toBe("friend");
+    expect(relationGroup("Godparent")).toBe("other");
+  });
+
+  it("measures progress towards the next birthday", () => {
+    expect(birthdayProgress(d(1990, 12, 22), d(2026, 12, 22))).toBe(100);
+    expect(birthdayProgress(d(1990, 12, 23), d(2026, 12, 22))).toBe(
+      100 - Math.round(100 / 365)
+    );
+    expect(birthdayProgress(d(1990, 6, 22), d(2026, 12, 22))).toBe(50);
+  });
+
+  it("does not call the day of birth a birthday", () => {
+    const born = d(2026, 12, 22);
+    expect(nextBirthday(born, born)).toMatchObject({
+      turning: 1,
+      daysUntil: 365,
+      isToday: false
+    });
+    expect(birthdayProgress(born, born)).toBe(0);
+  });
+
+  it("formats short dates", () => {
+    expect(formatShortDate(d(2027, 4, 10))).toBe("Sat, 10 Apr");
   });
 });
