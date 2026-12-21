@@ -107,6 +107,11 @@
                 <label>LinkedIn Learning</label>
             </value>
             <value>
+                <fullName>Veltris Academy</fullName>
+                <default>false</default>
+                <label>Veltris Academy</label>
+            </value>
+            <value>
                 <fullName>Other</fullName>
                 <default>false</default>
                 <label>Other</label>
