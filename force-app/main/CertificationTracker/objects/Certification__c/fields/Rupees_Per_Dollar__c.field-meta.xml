@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Rupees_Per_Dollar__c</fullName>
+    <label>Rupees per Dollar</label>
+    <description
+  >The effective rate you paid: Amount Spent (INR) divided by Cost (USD). Useful in reports to see how much conversion and taxes added.</description>
+    <formula>IF(Cost_USD__c &gt; 0, Cost_INR__c / Cost_USD__c, NULL)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <precision>10</precision>
+    <scale>2</scale>
+    <trackHistory>false</trackHistory>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Free_Has_No_Cost</fullName>
+    <active>true</active>
+    <errorConditionFormula>ISPICKVAL(Cost_Type__c, &quot;Free&quot;) &amp;&amp;
+(NOT(ISBLANK(Cost_USD__c)) || NOT(ISBLANK(Cost_INR__c)) || Reimbursed__c)</errorConditionFormula>
+    <errorDisplayField>Cost_Type__c</errorDisplayField>
+    <errorMessage
+  >A free certification has no cost to record or reimburse. Clear the amounts and Reimbursed, or choose Paid.</errorMessage>
+</ValidationRule>

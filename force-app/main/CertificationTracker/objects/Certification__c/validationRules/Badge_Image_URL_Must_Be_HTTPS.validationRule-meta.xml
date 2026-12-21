@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Badge_Image_URL_Must_Be_HTTPS</fullName>
+    <active>true</active>
+    <errorConditionFormula>NOT(ISBLANK(Badge_Image_URL__c)) &amp;&amp;
+NOT(BEGINS(LOWER(Badge_Image_URL__c), &quot;https://&quot;))</errorConditionFormula>
+    <errorDisplayField>Badge_Image_URL__c</errorDisplayField>
+    <errorMessage>The badge image link must start with https://</errorMessage>
+</ValidationRule>

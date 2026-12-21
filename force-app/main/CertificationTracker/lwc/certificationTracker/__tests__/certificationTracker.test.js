@@ -1,0 +1,403 @@
+import { createElement } from "lwc";
+import CertificationTracker from "c/certificationTracker";
+import getCertifications from "@salesforce/apex/CertificationTrackerController.getCertifications";
+import getFormOptions from "@salesforce/apex/CertificationTrackerController.getFormOptions";
+import deleteCertification from "@salesforce/apex/CertificationTrackerController.deleteCertification";
+import CertificationForm from "c/certificationForm";
+import LightningConfirm from "lightning/confirm";
+
+jest.mock(
+  "@salesforce/apex/CertificationTrackerController.getCertifications",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/CertificationTrackerController.getFormOptions",
+  () => {
+    const { createApexTestWireAdapter } = require("@salesforce/sfdx-lwc-jest");
+    return { default: createApexTestWireAdapter(jest.fn()) };
+  },
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/CertificationTrackerController.deleteCertification",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+// lightning/modal has no Jest stub; the form is exercised in the org.
+jest.mock(
+  "c/certificationForm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+jest.mock(
+  "lightning/confirm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+
+const OPTIONS = {
+  platforms: [
+    { label: "Salesforce", value: "Salesforce" },
+    { label: "AWS", value: "AWS" }
+  ],
+  areas: [{ label: "Development", value: "Development" }],
+  roles: [{ label: "Developer", value: "Developer" }],
+  levels: [
+    { label: "Foundational", value: "Foundational" },
+    { label: "Associate", value: "Associate" },
+    { label: "Professional", value: "Professional" }
+  ]
+};
+
+const CERTS = [
+  {
+    id: "a01000000000001",
+    name: "Platform Developer I",
+    platform: "Salesforce",
+    areaOfExpertise: "Development",
+    role: "Developer",
+    level: "Professional",
+    earnedOn: "2025-03-14",
+    costType: "Paid",
+    costUsd: 200,
+    costInr: 17150
+  },
+  {
+    id: "a01000000000002",
+    name: "AI Associate",
+    platform: "Salesforce",
+    areaOfExpertise: "AI & Machine Learning",
+    role: "Consultant",
+    level: "Associate",
+    earnedOn: "2026-12-10",
+    costType: "Free"
+  },
+  {
+    id: "a01000000000003",
+    name: "Cloud Practitioner",
+    platform: "AWS",
+    areaOfExpertise: "Cloud & Infrastructure",
+    role: "Architect",
+    level: "Foundational",
+    earnedOn: "2026-02-01",
+    costType: "Paid",
+    costUsd: 100,
+    costInr: 8800.5
+  }
+];
+
+// eslint-disable-next-line @lwc/lwc/no-async-operation
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function mount(props = {}) {
+  const el = createElement("c-certification-tracker", {
+    is: CertificationTracker
+  });
+  Object.assign(el, props);
+  document.body.appendChild(el);
+  getFormOptions.emit(OPTIONS);
+  return el;
+}
+
+const $ = (el, sel) => el.shadowRoot.querySelector(sel);
+const $$ = (el, sel) => [...el.shadowRoot.querySelectorAll(sel)];
+const names = (el) => $$(el, ".cert__name").map((n) => n.textContent);
+const stat = (el, key) =>
+  $(el, `[data-stat="${key}"] .stat__value`).textContent;
+
+describe("c-certification-tracker", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["setTimeout"] });
+    jest.setSystemTime(new Date(2026, 11, 21, 10, 0, 0)); // 21 Dec 2026, local
+    getCertifications.mockResolvedValue(CERTS);
+  });
+
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+    jest.useRealTimers();
+    jest.clearAllMocks();
+  });
+
+  it("shows the totals at a glance", async () => {
+    const el = mount();
+    await flush();
+    expect(stat(el, "total")).toBe("3");
+    expect(stat(el, "platforms")).toBe("2");
+    expect(stat(el, "split")).toBe("1 / 2");
+    expect(stat(el, "spent")).toBe("₹25,950.50");
+    expect($(el, '[data-stat="spent"] .stat__detail').textContent).toBe(
+      "$300 in US dollars"
+    );
+    expect($(el, '[data-stat="total"] .stat__detail').textContent).toBe(
+      "2 earned in 2026"
+    );
+  });
+
+  it("lists newest first, grouped by year", async () => {
+    const el = mount();
+    await flush();
+    expect(names(el)).toEqual([
+      "AI Associate",
+      "Cloud Practitioner",
+      "Platform Developer I"
+    ]);
+    expect($$(el, ".group__year").map((y) => y.textContent)).toEqual([
+      "2026",
+      "2025"
+    ]);
+  });
+
+  it("shows cost, rate and when each certification was earned", async () => {
+    const el = mount();
+    await flush();
+    const pd1 = $(el, 'li[data-id="a01000000000001"]');
+    expect(pd1.querySelector('[data-id="usd"]').textContent).toBe("$200");
+    expect(pd1.querySelector('[data-id="inr"]').textContent).toBe(
+      "₹17,150 spent"
+    );
+    expect(pd1.querySelector('[data-id="rate"]').textContent).toBe(
+      "₹85.75 per $1"
+    );
+    expect(pd1.querySelector(".earned").textContent).toContain(
+      "1 year 9 months ago"
+    );
+    expect(pd1.querySelectorAll(".dot").length).toBe(6);
+    expect(pd1.querySelectorAll(".dot_on").length).toBe(4); // Professional
+
+    const ai = $(el, 'li[data-id="a01000000000002"]');
+    expect(ai.querySelector('[data-id="free"]').textContent).toBe("Free");
+    expect(ai.querySelector('[data-id="new"]')).not.toBeNull();
+    expect(pd1.querySelector('[data-id="new"]')).toBeNull();
+  });
+
+  it("filters by platform chip, search and cost", async () => {
+    const el = mount();
+    await flush();
+    const chips = $$(el, '[data-id="platform-chip"]');
+    expect(chips.map((c) => c.textContent.trim())).toEqual([
+      "All (3)",
+      "Salesforce (2)",
+      "AWS (1)"
+    ]);
+
+    chips[2].click();
+    await flush();
+    expect(names(el)).toEqual(["Cloud Practitioner"]);
+    expect($(el, '[data-id="count"]').textContent).toBe(
+      "1 of 3 certifications"
+    );
+
+    $$(el, '[data-id="platform-chip"]')[0].click();
+    const cost = $(el, '[data-id="cost-filter"]');
+    cost.dispatchEvent(
+      new CustomEvent("change", { detail: { value: "Free" } })
+    );
+    await flush();
+    expect(names(el)).toEqual(["AI Associate"]);
+
+    const search = $(el, '[data-id="search"]');
+    search.dispatchEvent(
+      new CustomEvent("change", { detail: { value: "aws" } })
+    );
+    await flush();
+    expect($(el, '[data-id="no-match"]')).not.toBeNull();
+    $(el, '[data-id="clear"]').click();
+    await flush();
+    expect(names(el).length).toBe(3);
+  });
+
+  it("sorts by highest cost without year headings", async () => {
+    const el = mount({ defaultSort: "cost" });
+    await flush();
+    expect(names(el)).toEqual([
+      "Platform Developer I",
+      "Cloud Practitioner",
+      "AI Associate"
+    ]);
+    expect($(el, ".group__year")).toBeNull();
+  });
+
+  describe("free certifications with a regular price", () => {
+    beforeEach(() => {
+      getCertifications.mockResolvedValue(
+        CERTS.map((c) => {
+          return c.costType === "Free" ? { ...c, regularPriceUsd: 200 } : c;
+        })
+      );
+    });
+
+    it("shows the regular price under Free", async () => {
+      const el = mount();
+      await flush();
+      const ai = $(el, 'li[data-id="a01000000000002"]');
+      expect(ai.querySelector('[data-id="free"]').textContent).toBe("Free");
+      expect(ai.querySelector('[data-id="regular"]').textContent).toBe(
+        "Regular price $200 · saved"
+      );
+      const pd1 = $(el, 'li[data-id="a01000000000001"]');
+      expect(pd1.querySelector('[data-id="regular"]')).toBeNull();
+    });
+
+    it("adds the saving to the Free / Paid tile, not to the spend", async () => {
+      const el = mount();
+      await flush();
+      expect($(el, '[data-stat="split"] .stat__detail').textContent).toBe(
+        "33% earned for free · saved $200"
+      );
+      expect(stat(el, "spent")).toBe("₹25,950.50");
+    });
+  });
+
+  describe("reimbursed certifications", () => {
+    const REFUNDED = {
+      id: "a01000000000004",
+      name: "Azure Developer",
+      platform: "Microsoft",
+      areaOfExpertise: "Development",
+      role: "Developer",
+      level: "Associate",
+      earnedOn: "2026-06-01",
+      costType: "Paid",
+      costUsd: 165,
+      costInr: 14200,
+      reimbursed: true
+    };
+
+    beforeEach(() => {
+      getCertifications.mockResolvedValue([...CERTS, REFUNDED]);
+    });
+
+    it("still shows the amounts entered, tagged as reimbursed", async () => {
+      const el = mount();
+      await flush();
+      const card = $(el, 'li[data-id="a01000000000004"]');
+      expect(card.querySelector('[data-id="usd"]').textContent).toBe("$165");
+      expect(card.querySelector('[data-id="inr"]').textContent).toBe(
+        "₹14,200 spent"
+      );
+      expect(
+        card.querySelector('[data-id="reimbursed"]').textContent.trim()
+      ).toBe("Reimbursed · you paid ₹0");
+      const pd1 = $(el, 'li[data-id="a01000000000001"]');
+      expect(pd1.querySelector('[data-id="reimbursed"]')).toBeNull();
+    });
+
+    it("leaves it out of the total spent", async () => {
+      const el = mount();
+      await flush();
+      expect(stat(el, "spent")).toBe("₹25,950.50");
+      expect($(el, '[data-stat="spent"] .stat__detail').textContent).toBe(
+        "$300 in US dollars · ₹14,200 ($165) reimbursed"
+      );
+    });
+
+    it("sorts it as zero under Most spent", async () => {
+      const el = mount({ defaultSort: "cost" });
+      await flush();
+      expect(names(el)).toEqual([
+        "Platform Developer I",
+        "Cloud Practitioner",
+        "Azure Developer",
+        "AI Associate"
+      ]);
+    });
+
+    it("can be filtered on", async () => {
+      const el = mount();
+      await flush();
+      $(el, '[data-id="cost-filter"]').dispatchEvent(
+        new CustomEvent("change", { detail: { value: "Reimbursed" } })
+      );
+      await flush();
+      expect(names(el)).toEqual(["Azure Developer"]);
+    });
+  });
+
+  describe("badge images", () => {
+    const BADGE =
+      "https://drm.my.salesforce.com/servlet/servlet.ImageServer?id=015Rf00000MAGlB&oid=00DF0000000gZsu&lastMod=17467806380000";
+
+    beforeEach(() => {
+      getCertifications.mockResolvedValue(
+        CERTS.map((c) => {
+          return c.id === "a01000000000001"
+            ? { ...c, badgeImageUrl: BADGE }
+            : c;
+        })
+      );
+    });
+
+    it("shows the badge image instead of the platform initials", async () => {
+      const el = mount();
+      await flush();
+      const card = $(el, 'li[data-id="a01000000000001"]');
+      const img = card.querySelector("img.badge-img");
+      expect(img.getAttribute("src")).toBe(BADGE);
+      expect(img.getAttribute("alt")).toBe("Platform Developer I badge");
+      expect(card.querySelector(".badge")).toBeNull();
+
+      const other = $(el, 'li[data-id="a01000000000003"]');
+      expect(other.querySelector("img")).toBeNull();
+      expect(other.querySelector(".badge").textContent).toBe("AW");
+    });
+
+    it("falls back to the initials when the image cannot load", async () => {
+      const el = mount();
+      await flush();
+      $(el, 'li[data-id="a01000000000001"] img.badge-img').dispatchEvent(
+        new CustomEvent("error")
+      );
+      await flush();
+      const card = $(el, 'li[data-id="a01000000000001"]');
+      expect(card.querySelector("img")).toBeNull();
+      expect(card.querySelector(".badge").textContent).toBe("SA");
+    });
+  });
+
+  it("shows a welcome state when there are no certifications", async () => {
+    getCertifications.mockResolvedValue([]);
+    const el = mount();
+    await flush();
+    expect($(el, '[data-id="empty"]')).not.toBeNull();
+    expect($(el, '[data-id="stats"]')).toBeNull();
+  });
+
+  it("opens the form with the options and reloads after a save", async () => {
+    CertificationForm.open.mockResolvedValue({ name: "New Cert" });
+    const el = mount();
+    await flush();
+    $(el, '[data-id="add"]').click();
+    await flush();
+    expect(CertificationForm.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: "Add a certification",
+        options: OPTIONS
+      })
+    );
+    expect(getCertifications).toHaveBeenCalledTimes(2);
+  });
+
+  it("deletes after confirmation", async () => {
+    LightningConfirm.open.mockResolvedValue(true);
+    deleteCertification.mockResolvedValue();
+    const el = mount();
+    await flush();
+    $(el, 'li[data-id="a01000000000003"] [data-action="delete"]').click();
+    await flush();
+    expect(deleteCertification).toHaveBeenCalledWith({
+      recordId: "a01000000000003"
+    });
+  });
+
+  it("does not delete when the user cancels", async () => {
+    LightningConfirm.open.mockResolvedValue(false);
+    const el = mount();
+    await flush();
+    $(el, 'li[data-id="a01000000000003"] [data-action="delete"]').click();
+    await flush();
+    expect(deleteCertification).not.toHaveBeenCalled();
+  });
+});

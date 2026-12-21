@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>My_Certifications</fullName>
+    <columns>NAME</columns>
+    <columns>Platform__c</columns>
+    <columns>Area_of_Expertise__c</columns>
+    <columns>Role__c</columns>
+    <columns>Level__c</columns>
+    <columns>Earned_On__c</columns>
+    <columns>Cost_Type__c</columns>
+    <columns>Cost_USD__c</columns>
+    <columns>Cost_INR__c</columns>
+    <columns>Reimbursed__c</columns>
+    <filterScope>Mine</filterScope>
+    <label>My Certifications</label>
+</ListView>

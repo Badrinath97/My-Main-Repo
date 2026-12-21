@@ -1,0 +1,287 @@
+<template>
+  <lightning-modal-header label={label}></lightning-modal-header>
+
+  <lightning-modal-body>
+    <template lwc:if={error}>
+      <div
+        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+        role="alert"
+      >
+        {error}
+      </div>
+    </template>
+
+    <!-- 1. What -->
+    <section class="step">
+      <h3 class="step__title">
+        <span class="step__no" aria-hidden="true">1</span>Certification
+      </h3>
+      <lightning-input
+        class="gap"
+        data-field="name"
+        label="Certification name"
+        placeholder="e.g. Salesforce Certified Platform Developer I"
+        required
+        max-length="80"
+        value={draft.name}
+        onchange={handleChange}
+      ></lightning-input>
+      <div class="grid">
+        <lightning-combobox
+          data-field="platform"
+          label="Platform"
+          placeholder="Who issued it?"
+          required
+          options={options.platforms}
+          value={draft.platform}
+          onchange={handleChange}
+        ></lightning-combobox>
+        <lightning-combobox
+          data-field="areaOfExpertise"
+          label="Area of expertise"
+          placeholder="Choose an area"
+          required
+          options={options.areas}
+          value={draft.areaOfExpertise}
+          onchange={handleChange}
+        ></lightning-combobox>
+      </div>
+
+      <!-- Optional badge image, previewed as you paste the link. -->
+      <div class="image">
+        <div class="image__field">
+          <lightning-input
+            data-field="badgeImageUrl"
+            type="url"
+            label="Badge image URL (optional)"
+            placeholder="https://..."
+            field-level-help="Paste a link to the badge image, e.g. from your Salesforce credential email. It must start with https://."
+            pattern="https://\S+"
+            message-when-pattern-mismatch="The link must start with https:// and have no spaces."
+            max-length="255"
+            value={draft.badgeImageUrl}
+            onchange={handleImageUrl}
+          ></lightning-input>
+          <template lwc:if={imageHint}>
+            <p class={imageHintClass} data-id="image-hint">{imageHint}</p>
+          </template>
+        </div>
+        <div class="image__preview" data-id="image-preview">
+          <template lwc:if={showImagePreview}>
+            <img
+              src={previewUrl}
+              alt="Badge preview"
+              onload={handleImageLoad}
+              onerror={handleImageError}
+            />
+          </template>
+          <template lwc:else>
+            <lightning-icon
+              icon-name="utility:image"
+              size="small"
+              alternative-text="No badge image"
+            ></lightning-icon>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Role and level -->
+    <section class="step">
+      <h3 class="step__title">
+        <span class="step__no" aria-hidden="true">2</span>Role and level
+      </h3>
+      <lightning-combobox
+        class="gap"
+        data-field="role"
+        label="Role"
+        placeholder="Who is it for?"
+        required
+        options={options.roles}
+        value={draft.role}
+        onchange={handleChange}
+      ></lightning-combobox>
+      <!-- Own button set rather than lightning-radio-group: with seven
+           levels the base component's single row overflows the dialog,
+           while these wrap onto a second line. -->
+      <fieldset class="levels" data-id="level-group">
+        <legend class="slds-form-element__label levels__legend">
+          <abbr class="slds-required" title="required">* </abbr>Level
+        </legend>
+        <div class="levels__options">
+          <template for:each={levelChoices} for:item="l">
+            <button
+              key={l.value}
+              type="button"
+              class={l.className}
+              aria-pressed={l.pressed}
+              data-value={l.value}
+              onclick={handleLevel}
+            >
+              {l.label}
+            </button>
+          </template>
+        </div>
+        <template lwc:if={showLevelError}>
+          <p class="hint hint_error" data-id="level-error">Choose a level.</p>
+        </template>
+      </fieldset>
+    </section>
+
+    <!-- 3. When -->
+    <fieldset class="step">
+      <legend class="step__title">
+        <span class="step__no" aria-hidden="true">3</span>Date earned
+      </legend>
+      <div class="grid grid_date">
+        <lightning-input
+          data-field="day"
+          type="number"
+          label="Day"
+          placeholder="DD"
+          required
+          min="1"
+          max="31"
+          step="1"
+          value={draft.day}
+          onchange={handleChange}
+        ></lightning-input>
+        <lightning-combobox
+          data-field="month"
+          label="Month"
+          placeholder="Month"
+          required
+          options={monthOptions}
+          value={draft.month}
+          onchange={handleChange}
+        ></lightning-combobox>
+        <lightning-input
+          data-field="year"
+          type="number"
+          label="Year"
+          placeholder="YYYY"
+          required
+          min="1980"
+          max={currentYear}
+          step="1"
+          value={draft.year}
+          onchange={handleChange}
+        ></lightning-input>
+      </div>
+      <div class="quick">
+        <button
+          type="button"
+          class="quick__btn"
+          data-id="today"
+          onclick={handleToday}
+        >
+          Today
+        </button>
+      </div>
+      <template lwc:if={dateProblem}>
+        <p class="hint hint_error" data-id="date-problem">{dateProblem}</p>
+      </template>
+      <template lwc:elseif={datePreview}>
+        <p class="hint" data-id="date-preview">{datePreview}</p>
+      </template>
+    </fieldset>
+
+    <!-- 4. Cost -->
+    <section class="step step_last">
+      <h3 class="step__title">
+        <span class="step__no" aria-hidden="true">4</span>Cost
+      </h3>
+      <lightning-radio-group
+        class="choice gap"
+        data-field="costType"
+        label="Was it free or paid?"
+        type="button"
+        required
+        options={costTypeOptions}
+        value={draft.costType}
+        onchange={handleChange}
+      ></lightning-radio-group>
+
+      <template lwc:if={isPaid}>
+        <div class="grid money" data-id="money">
+          <lightning-input
+            data-field="costUsd"
+            type="number"
+            label="Cost in US dollars ($)"
+            placeholder="e.g. 200"
+            required
+            min="0.01"
+            step="0.01"
+            message-when-range-underflow="Enter an amount above 0."
+            value={draft.costUsd}
+            onchange={handleChange}
+          ></lightning-input>
+          <lightning-input
+            data-field="costInr"
+            type="number"
+            label="Amount you spent in rupees (₹)"
+            placeholder="e.g. 17,150"
+            field-level-help="What was actually charged to you, including conversion fees and GST."
+            required
+            min="0.01"
+            step="0.01"
+            message-when-range-underflow="Enter an amount above 0."
+            value={draft.costInr}
+            onchange={handleChange}
+          ></lightning-input>
+        </div>
+        <template lwc:if={rateHint}>
+          <p class="hint" data-id="rate">{rateHint}</p>
+        </template>
+
+        <div class={reimburseClass}>
+          <lightning-input
+            type="checkbox"
+            data-id="reimbursed"
+            label="This amount was reimbursed to me"
+            checked={draft.reimbursed}
+            onchange={handleReimbursed}
+          ></lightning-input>
+          <p class="reimburse__note" data-id="reimburse-note">
+            {reimburseNote}
+          </p>
+        </div>
+      </template>
+      <template lwc:else>
+        <div class="regular">
+          <lightning-input
+            data-field="regularPriceUsd"
+            type="number"
+            label="Regular price after the free period ($)"
+            placeholder="Optional, e.g. 200"
+            field-level-help="Only if this certification is free for a limited time and costs money later. Leave it empty if it is always free."
+            min="0.01"
+            step="0.01"
+            message-when-range-underflow="Enter an amount above 0, or leave it empty."
+            value={draft.regularPriceUsd}
+            onchange={handleChange}
+          ></lightning-input>
+        </div>
+        <p class="hint hint_free" data-id="free-hint">{freeHint}</p>
+      </template>
+    </section>
+  </lightning-modal-body>
+
+  <lightning-modal-footer>
+    <lightning-button
+      label="Cancel"
+      data-id="cancel"
+      onclick={handleCancel}
+      disabled={isSaving}
+    ></lightning-button>
+    <lightning-button
+      class="slds-m-left_x-small"
+      variant="brand"
+      icon-name="utility:check"
+      label={saveLabel}
+      data-id="save"
+      onclick={handleSave}
+      disabled={isSaving}
+    ></lightning-button>
+  </lightning-modal-footer>
+</template>

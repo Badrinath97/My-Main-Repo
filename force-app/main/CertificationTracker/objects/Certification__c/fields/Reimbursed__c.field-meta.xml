@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reimbursed__c</fullName>
+    <label>Reimbursed</label>
+    <description
+  >Checked when someone (e.g. your employer) paid you back for a paid certification. The cost you entered is kept, but it counts as zero in your totals. Only for paid certifications.</description>
+    <defaultValue>false</defaultValue>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

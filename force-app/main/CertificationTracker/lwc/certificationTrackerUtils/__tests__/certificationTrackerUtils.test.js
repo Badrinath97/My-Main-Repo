@@ -1,0 +1,219 @@
+import {
+  countBy,
+  formatInr,
+  formatUsd,
+  initials,
+  isValidDate,
+  levelRank,
+  parseIsoDate,
+  platformColour,
+  rateLabel,
+  reduceErrors,
+  rupeesPerDollar,
+  summarise,
+  timeAgo,
+  toAmount,
+  toIsoDate,
+  isImageUrl,
+  isReimbursed,
+  outOfPocket
+} from "c/certificationTrackerUtils";
+
+const d = (year, month, day) => ({ year, month, day });
+const TODAY = d(2026, 12, 21);
+
+describe("dates", () => {
+  it("parses and formats Apex dates", () => {
+    expect(parseIsoDate("2025-03-14")).toEqual(d(2025, 3, 14));
+    expect(parseIsoDate("2025-02-30")).toBeNull();
+    expect(parseIsoDate("")).toBeNull();
+    expect(toIsoDate(d(2025, 3, 4))).toBe("2025-03-04");
+  });
+
+  it("rejects days that do not exist", () => {
+    expect(isValidDate(d(2024, 2, 29))).toBe(true);
+    expect(isValidDate(d(2023, 2, 29))).toBe(false);
+    expect(isValidDate(d(2025, 4, 31))).toBe(false);
+  });
+
+  it("says how long ago a certification was earned", () => {
+    expect(timeAgo(TODAY, TODAY)).toBe("Today");
+    expect(timeAgo(d(2026, 12, 20), TODAY)).toBe("Yesterday");
+    expect(timeAgo(d(2026, 12, 1), TODAY)).toBe("20 days ago");
+    expect(timeAgo(d(2026, 11, 22), TODAY)).toBe("29 days ago");
+    expect(timeAgo(d(2026, 11, 21), TODAY)).toBe("1 month ago");
+    expect(timeAgo(d(2026, 3, 14), TODAY)).toBe("9 months ago");
+    expect(timeAgo(d(2025, 12, 21), TODAY)).toBe("1 year ago");
+    expect(timeAgo(d(2025, 3, 14), TODAY)).toBe("1 year 9 months ago");
+    expect(timeAgo(d(2020, 1, 31), d(2020, 2, 29))).toBe("1 month ago");
+  });
+});
+
+describe("money", () => {
+  it("formats dollars and rupees, with Indian grouping for rupees", () => {
+    expect(formatUsd(200)).toBe("$200");
+    expect(formatUsd(1234.5)).toBe("$1,234.50");
+    expect(formatInr(17150)).toBe("₹17,150");
+    expect(formatInr(117150.5)).toBe("₹1,17,150.50");
+    expect(formatInr(null)).toBe("₹0");
+  });
+
+  it("works out the rupees paid per dollar", () => {
+    expect(rupeesPerDollar(200, 17150)).toBeCloseTo(85.75);
+    expect(rupeesPerDollar(0, 100)).toBeNull();
+    expect(rupeesPerDollar("", 100)).toBeNull();
+    expect(rateLabel(200, 17150)).toBe("₹85.75 per $1");
+    expect(rateLabel(200, null)).toBe("");
+  });
+
+  it("treats blank input as no amount", () => {
+    expect(toAmount("")).toBeNull();
+    expect(toAmount(undefined)).toBeNull();
+    expect(toAmount("abc")).toBeNull();
+    expect(toAmount("12.5")).toBe(12.5);
+  });
+});
+
+describe("summary", () => {
+  const CERTS = [
+    {
+      platform: "Salesforce",
+      costType: "Paid",
+      costUsd: 200,
+      costInr: 17150,
+      earnedOn: "2026-03-14"
+    },
+    { platform: "Salesforce", costType: "Free", earnedOn: "2025-06-01" },
+    {
+      platform: "AWS",
+      costType: "Paid",
+      costUsd: 150,
+      costInr: 12900.5,
+      earnedOn: "2026-11-02"
+    }
+  ];
+
+  it("adds up counts and spend", () => {
+    expect(summarise(CERTS, TODAY)).toEqual({
+      total: 3,
+      free: 1,
+      paid: 2,
+      thisYear: 2,
+      platforms: 2,
+      reimbursed: 0,
+      usd: 350,
+      inr: 30050.5,
+      reimbursedUsd: 0,
+      reimbursedInr: 0,
+      savedUsd: 0
+    });
+    expect(summarise([], TODAY).total).toBe(0);
+  });
+
+  it("counts a reimbursed certification as zero spend", () => {
+    const withRefund = [
+      ...CERTS,
+      {
+        platform: "Microsoft",
+        costType: "Paid",
+        costUsd: 165,
+        costInr: 14200,
+        reimbursed: true,
+        earnedOn: "2026-05-05"
+      }
+    ];
+    expect(summarise(withRefund, TODAY)).toMatchObject({
+      total: 4,
+      paid: 3,
+      reimbursed: 1,
+      usd: 350,
+      inr: 30050.5,
+      reimbursedUsd: 165,
+      reimbursedInr: 14200
+    });
+  });
+
+  it("counts per platform, most common first", () => {
+    expect(countBy(CERTS, "platform")).toEqual([
+      { value: "Salesforce", count: 2 },
+      { value: "AWS", count: 1 }
+    ]);
+  });
+});
+
+describe("display helpers", () => {
+  it("makes badge initials", () => {
+    expect(initials("Salesforce")).toBe("SA");
+    expect(initials("Google Cloud")).toBe("GC");
+    expect(initials("Scrum.org")).toBe("SO");
+  });
+
+  it("keeps a colour per platform", () => {
+    expect(platformColour("Salesforce")).toBe("#0176d3");
+    expect(platformColour("Some Academy")).toBe(platformColour("Some Academy"));
+  });
+
+  it("ranks levels", () => {
+    expect(levelRank("Foundational")).toBe(1);
+    expect(levelRank("Intermediate")).toBe(3);
+    expect(levelRank("Expert")).toBe(6);
+    expect(levelRank("Unknown")).toBe(1);
+  });
+
+  it("reads Apex errors", () => {
+    expect(reduceErrors({ body: { message: "Nope" } })).toBe("Nope");
+    expect(reduceErrors(new Error("Boom"))).toBe("Boom");
+  });
+});
+
+describe("reimbursement", () => {
+  const paid = { costType: "Paid", costUsd: 200, costInr: 17150 };
+
+  it("only a paid certification can be reimbursed", () => {
+    expect(isReimbursed({ ...paid, reimbursed: true })).toBe(true);
+    expect(isReimbursed(paid)).toBe(false);
+    expect(isReimbursed({ costType: "Free", reimbursed: true })).toBe(false);
+  });
+
+  it("out of pocket is zero when reimbursed, the amounts otherwise", () => {
+    expect(outOfPocket(paid)).toEqual({ usd: 200, inr: 17150 });
+    expect(outOfPocket({ ...paid, reimbursed: true })).toEqual({
+      usd: 0,
+      inr: 0
+    });
+    expect(outOfPocket({ costType: "Free" })).toEqual({ usd: 0, inr: 0 });
+  });
+});
+
+describe("isImageUrl", () => {
+  it("accepts https links, including servlet links with a query string", () => {
+    expect(
+      isImageUrl(
+        "https://drm.my.salesforce.com/servlet/servlet.ImageServer?id=015Rf00000MAGlB&oid=00DF0000000gZsu&lastMod=17467806380000"
+      )
+    ).toBe(true);
+    expect(isImageUrl("  https://example.com/badge.png ")).toBe(true);
+  });
+
+  it("rejects blank, http, relative and spaced links", () => {
+    expect(isImageUrl("")).toBe(false);
+    expect(isImageUrl(null)).toBe(false);
+    expect(isImageUrl("http://example.com/badge.png")).toBe(false);
+    expect(isImageUrl("badge.png")).toBe(false);
+    expect(isImageUrl("https://")).toBe(false);
+    expect(isImageUrl("https://example.com/my badge.png")).toBe(false);
+    expect(isImageUrl("https://example.com/" + "x".repeat(240))).toBe(false);
+  });
+});
+
+describe("regular price of free certifications", () => {
+  it("adds up what free certifications saved, ignoring paid ones", () => {
+    const certs = [
+      { costType: "Free", regularPriceUsd: 200 },
+      { costType: "Free", regularPriceUsd: "99.5" },
+      { costType: "Free" },
+      { costType: "Paid", costUsd: 100, costInr: 8500, regularPriceUsd: 400 }
+    ];
+    expect(summarise(certs, TODAY).savedUsd).toBe(299.5);
+  });
+});

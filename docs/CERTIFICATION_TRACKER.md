@@ -1,0 +1,100 @@
+# Certification Tracker
+
+Keep every certification you have earned in one place. For each one you record the name, platform, area of expertise, role, level and the date you earned it. You also record whether it was free or paid. For a paid certification you enter its price in **US dollars** and what you actually spent in **Indian rupees**. A free certification can optionally record its **regular price** (USD): what it costs once a free period ends. If someone paid you back for a paid one, for example your employer, tick **Reimbursed**. The amounts you entered stay on the card, but the certification counts as ₹0 / $0 in your totals.
+
+## What you see
+
+- **Stat tiles**: how many certifications you have and how many you earned this year, how many platforms they cover (and which has the most), free vs paid (with what free certifications saved you, from their regular prices), and the total you have spent in rupees, with the dollar total underneath. Reimbursed certifications are not part of the total spent. The tile lists them separately, e.g. `$300 in US dollars · ₹14,200 ($165) reimbursed`.
+- **Platform chips**: one chip per platform with a count, such as `Salesforce (5)`. Click a chip to show only that platform's certifications.
+- **Toolbar**: search by name, area, role or level, filter by level or by free / paid / reimbursed, and sort by newest, oldest, name or **most spent**. Most spent uses what you actually paid, so reimbursed certifications sort as ₹0.
+- **Cards**: each card shows the certification's **badge image** when you have added a link to one (otherwise the platform initials and colour), the name, area and role tags, a level meter (Foundational to Expert), the date earned with how long ago it was ("1 year 9 months ago"), and the cost: **Free**, or the dollar price, the rupees spent and the effective rate ("₹85.75 per $1"). A reimbursed certification still shows its amounts, with a green **Reimbursed · you paid ₹0** tag. Certifications earned in the last 30 days have a **New** tag.
+- Sorted by date, the cards are **grouped by year**, so the list reads like a timeline.
+
+## Folder layout
+
+```
+force-app/main/CertificationTracker/
+  objects/Certification__c/      Certification: fields, list view, validation rules
+  DataAccess/classes/            CertificationData (DTO), CertificationSelector (all SOQL)
+  classes/                       CertificationService, CertificationTrackerController, tests
+  lwc/certificationTracker/      the dashboard (App Builder component)
+  lwc/certificationForm/         add / edit modal
+  lwc/certificationTrackerUtils/ date, money and summary helpers (pure functions, unit tested)
+  applications, tabs, flexipages, layouts, permissionsets
+```
+
+## Data model
+
+| Field                  | Type         | Notes                                                                            |
+| ---------------------- | ------------ | -------------------------------------------------------------------------------- |
+| Name                   | Text(80)     | Certification name                                                               |
+| `Platform__c`          | Picklist     | Salesforce, MuleSoft, Tableau, AWS, Microsoft, ... Other                         |
+| `Area_of_Expertise__c` | Picklist     | Development, Architecture, Agentforce, Data 360, Service Cloud, ...              |
+| `Role__c`              | Picklist     | Administrator, Developer, Architect, Consultant, ...                             |
+| `Level__c`             | Picklist     | Foundational, Associate, Intermediate, Professional, Advanced, Expert, Specialty |
+| `Earned_On__c`         | Date         | Cannot be in the future                                                          |
+| `Cost_Type__c`         | Picklist     | Free / Paid                                                                      |
+| `Cost_USD__c`          | Number(8,2)  | Price in dollars. Required when Paid, empty when Free                            |
+| `Cost_INR__c`          | Number(10,2) | Rupees spent. Required when Paid, empty when Free                                |
+| `Badge_Image_URL__c`   | URL          | Optional https link to the badge image shown on the card                         |
+| `Regular_Price_USD__c` | Number(8,2)  | Optional, Free only: price after the free period. Empty when Paid                |
+| `Reimbursed__c`        | Checkbox     | Paid back to you. Only for Paid; always unchecked when Free                      |
+| `Out_of_Pocket_USD__c` | Formula      | `0` when reimbursed, else `Cost_USD__c`. Use for spend reports                   |
+| `Out_of_Pocket_INR__c` | Formula      | `0` when reimbursed, else `Cost_INR__c`. Use for spend reports                   |
+| `Rupees_Per_Dollar__c` | Formula      | `Cost_INR__c / Cost_USD__c`, for reports                                         |
+
+The amounts are **Number** fields, not Currency fields. A Currency field follows the org's currency, but these two always mean dollars and rupees.
+
+The rupee amount is what you were actually charged (card conversion and GST included), so it is entered, not converted. The effective rate shows how much those extras added.
+
+## Architecture
+
+It follows the same layers as the other trackers. The LWC calls a thin `CertificationTrackerController`, which passes each call to `CertificationService`. All queries are in `CertificationSelector`. They run in `USER_MODE` and return only records the running user owns.
+
+- The form's choices come from the picklists in one cacheable call (`getFormOptions`), so a value added in Setup shows up without a code change.
+- The service checks every rule and returns one clear message for each problem. The validation rules (`Earned_On_Not_In_Future`, `Paid_Needs_Both_Costs`, `Free_Has_No_Cost`) apply the same rules to edits made outside the component.
+- When a certification changes from Paid to Free, its amounts and Reimbursed are cleared, so an old price or refund cannot be left behind. `Free_Has_No_Cost` also stops a free certification from being marked reimbursed.
+- Reimbursed never changes the amounts you entered. Only totals and "Most spent" treat it as zero, in the component (`outOfPocket` in `certificationTrackerUtils`) and in reports (the Out of Pocket formula fields).
+
+## Setup
+
+```bash
+sf project deploy start --source-dir force-app/main/CertificationTracker --target-org <alias>
+sf org assign permset --name Certification_Tracker_User --target-org <alias>
+```
+
+Open the **Certification Tracker** app from the App Launcher, or drag **Certification Tracker** onto any App, Home or Record page in Lightning App Builder.
+
+1. Click **Add certification**.
+2. Fill in the four steps:
+   1. **Certification**: the name, platform and area of expertise. Optionally paste a **badge image URL**. A preview appears next to the box, and you get a warning if the link cannot be shown.
+   2. **Role and level**: pick the level with one click.
+   3. **Date earned**: type the day, month and year, or click **Today**. The form shows the date and how long ago it was, and rejects dates that do not exist or are in the future.
+   4. **Cost**: choose Free or Paid. For a free certification you can optionally enter its **regular price after the free period**; the form shows what you saved. For Paid, enter the dollar price and the rupees you spent. The form shows the rate you paid as you type. Tick **This amount was reimbursed to me** if someone paid you back.
+
+### Component properties
+
+| Property        | Default               | Meaning                                  |
+| --------------- | --------------------- | ---------------------------------------- |
+| Title           | Certification Tracker | Card title                               |
+| Default order   | newest                | `newest`, `oldest`, `name` or `cost`     |
+| Hide Add button | false                 | For read-only placements, e.g. Home page |
+
+## Badge images
+
+Paste any https link to an image into **Badge image URL**. Salesforce credential badges use links such as `https://drm.my.salesforce.com/servlet/servlet.ImageServer?id=...`.
+
+Lightning only loads images from sites on its **Trusted URLs** list. This tracker ships one trusted site, `Salesforce_Credential_Badges` (`https://drm.my.salesforce.com`), which is allowed **only for images (img-src)**: no scripts, styles, frames or API calls.
+
+To use images from another site, such as Credly or AWS, add it in **Setup → Trusted URLs** with only **img-src** ticked. Until then, those cards show the platform initials. The same happens if a link breaks: the card falls back to the platform initials, so it never shows a broken image.
+
+The link must start with `https://`, have no spaces and be at most 255 characters. The form, the service and the `Badge_Image_URL_Must_Be_HTTPS` validation rule all check this.
+
+## Configuration (no code)
+
+To offer more choices, add values to the **Platform**, **Area of Expertise**, **Role** or **Level** picklists on `Certification__c` in Setup. The level meter (six dots) knows the seven shipped levels; any new level counts as one dot until it is added to `LEVEL_RANK` in `certificationTrackerUtils`.
+
+## Tests
+
+- Apex: `CertificationServiceTest`, `CertificationTrackerControllerTest` (test data from `CertificationTestDataFactory`). They run as a Standard User with the permission set, so CRUD, FLS and private sharing are enforced. They also check that one user cannot see or edit another user's certifications.
+- LWC Jest: `npm run test:unit`. `certificationTrackerUtils` covers dates, "time ago", USD and INR formatting (Indian digit grouping), the exchange rate and the totals. The container test checks the tiles, the year grouping, the filters, sorting, and adding and deleting a certification.

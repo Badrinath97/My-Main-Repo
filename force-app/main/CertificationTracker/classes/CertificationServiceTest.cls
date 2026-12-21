@@ -1,0 +1,319 @@
+/**
+ * Certification Tracker service tests, run as the tracker user so
+ * sharing/CRUD apply.
+ */
+@IsTest
+private class CertificationServiceTest {
+  private static final String BADGE_URL = 'https://drm.my.salesforce.com/servlet/servlet.ImageServer?id=015Rf00000MAGlB&oid=00DF0000000gZsu&lastMod=17467806380000';
+  @TestSetup
+  static void setup() {
+    CertificationTestDataFactory.createTrackerUser();
+  }
+
+  @IsTest
+  static void createReadUpdateDelete() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData saved = CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildPaid(
+          '  Platform Developer I  ',
+          200,
+          17150.5
+        )
+      );
+      Assert.isNotNull(saved.id, 'Saved certification should have an Id');
+      Assert.areEqual('Platform Developer I', saved.name, 'Name is trimmed');
+      Assert.areEqual('Salesforce', saved.platform);
+      Assert.areEqual('Development', saved.areaOfExpertise);
+      Assert.areEqual('Developer', saved.role);
+      Assert.areEqual('Professional', saved.level);
+      Assert.areEqual(CertificationTestDataFactory.EARNED, saved.earnedOn);
+      Assert.areEqual('Paid', saved.costType);
+      Assert.areEqual(200, saved.costUsd);
+      Assert.areEqual(17150.5, saved.costInr);
+      Assert.isFalse(saved.reimbursed, 'Not reimbursed unless ticked');
+
+      saved.level = 'Advanced';
+      CertificationData updated = CertificationService.saveCertification(saved);
+      Assert.areEqual(saved.id, updated.id, 'Update keeps the same record');
+      Assert.areEqual('Advanced', updated.level);
+
+      CertificationData newer = CertificationTestDataFactory.buildFree(
+        'AI Associate'
+      );
+      newer.earnedOn = Date.today();
+      CertificationTestDataFactory.save(newer);
+      List<CertificationData> certs = CertificationService.getCertifications();
+      Assert.areEqual(2, certs.size());
+      Assert.areEqual('AI Associate', certs[0].name, 'Newest first');
+
+      CertificationService.deleteCertification(saved.id);
+      Assert.areEqual(1, CertificationService.getCertifications().size());
+    }
+  }
+
+  @IsTest
+  static void switchingToFreeClearsTheAmounts() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData cert = CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildPaid('Admin', 200, 16800)
+      );
+      cert.reimbursed = true;
+      cert.costType = 'Free';
+      CertificationData free = CertificationService.saveCertification(cert);
+      Assert.areEqual('Free', free.costType);
+      Assert.isNull(free.costUsd, 'A free certification has no USD cost');
+      Assert.isNull(free.costInr, 'A free certification has no INR cost');
+      Assert.isFalse(free.reimbursed, 'A free certification is not reimbursed');
+    }
+  }
+
+  @IsTest
+  static void reimbursedKeepsTheAmountsButCostsNothing() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData paid = CertificationTestDataFactory.buildPaid(
+        'Architect',
+        400,
+        34500
+      );
+      paid.reimbursed = true;
+      CertificationData saved = CertificationTestDataFactory.save(paid);
+      Assert.isTrue(saved.reimbursed);
+      Assert.areEqual(400, saved.costUsd, 'Entered USD cost is kept');
+      Assert.areEqual(34500, saved.costInr, 'Entered INR cost is kept');
+
+      Certification__c rec = [
+        SELECT Out_of_Pocket_USD__c, Out_of_Pocket_INR__c
+        FROM Certification__c
+        WHERE Id = :saved.id
+      ];
+      Assert.areEqual(0, rec.Out_of_Pocket_USD__c, 'Reimbursed costs $0');
+      Assert.areEqual(
+        0,
+        rec.Out_of_Pocket_INR__c,
+        'Reimbursed costs nothing in INR'
+      );
+
+      saved.reimbursed = false;
+      CertificationService.saveCertification(saved);
+      rec = [
+        SELECT Out_of_Pocket_INR__c
+        FROM Certification__c
+        WHERE Id = :saved.id
+      ];
+      Assert.areEqual(
+        34500,
+        rec.Out_of_Pocket_INR__c,
+        'Not reimbursed: full cost'
+      );
+    }
+  }
+
+  @IsTest
+  static void badgeImageUrlIsOptionalAndTrimmed() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData noImage = CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildFree('No Image')
+      );
+      Assert.isNull(noImage.badgeImageUrl, 'The image is optional');
+
+      CertificationData withImage = CertificationTestDataFactory.buildFree(
+        'Platform Administrator'
+      );
+      withImage.badgeImageUrl = '  ' + BADGE_URL + '  ';
+      CertificationData saved = CertificationTestDataFactory.save(withImage);
+      Assert.areEqual(BADGE_URL, saved.badgeImageUrl, 'Link is trimmed');
+
+      saved.badgeImageUrl = ' ';
+      Assert.isNull(
+        CertificationService.saveCertification(saved).badgeImageUrl,
+        'Clearing the link removes the image'
+      );
+    }
+  }
+
+  @IsTest
+  static void rejectsBadBadgeImageUrls() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData cert = CertificationTestDataFactory.buildFree('Cert');
+      cert.badgeImageUrl = 'http://example.com/badge.png';
+      assertRejected(cert, 'The badge image link must start with https://');
+      cert.badgeImageUrl = 'badge.png';
+      assertRejected(cert, 'The badge image link must start with https://');
+      cert.badgeImageUrl = 'https://example.com/my badge.png';
+      assertRejected(cert, 'The badge image link cannot contain spaces.');
+      cert.badgeImageUrl = 'https://example.com/' + 'x'.repeat(240);
+      assertRejected(
+        cert,
+        'The badge image link is too long (255 characters at most).'
+      );
+    }
+  }
+
+  @IsTest
+  static void freeCertificationCanRecordItsRegularPrice() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData noPrice = CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildFree('Always Free')
+      );
+      Assert.isNull(noPrice.regularPriceUsd, 'The regular price is optional');
+
+      CertificationData promo = CertificationTestDataFactory.buildFree(
+        'Agentforce Specialist'
+      );
+      promo.regularPriceUsd = 200;
+      CertificationData saved = CertificationTestDataFactory.save(promo);
+      Assert.areEqual(200, saved.regularPriceUsd);
+      Assert.isNull(saved.costUsd, 'Still free: no cost');
+
+      saved.costType = 'Paid';
+      saved.costUsd = 200;
+      saved.costInr = 17150;
+      CertificationData paid = CertificationService.saveCertification(saved);
+      Assert.isNull(
+        paid.regularPriceUsd,
+        'A paid certification keeps its cost, not a regular price'
+      );
+
+      CertificationData bad = CertificationTestDataFactory.buildFree('Bad');
+      bad.regularPriceUsd = 0;
+      assertRejected(bad, 'Enter a regular price above 0, or leave it empty.');
+    }
+  }
+
+  @IsTest
+  static void rejectsInvalidInput() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      assertRejected(null, 'No certification was provided.');
+      assertRejected(
+        CertificationTestDataFactory.buildFree(' '),
+        'Enter the certification name.'
+      );
+      assertRejected(
+        CertificationTestDataFactory.buildFree('x'.repeat(81)),
+        'Keep the certification name to 80 characters or fewer.'
+      );
+
+      CertificationData bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.platform = 'Made Up Academy';
+      assertRejected(bad, 'Choose a platform.');
+
+      bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.areaOfExpertise = null;
+      assertRejected(bad, 'Choose an area of expertise.');
+
+      bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.role = '';
+      assertRejected(bad, 'Choose a role.');
+
+      bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.level = 'Grandmaster';
+      assertRejected(bad, 'Choose a level.');
+
+      bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.earnedOn = null;
+      assertRejected(bad, 'Enter the date you earned it.');
+
+      bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.earnedOn = Date.today().addDays(1);
+      assertRejected(bad, 'The date you earned it cannot be in the future.');
+
+      bad = CertificationTestDataFactory.buildFree('Cert');
+      bad.costType = 'Discounted';
+      assertRejected(bad, 'Choose whether it was free or paid.');
+
+      assertRejected(
+        CertificationTestDataFactory.buildPaid('Cert', 0, 100),
+        'Enter the cost in US dollars (more than 0).'
+      );
+      assertRejected(
+        CertificationTestDataFactory.buildPaid('Cert', 200, null),
+        'Enter the amount you spent in rupees (more than 0).'
+      );
+      Assert.areEqual(0, CertificationService.getCertifications().size());
+    }
+  }
+
+  @IsTest
+  static void cannotSeeOrChangeAnotherUsersCertifications() {
+    User other = CertificationTestDataFactory.createTrackerUser(
+      'CertTrackerOther'
+    );
+    CertificationData theirs;
+    System.runAs(other) {
+      theirs = CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildFree('Their Cert')
+      );
+    }
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      Assert.areEqual(
+        0,
+        CertificationService.getCertifications().size(),
+        'Private sharing keeps certifications to their owner'
+      );
+      theirs.name = 'Hijacked';
+      assertRejected(
+        theirs,
+        'Certification not found or you do not have access to it.'
+      );
+      try {
+        CertificationService.deleteCertification(theirs.id);
+        Assert.fail('Deleting another user\'s certification should fail');
+      } catch (CertificationService.CertificationException e) {
+        Assert.areEqual(
+          'Certification not found or you do not have access to it.',
+          e.getMessage()
+        );
+      }
+    }
+  }
+
+  @IsTest
+  static void formOptionsComeFromThePicklists() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationService.FormOptions options = CertificationService.getFormOptions();
+      Assert.areEqual('Salesforce', options.platforms[0].value);
+      Assert.areEqual('Administration', options.areas[0].value);
+      Assert.areEqual('Administrator', options.roles[0].value);
+      Assert.areEqual(
+        'Foundational',
+        options.levels[0].value,
+        'Picklist order is kept'
+      );
+    }
+  }
+
+  @IsTest
+  static void intermediateIsALevel() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData cert = CertificationTestDataFactory.buildFree(
+        'Intermediate Cert'
+      );
+      cert.level = 'Intermediate';
+      Assert.areEqual(
+        'Intermediate',
+        CertificationTestDataFactory.save(cert).level
+      );
+      List<String> levels = new List<String>();
+      for (
+        CertificationService.Option option : CertificationService.getFormOptions()
+          .levels
+      ) {
+        levels.add(option.value);
+      }
+      Assert.areEqual(
+        'Foundational,Associate,Intermediate,Professional,Advanced,Expert,Specialty',
+        String.join(levels, ','),
+        'Levels are offered from entry level up'
+      );
+    }
+  }
+
+  private static void assertRejected(CertificationData data, String message) {
+    try {
+      CertificationService.saveCertification(data);
+      Assert.fail('Expected: ' + message);
+    } catch (CertificationService.CertificationException e) {
+      Assert.areEqual(message, e.getMessage());
+    }
+  }
+}

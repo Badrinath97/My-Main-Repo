@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Regular_Price_Only_When_Free</fullName>
+    <active>true</active>
+    <errorConditionFormula>NOT(ISBLANK(Regular_Price_USD__c)) &amp;&amp;
+(ISPICKVAL(Cost_Type__c, &quot;Paid&quot;) || Regular_Price_USD__c &lt;= 0)</errorConditionFormula>
+    <errorDisplayField>Regular_Price_USD__c</errorDisplayField>
+    <errorMessage
+  >The regular price is only for free certifications and must be more than 0. For a paid one, enter the cost instead.</errorMessage>
+</ValidationRule>
