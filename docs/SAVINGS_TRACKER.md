@@ -3,10 +3,10 @@
 Set a savings goal for each month, then record the money you put aside note by note: how many ₹500, ₹200, ₹100, ₹50, ₹20 and ₹10 notes, plus any loose coins. The **Savings Jar** component shows:
 
 - **The green tile, in two halves:**
-  - **Left: the month on screen against its goal.** A progress ring, how much is left, how many days are left, and how much to put aside per day or per week to get there. A status pill says whether you are on track, a little behind, or have reached the goal. Without a goal it shows a "Set a savings goal" link instead.
-  - **Right: total saved till now.** Everything in the jar across all months, with one row per note: its value, how many notes there are, and what they are worth (for example ₹500 · 22 notes · ₹11,000). Coins appear as a separate row. Each note has a small swatch in its real colour. This half stays the same whichever month you look at.
-- **Deposits.** The month's notes are summed at the top (for example ₹500 × 6). Below that is every time you saved, with its notes and an optional remark. You can edit or delete each one.
-- **The year at a glance.** One bar per month with its goal marked, the total saved this year, how many goals you met and your goal streak. Click a bar to open that month.
+  - **Left: the month on screen against its goal.** A progress ring, how much is left, how many days are left, and how much to put aside per day or per week to get there. A status pill says whether you are on track, a little behind, or have reached the goal. Without a goal, the ring shows the amount saved and a short prompt invites you to set one.
+  - **Right: total saved till now.** Everything in the jar across all months, with one row per note: its value, how many notes there are, and what they are worth (for example ₹500 · 22 notes · ₹11,000). A slim bar and a percentage under each row show how much of the jar's value is in that note. Coins appear as a separate row. Each note has a small swatch in its real colour. This half stays the same whichever month you look at.
+- **Deposits.** A ledger of every time you saved, with its notes, an optional remark and the amount on the right next to its edit and delete buttons. When a month has more than one deposit, its notes are summed at the top (for example ₹500 × 6). You can edit or delete each one.
+- **The year at a glance.** One bar per month with its goal marked, the total saved this year, your average in the months you saved, how many goals you met and your goal streak. Each figure has a one-line explanation, including what to do when there is nothing to show yet. Click a bar to open that month.
 
 You can move back to past months, or ahead to plan up to 12 months in advance. Future months accept a goal but not deposits.
 
@@ -50,7 +50,7 @@ sf org assign permset --name Savings_Tracker_User --target-org <alias>
 Open the **Savings Tracker** app from the App Launcher, or drag **Savings Jar** onto any App, Home or Record page in Lightning App Builder.
 
 1. Click **Set goal** and enter how much you want to save this month. You can also pick a quick amount, and add what you are saving for.
-2. Click **Add savings**. Tap **+** for each note you put aside, or type a round amount and click **Split into notes**. The total updates as you go.
+2. Click **Add savings**, pick the date (or tap **Today** / **Yesterday**), then tap a banknote once for each note you put aside. You can also use − / + or type the count. For a round amount, open **Split a round amount into notes**. The total stays pinned at the bottom of the dialog, and the button reads **Save ₹…** so you can see exactly what will be saved. When you edit a deposit, it also shows what the deposit was before.
 3. Watch the ring fill up, and check the year chart to compare months.
 
 ### Component properties
@@ -69,7 +69,7 @@ Open the **Savings Tracker** app from the App Launcher, or drag **Savings Jar** 
   - moving a deposit to another month
   - every validation message
   - "cannot see or change another user's savings"
-- **LWC Jest:** `npm run test:unit`. The utils tests cover the note maths, splitting an amount into notes, month arithmetic across year ends, pace and the streak. The container test fixes the clock at 21 Dec 2026 and checks:
+- **LWC Jest** (the deposit form test mocks the `lightning/modal` base class, which sfdx-lwc-jest does not stub): `npm run test:unit`. The utils tests cover the note maths, splitting an amount into notes, month arithmetic across year ends, pace and the streak. The container test fixes the clock at 21 Dec 2026 and checks:
   - the ring, status and pace
   - the total saved and every note in the jar across all months, and the month's notes above its deposits
   - the year summary

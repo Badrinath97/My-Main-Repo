@@ -195,8 +195,23 @@ export default class SavingsTracker extends LightningElement {
     return progressPercent(this.selected.saved, this.selected.target);
   }
 
+  /** Ring centre: "45%" of the goal, or the amount saved when there is no goal. */
   get percentLabel() {
-    return this.hasGoal ? `${this.percent}%` : "—";
+    return this.hasGoal
+      ? `${this.percent}%`
+      : formatMoneyShort(this.selected.saved, this.currencyCode);
+  }
+
+  get ringCaption() {
+    return this.hasGoal ? "of goal" : "saved";
+  }
+
+  /** Invitation shown in place of the goal line when the month has none. */
+  get goalPromptText() {
+    if (this.viewWhen < 0) {
+      return "No goal was set for this month.";
+    }
+    return "Pick a target for the month: the ring fills as you save and shows how much to put aside each day.";
   }
 
   get ringLength() {
@@ -292,8 +307,12 @@ export default class SavingsTracker extends LightningElement {
 
   /** All notes in the jar per denomination: "₹500 · 22 notes · ₹11,000". */
   get jarItems() {
-    return breakdown(this.allDeposits).map((row) => ({
+    const rows = breakdown(this.allDeposits);
+    const total = rows.reduce((sum, r) => sum + r.amount, 0) || 1;
+    return rows.map((row) => ({
       ...row,
+      shareText: `${Math.round((row.amount / total) * 100)}%`,
+      shareStyle: `width:${Math.max(2, (row.amount / total) * 100)}%;background:${row.colour}`,
       swatchStyle: `background:${row.colour}`,
       countText: row.count === null ? "loose" : plural(row.count, "note"),
       amountText: this.money(row.amount),
@@ -335,8 +354,9 @@ export default class SavingsTracker extends LightningElement {
     }));
   }
 
+  /** With one deposit the summary would just repeat it. */
   get hasMonthNotes() {
-    return this.monthNoteChips.length > 0;
+    return this.selected.deposits.length > 1;
   }
 
   // ------------------------------------------------------------ deposits
@@ -452,24 +472,71 @@ export default class SavingsTracker extends LightningElement {
     return `${this.view.year} at a glance`;
   }
 
-  get yearSavedText() {
-    return this.money(
-      this.yearMonths.reduce((sum, { rec }) => sum + (rec?.saved || 0), 0)
-    );
+  get yearSaved() {
+    return this.yearMonths.reduce((sum, { rec }) => sum + (rec?.saved || 0), 0);
   }
 
-  get goalsMetText() {
+  /** Months of the year in which something was saved. */
+  get yearSavingMonths() {
+    return this.yearMonths.filter(({ rec }) => rec?.saved > 0).length;
+  }
+
+  get yearSavedText() {
+    return this.money(this.yearSaved);
+  }
+
+  get yearSavedCaption() {
+    return this.yearSavingMonths
+      ? `across ${plural(this.yearSavingMonths, "month")}`
+      : "nothing saved yet";
+  }
+
+  get averageText() {
+    return this.yearSavingMonths
+      ? this.money(Math.round(this.yearSaved / this.yearSavingMonths))
+      : this.money(0);
+  }
+
+  get averageCaption() {
+    return "in a month you saved";
+  }
+
+  get goalStats() {
     const withGoal = this.yearMonths.filter(
       ({ parts, rec }) =>
         rec?.target > 0 && compareMonths(parts, this.today) <= 0
     );
     const met = withGoal.filter(({ rec }) => rec.saved >= rec.target).length;
-    return withGoal.length ? `${met} of ${withGoal.length}` : "—";
+    return { met, total: withGoal.length };
+  }
+
+  get goalsMetText() {
+    const { met, total } = this.goalStats;
+    return total ? `${met} of ${total}` : "0";
+  }
+
+  get goalsMetCaption() {
+    return this.goalStats.total
+      ? "months with a goal"
+      : "set a monthly goal to start";
+  }
+
+  get streak() {
+    return goalStreak(this.byKey, this.today);
   }
 
   get streakText() {
-    const streak = goalStreak(this.byKey, this.today);
-    return streak ? `🔥 ${plural(streak, "month")}` : "—";
+    return this.streak ? `🔥 ${plural(this.streak, "month")}` : "0 months";
+  }
+
+  get streakCaption() {
+    return this.streak
+      ? "goals reached in a row"
+      : "reach a goal to start a streak";
+  }
+
+  get yearMidLabel() {
+    return formatMoneyShort(this.yearScale / 2, this.currencyCode);
   }
 
   get allTimeText() {

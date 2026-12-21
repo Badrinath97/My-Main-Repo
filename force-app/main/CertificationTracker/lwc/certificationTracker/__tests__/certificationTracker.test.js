@@ -105,6 +105,14 @@ const $$ = (el, sel) => [...el.shadowRoot.querySelectorAll(sel)];
 const names = (el) => $$(el, ".cert__name").map((n) => n.textContent);
 const stat = (el, key) =>
   $(el, `[data-stat="${key}"] .stat__value`).textContent;
+const statText = (el, key, part) => {
+  const node = $(el, `[data-stat="${key}"] .stat__${part}`);
+  return node ? node.textContent.trim() : null;
+};
+const openMenu = (el, id, value) =>
+  $(el, `li[data-id="${id}"] [data-action="menu"]`).dispatchEvent(
+    new CustomEvent("select", { detail: { value } })
+  );
 
 describe("c-certification-tracker", () => {
   beforeEach(() => {
@@ -119,6 +127,7 @@ describe("c-certification-tracker", () => {
     }
     jest.useRealTimers();
     jest.clearAllMocks();
+    window.localStorage.clear();
   });
 
   it("shows the totals at a glance", async () => {
@@ -128,9 +137,8 @@ describe("c-certification-tracker", () => {
     expect(stat(el, "platforms")).toBe("2");
     expect(stat(el, "split")).toBe("1 / 2");
     expect(stat(el, "spent")).toBe("₹25,950.50");
-    expect($(el, '[data-stat="spent"] .stat__detail').textContent).toBe(
-      "$300 in US dollars"
-    );
+    expect(statText(el, "spent", "detail")).toBe("$300 out of your pocket");
+    expect(statText(el, "spent", "note")).toBeNull();
     expect($(el, '[data-stat="total"] .stat__detail').textContent).toBe(
       "2 earned in 2026"
     );
@@ -177,7 +185,9 @@ describe("c-certification-tracker", () => {
     const el = mount();
     await flush();
     const chips = $$(el, '[data-id="platform-chip"]');
-    expect(chips.map((c) => c.textContent.trim())).toEqual([
+    const chipText = (c) =>
+      `${c.querySelector(".chip__label").textContent} (${c.querySelector(".chip__count").textContent})`;
+    expect(chips.map(chipText)).toEqual([
       "All (3)",
       "Salesforce (2)",
       "AWS (1)"
@@ -244,8 +254,9 @@ describe("c-certification-tracker", () => {
     it("adds the saving to the Free / Paid tile, not to the spend", async () => {
       const el = mount();
       await flush();
-      expect($(el, '[data-stat="split"] .stat__detail').textContent).toBe(
-        "33% earned for free · saved $200"
+      expect(statText(el, "split", "detail")).toBe("33% earned for free");
+      expect(statText(el, "split", "note")).toBe(
+        "Saved $200 on regular prices"
       );
       expect(stat(el, "spent")).toBe("₹25,950.50");
     });
@@ -289,9 +300,8 @@ describe("c-certification-tracker", () => {
       const el = mount();
       await flush();
       expect(stat(el, "spent")).toBe("₹25,950.50");
-      expect($(el, '[data-stat="spent"] .stat__detail').textContent).toBe(
-        "$300 in US dollars · ₹14,200 ($165) reimbursed"
-      );
+      expect(statText(el, "spent", "detail")).toBe("$300 out of your pocket");
+      expect(statText(el, "spent", "note")).toBe("₹14,200 ($165) reimbursed");
     });
 
     it("sorts it as zero under Most spent", async () => {
@@ -385,7 +395,7 @@ describe("c-certification-tracker", () => {
     deleteCertification.mockResolvedValue();
     const el = mount();
     await flush();
-    $(el, 'li[data-id="a01000000000003"] [data-action="delete"]').click();
+    openMenu(el, "a01000000000003", "delete");
     await flush();
     expect(deleteCertification).toHaveBeenCalledWith({
       recordId: "a01000000000003"
@@ -396,8 +406,70 @@ describe("c-certification-tracker", () => {
     LightningConfirm.open.mockResolvedValue(false);
     const el = mount();
     await flush();
-    $(el, 'li[data-id="a01000000000003"] [data-action="delete"]').click();
+    openMenu(el, "a01000000000003", "delete");
     await flush();
     expect(deleteCertification).not.toHaveBeenCalled();
+  });
+
+  it("opens a certification from its name or its menu", async () => {
+    CertificationForm.open.mockResolvedValue(undefined);
+    const el = mount();
+    await flush();
+    $(el, 'li[data-id="a01000000000001"] .cert__open').click();
+    await flush();
+    expect(CertificationForm.open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ label: "Edit Platform Developer I" })
+    );
+
+    openMenu(el, "a01000000000003", "edit");
+    await flush();
+    expect(CertificationForm.open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ label: "Edit Cloud Practitioner" })
+    );
+    expect(getCertifications).toHaveBeenCalledTimes(1); // nothing saved
+  });
+
+  it("offers Clear filters next to the count while filtering", async () => {
+    const el = mount();
+    await flush();
+    expect($(el, '[data-id="clear-filters"]')).toBeNull();
+    $$(el, '[data-id="platform-chip"]')[2].click();
+    await flush();
+    $(el, '[data-id="clear-filters"]').click();
+    await flush();
+    expect(names(el).length).toBe(3);
+  });
+
+  it("switches to a compact list and remembers the choice", async () => {
+    const el = mount();
+    await flush();
+    expect($(el, '[data-id="list"]')).toBeNull();
+    const list = $$(el, '[data-id="view"]').find(
+      (b) => b.dataset.view === "list"
+    );
+    list.click();
+    await flush();
+    expect(list.getAttribute("aria-pressed")).toBe("true");
+    expect($(el, ".certs")).toBeNull();
+    expect(names(el)).toEqual([
+      "AI Associate",
+      "Cloud Practitioner",
+      "Platform Developer I"
+    ]);
+    const pd1 = $(el, 'li[data-id="a01000000000001"] [data-id="row-cost"]');
+    expect(pd1.textContent).toContain("₹17,150");
+    expect(pd1.textContent).toContain("$200");
+    const ai = $(el, 'li[data-id="a01000000000002"] [data-id="row-cost"]');
+    expect(ai.textContent).toContain("Free");
+
+    const again = mount();
+    await flush();
+    expect($(again, '[data-id="list"]')).not.toBeNull();
+  });
+
+  it("can start in the list layout", async () => {
+    const el = mount({ defaultView: "list" });
+    await flush();
+    expect($(el, '[data-id="list"]')).not.toBeNull();
   });
 });

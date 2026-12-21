@@ -90,7 +90,7 @@
               <span class="ring__percent" data-id="percent"
                 >{percentLabel}</span
               >
-              <span class="ring__caption">of goal</span>
+              <span class="ring__caption">{ringCaption}</span>
             </div>
           </div>
 
@@ -103,13 +103,16 @@
               </p>
             </template>
             <template lwc:else>
-              <lightning-button
-                variant="base"
-                label="Set a savings goal"
-                icon-name="utility:target"
-                data-id="set-goal-inline"
-                onclick={handleSetGoal}
-              ></lightning-button>
+              <div class="goal-prompt" data-id="goal-prompt">
+                <p>{goalPromptText}</p>
+                <lightning-button
+                  variant="brand-outline"
+                  label="Set a savings goal"
+                  icon-name="utility:target"
+                  data-id="set-goal-inline"
+                  onclick={handleSetGoal}
+                ></lightning-button>
+              </div>
             </template>
             <template lwc:if={showStatus}>
               <span class={statusClass} data-id="status">
@@ -152,6 +155,12 @@
                   <span class="note__label">{n.label}</span>
                   <span class="note__count">{n.countText}</span>
                   <span class="note__amount">{n.amountText}</span>
+                  <span class="note__share" aria-hidden="true">
+                    <span class="note__share-bar" style={n.shareStyle}></span>
+                  </span>
+                  <span class="note__pct" aria-hidden="true"
+                    >{n.shareText}</span
+                  >
                 </li>
               </template>
             </ul>
@@ -197,7 +206,6 @@
                   <span class="deposit__mon">{d.monLabel}</span>
                 </span>
                 <div class="deposit__body">
-                  <span class="deposit__amount">{d.amountText}</span>
                   <span class="deposit__chips">
                     <template for:each={d.chips} for:item="c">
                       <span key={c.key} class="chip">
@@ -214,6 +222,7 @@
                     <span class="deposit__remarks">{d.remarks}</span>
                   </template>
                 </div>
+                <span class="deposit__amount">{d.amountText}</span>
                 <div class="deposit__actions">
                   <lightning-button-icon
                     icon-name="utility:edit"
@@ -268,24 +277,43 @@
           <div class="stat">
             <dt>Saved this year</dt>
             <dd data-id="year-saved">{yearSavedText}</dd>
+            <dd class="stat__caption">{yearSavedCaption}</dd>
+          </div>
+          <div class="stat">
+            <dt>Monthly average</dt>
+            <dd data-id="average">{averageText}</dd>
+            <dd class="stat__caption">{averageCaption}</dd>
           </div>
           <div class="stat">
             <dt>Goals met</dt>
             <dd data-id="goals-met">{goalsMetText}</dd>
+            <dd class="stat__caption">{goalsMetCaption}</dd>
           </div>
           <div class="stat">
             <dt>Goal streak</dt>
             <dd data-id="streak">{streakText}</dd>
+            <dd class="stat__caption">{streakCaption}</dd>
           </div>
         </dl>
 
         <div class="chart">
-          <p class="chart__key" aria-hidden="true">
-            <span class="chart__key-bar"></span> Saved
-            <span class="chart__key-goal"></span> Goal
-          </p>
+          <div class="chart__top">
+            <p class="chart__hint">
+              <lightning-icon
+                icon-name="utility:touch_action"
+                size="xx-small"
+                aria-hidden="true"
+              ></lightning-icon>
+              Click a month to open it
+            </p>
+            <p class="chart__key" aria-hidden="true">
+              <span class="chart__key-bar"></span> Saved
+              <span class="chart__key-goal"></span> Goal
+            </p>
+          </div>
           <div class="chart__plot">
             <span class="chart__max" aria-hidden="true">{yearScaleLabel}</span>
+            <span class="chart__mid" aria-hidden="true">{yearMidLabel}</span>
             <div class="bars" data-id="year-bars">
               <template for:each={yearBars} for:item="b">
                 <button

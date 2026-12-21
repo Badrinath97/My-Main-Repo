@@ -47,6 +47,14 @@ const COST_FILTERS = [
   { label: "Reimbursed only", value: REIMBURSED }
 ];
 
+const VIEWS = [
+  { label: "Cards", value: "cards", icon: "utility:tile_card_list" },
+  { label: "List", value: "list", icon: "utility:list" }
+];
+
+/** Remembers the chosen layout in this browser. */
+const VIEW_KEY = "certificationTracker.view";
+
 /** Earned within this many days shows a "New" ribbon. */
 const NEW_FOR_DAYS = 30;
 
@@ -63,12 +71,16 @@ const NEW_FOR_DAYS = 30;
  *   A reimbursed one keeps showing those amounts, with a "Reimbursed · you
  *   paid ₹0" tag, and counts as zero in the totals and in "Most spent".
  * - Sorted by date, the cards are grouped by year, like a timeline.
+ * - Cards or a compact list (the choice is remembered in this browser).
+ *   Click a name to edit it; the ⋮ menu has Edit and Delete.
  */
 export default class CertificationTracker extends LightningElement {
   @api cardTitle = "Certification Tracker";
   /** 'newest' | 'oldest' | 'name' | 'cost' */
   @api defaultSort = "newest";
   @api hideAddButton = false;
+  /** 'cards' | 'list': the layout until the user picks one. */
+  @api defaultView = "cards";
 
   certifications = [];
   options = { platforms: [], areas: [], roles: [], levels: [] };
@@ -80,6 +92,7 @@ export default class CertificationTracker extends LightningElement {
   /** Ids whose badge image failed to load; they show the initials instead. */
   brokenImages = {};
   sortBy = "newest";
+  view = "cards";
   isLoading = false;
   error;
 
@@ -96,6 +109,12 @@ export default class CertificationTracker extends LightningElement {
     this.sortBy = SORTS.some((s) => s.value === this.defaultSort)
       ? this.defaultSort
       : "newest";
+    const saved = readSavedView();
+    this.view = isView(saved)
+      ? saved
+      : isView(this.defaultView)
+        ? this.defaultView
+        : "cards";
     this.loadCertifications();
   }
 
@@ -142,8 +161,7 @@ export default class CertificationTracker extends LightningElement {
         badge: initials(c.platform),
         showImage,
         imageAlt: `${c.name} badge`,
-        badgeStyle: `background:${colour}`,
-        stripeStyle: `background:${colour}`,
+        colourStyle: `background:${colour}`,
         earnedLabel: earned ? formatDate(earned) : "",
         agoLabel: earned ? timeAgo(earned, today) : "",
         levelDots: Array.from({ length: MAX_LEVEL }, (_, i) => ({
@@ -164,15 +182,10 @@ export default class CertificationTracker extends LightningElement {
           ? "cost__amounts cost__amounts_reimbursed"
           : "cost__amounts",
         rateLabel: paid ? rateLabel(c.costUsd, c.costInr) : "",
-        cardClass: [
-          "cert",
-          isNew ? "cert_new" : "",
-          showImage ? "cert_image" : ""
-        ]
-          .filter(Boolean)
-          .join(" "),
+        ...listCost(c, paid, reimbursed),
+        cardClass: isNew ? "cert cert_new" : "cert",
         editLabel: `Edit ${c.name}`,
-        deleteLabel: `Delete ${c.name}`
+        menuLabel: `Actions for ${c.name}`
       };
     });
   }
@@ -264,6 +277,7 @@ export default class CertificationTracker extends LightningElement {
           s.thisYear > 0
             ? `${s.thisYear} earned in ${this.today.year}`
             : `None yet in ${this.today.year}`,
+        note: "",
         icon: "utility:education"
       },
       {
@@ -271,6 +285,7 @@ export default class CertificationTracker extends LightningElement {
         label: "Platforms",
         value: String(s.platforms),
         detail: this.topPlatformLabel,
+        note: "",
         icon: "utility:apps"
       },
       {
@@ -278,6 +293,7 @@ export default class CertificationTracker extends LightningElement {
         label: "Free / Paid",
         value: `${s.free} / ${s.paid}`,
         detail: this.freeDetail,
+        note: this.savedNote,
         icon: "utility:success"
       },
       {
@@ -285,36 +301,48 @@ export default class CertificationTracker extends LightningElement {
         label: "Total spent",
         value: formatInr(s.inr),
         detail: this.spentDetail,
+        note: this.reimbursedNote,
         icon: "utility:moneybag"
       }
     ];
   }
 
-  /** "$300 in US dollars", plus what was reimbursed (not counted above). */
+  /** What you paid yourself, in dollars. */
   get spentDetail() {
     const s = this.summary;
     if (s.paid === 0) {
       return "Nothing spent so far";
     }
-    const usd = `${formatUsd(s.usd)} in US dollars`;
-    return s.reimbursed > 0
-      ? `${usd} · ${formatInr(s.reimbursedInr)} (${formatUsd(s.reimbursedUsd)}) reimbursed`
-      : usd;
+    return s.paid === s.reimbursed
+      ? "All of it reimbursed"
+      : `${formatUsd(s.usd)} out of your pocket`;
   }
 
-  /** "75% earned for free · saved $400" (the saving when regular prices are known). */
+  /** Reimbursed amounts are not in the total: say so on their own line. */
+  get reimbursedNote() {
+    const s = this.summary;
+    return s.reimbursed > 0
+      ? `${formatInr(s.reimbursedInr)} (${formatUsd(s.reimbursedUsd)}) reimbursed`
+      : "";
+  }
+
   get freeDetail() {
     const s = this.summary;
     if (s.total === 0) {
       return "No certifications yet";
     }
-    const share = `${Math.round((s.free / s.total) * 100)}% earned for free`;
-    return s.savedUsd > 0 ? `${share} · saved ${formatUsd(s.savedUsd)}` : share;
+    return `${Math.round((s.free / s.total) * 100)}% earned for free`;
+  }
+
+  /** The saving, when regular prices of free certifications are known. */
+  get savedNote() {
+    const saved = this.summary.savedUsd;
+    return saved > 0 ? `Saved ${formatUsd(saved)} on regular prices` : "";
   }
 
   get topPlatformLabel() {
     const [top] = countBy(this.certifications, "platform");
-    return top ? `Most: ${top.value} (${top.count})` : "None yet";
+    return top ? `Most on ${top.value} (${top.count})` : "None yet";
   }
 
   // ------------------------------------------------------------- filters
@@ -326,7 +354,8 @@ export default class CertificationTracker extends LightningElement {
       return {
         key: value || "all",
         value,
-        label: `${label} (${count})`,
+        label,
+        count,
         pressed: String(active),
         className: active ? "chip chip_active" : "chip",
         dotStyle: value ? `background:${platformColour(value)}` : "",
@@ -355,6 +384,21 @@ export default class CertificationTracker extends LightningElement {
 
   get sortOptions() {
     return SORTS;
+  }
+
+  get viewButtons() {
+    return VIEWS.map((v) => {
+      const active = this.view === v.value;
+      return {
+        ...v,
+        pressed: String(active),
+        className: active ? "views__btn views__btn_active" : "views__btn"
+      };
+    });
+  }
+
+  get isCardView() {
+    return this.view !== "list";
   }
 
   get countLabel() {
@@ -412,6 +456,11 @@ export default class CertificationTracker extends LightningElement {
     this.sortBy = event.detail.value;
   }
 
+  handleView(event) {
+    this.view = event.currentTarget.dataset.view;
+    saveView(this.view);
+  }
+
   handleClearFilters() {
     this.searchTerm = "";
     this.platformFilter = "";
@@ -430,9 +479,21 @@ export default class CertificationTracker extends LightningElement {
   }
 
   handleEdit(event) {
-    const record = this.certifications.find(
-      (c) => c.id === event.currentTarget.dataset.id
-    );
+    this.editById(event.currentTarget.dataset.id);
+  }
+
+  /** The ⋮ menu on a certification: Edit or Delete. */
+  handleMenu(event) {
+    const { id } = event.currentTarget.dataset;
+    if (event.detail.value === "delete") {
+      this.deleteById(id);
+    } else {
+      this.editById(id);
+    }
+  }
+
+  editById(id) {
+    const record = this.certifications.find((c) => c.id === id);
     if (record) {
       this.openForm(record, `Edit ${record.name}`);
     }
@@ -451,8 +512,7 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  async handleDelete(event) {
-    const { id } = event.currentTarget.dataset;
+  async deleteById(id) {
     const record = this.certifications.find((c) => c.id === id);
     if (!record) {
       return;
@@ -477,4 +537,45 @@ export default class CertificationTracker extends LightningElement {
   toast(title, variant) {
     this.dispatchEvent(new ShowToastEvent({ title, variant }));
   }
+}
+
+function isView(value) {
+  return VIEWS.some((v) => v.value === value);
+}
+
+function readSavedView() {
+  try {
+    return window.localStorage.getItem(VIEW_KEY);
+  } catch {
+    return null; // storage blocked: use the default
+  }
+}
+
+function saveView(view) {
+  try {
+    window.localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // storage blocked: the choice lasts until the page reloads
+  }
+}
+
+/** The cost column of the list: a headline and a short detail. */
+function listCost(c, paid, reimbursed) {
+  if (!paid) {
+    return {
+      costHeadline: "Free",
+      costDetail:
+        toAmount(c.regularPriceUsd) > 0
+          ? `was ${formatUsd(c.regularPriceUsd)}`
+          : "",
+      rowCostClass: "row__cost row__cost_free"
+    };
+  }
+  return {
+    costHeadline: formatInr(c.costInr),
+    costDetail: reimbursed
+      ? `${formatUsd(c.costUsd)} · reimbursed`
+      : formatUsd(c.costUsd),
+    rowCostClass: reimbursed ? "row__cost row__cost_reimbursed" : "row__cost"
+  };
 }

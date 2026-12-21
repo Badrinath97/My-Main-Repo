@@ -1,127 +1,256 @@
-.grid {
-  display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+:host {
+  --d-accent: #059669;
+  --d-accent-deep: #047857;
+  --d-accent-soft: #ecfdf5;
+  --d-ink: #0f172a;
+  --d-ink-soft: #475569;
+  --d-line: #e2e8f0;
 }
 
-.split {
+/* ------------------------------------------------------------ steps */
+
+.step {
+  margin-bottom: 1.25rem;
+}
+
+.step__head {
   display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  margin-bottom: 1rem;
-  border-radius: 0.75rem;
-  background: #f0fdfa;
-  border: 1px dashed #99f6e4;
-}
-
-.split__input {
-  flex: 1;
-}
-
-.notes__legend {
-  display: flex;
-  width: 100%;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.25rem;
+  gap: 0.5rem;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) 6rem;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: 0.625rem;
-  transition: background 0.2s ease;
-}
-
-.row_active {
-  background: #ecfdf5;
-}
-
-.row__note {
+.step__title {
   display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--d-ink);
+}
+
+.step__head .step__title {
+  margin-bottom: 0;
+}
+
+.step__num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--d-accent-soft);
+  color: var(--d-accent-deep);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.step__optional {
+  font-weight: 400;
+  color: var(--d-ink-soft);
+}
+
+.step__hint {
+  margin: 0.125rem 0 0.75rem 1.875rem;
+  font-size: 0.8125rem;
+  color: var(--d-ink-soft);
+}
+
+/* ------------------------------------------------------------- when */
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
-/* A tiny banknote in the note's own colour. */
-.swatch {
-  position: relative;
-  flex: none;
-  width: 2.25rem;
-  height: 1.375rem;
-  border-radius: 0.25rem;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.12);
+.when__date {
+  width: 11rem;
 }
 
-.swatch::after {
-  content: "";
+/* ------------------------------------------------------------ tiles */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr));
+  gap: 0.625rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem 0.5rem;
+  border: 1px solid var(--d-line);
+  border-radius: 0.875rem;
+  background: #fff;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.tile_active {
+  border-color: #6ee7b7;
+  background: var(--d-accent-soft);
+}
+
+/* A banknote in the note's own colour; the value sits on a white label
+   so it reads clearly on every colour. Tapping it adds one note. */
+.banknote {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 6.5rem;
+  height: 3.25rem;
+  padding: 0 0.5rem;
+  border: none;
+  border-radius: 0.375rem;
+  box-shadow:
+    inset 0 0 0 1px rgba(15, 23, 42, 0.12),
+    0 4px 10px -6px rgba(15, 23, 42, 0.5);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.banknote:hover {
+  transform: translateY(-2px);
+}
+
+.banknote:active {
+  transform: scale(0.96);
+}
+
+.banknote:focus-visible {
+  outline: 2px solid var(--d-accent);
+  outline-offset: 2px;
+}
+
+.banknote__value {
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--d-ink);
+  font-weight: 800;
+  font-size: 0.875rem;
+}
+
+/* The watermark circle. */
+.banknote__mark {
   position: absolute;
+  right: 0.5rem;
   top: 50%;
-  right: 0.25rem;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: 50%;
   transform: translateY(-50%);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.5);
 }
 
-.swatch_coin {
-  width: 1.375rem;
-  border-radius: 50%;
-  margin: 0 0.4375rem;
-}
-
-.swatch_coin::after {
-  right: 50%;
-  transform: translate(50%, -50%);
-}
-
-.row__label {
+.banknote__badge {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.625rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--d-ink);
+  color: #fff;
+  font-size: 0.75rem;
   font-weight: 700;
-  color: #0f172a;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .stepper {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.25rem;
 }
 
 .stepper__input {
-  width: 5.5rem;
+  width: 3.75rem;
+  text-align: center;
 }
 
-.stepper_coins .stepper__input {
-  width: 9.25rem;
-}
-
-.row__subtotal {
-  text-align: right;
-  color: #475569;
+.tile__subtotal {
+  min-height: 1.125rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--d-accent-deep);
   font-variant-numeric: tabular-nums;
 }
 
-.row_active .row__subtotal {
-  color: #047857;
-  font-weight: 700;
+/* Coins: a coin instead of a note, and an amount instead of a count. */
+.coins {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3.25rem;
 }
 
+.coin {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.45),
+    0 4px 10px -6px rgba(15, 23, 42, 0.5);
+  color: var(--d-ink);
+  font-weight: 800;
+}
+
+.coins__label {
+  font-weight: 800;
+  color: var(--d-ink);
+}
+
+.coins__input {
+  width: 8.25rem;
+}
+
+/* ------------------------------------------------------------ split */
+
+.split {
+  margin-top: 0.5rem;
+}
+
+.split__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.split__input {
+  width: 10rem;
+}
+
+.split__hint {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--d-ink-soft);
+}
+
+/* ------------------------------------------------------------ total */
+
 .total {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
+  gap: 1rem;
+  padding: 0.75rem 1.125rem;
   border-radius: 0.875rem;
   background: #f1f5f9;
-  color: #475569;
+  color: var(--d-ink-soft);
+  box-shadow: 0 -8px 16px -12px rgba(15, 23, 42, 0.35);
 }
 
 .total_filled {
@@ -129,20 +258,45 @@
   color: #fff;
 }
 
+.total__text,
+.total__figure {
+  display: flex;
+  flex-direction: column;
+}
+
+.total__figure {
+  align-items: flex-end;
+}
+
+.total__caption {
+  font-weight: 600;
+}
+
+.total__date,
+.total__was {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
 .total__amount {
-  font-size: 1.5rem;
+  font-size: 1.625rem;
   font-weight: 800;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .banknote {
+    transition: none;
+  }
+}
+
 @media (max-width: 30em) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .row {
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-  }
-  .row__subtotal {
-    display: none;
+  .step__hint {
+    margin-left: 0;
   }
 }

@@ -167,15 +167,15 @@ describe("c-savings-tracker", () => {
     expect(text(el, "all-time")).toBe("₹21,500");
     // 7 + 18 + 15 of ₹500, 2 of ₹200, 5 + 5 of ₹100, plus coins.
     const notes = [...q(el, "jar").querySelectorAll(".note")].map((n) =>
-      [...n.querySelectorAll("span:not(.note__swatch)")].map((c) =>
-        c.textContent.trim()
+      [".note__label", ".note__count", ".note__amount", ".note__pct"].map(
+        (cls) => n.querySelector(cls).textContent.trim()
       )
     );
     expect(notes).toEqual([
-      ["₹500", "40 notes", "₹20,000"],
-      ["₹200", "2 notes", "₹400"],
-      ["₹100", "10 notes", "₹1,000"],
-      ["Coins", "loose", "₹100"]
+      ["₹500", "40 notes", "₹20,000", "93%"],
+      ["₹200", "2 notes", "₹400", "2%"],
+      ["₹100", "10 notes", "₹1,000", "5%"],
+      ["Coins", "loose", "₹100", "0%"]
     ]);
     expect(text(el, "jar-summary")).toBe(
       "52 notes in the jar · since October 2026"
@@ -199,6 +199,7 @@ describe("c-savings-tracker", () => {
   it("summarises the year and the goal streak", async () => {
     const el = mount();
     await flush();
+    expect(text(el, "average")).toBe("₹7,167"); // ₹21,500 over 3 months
     expect(text(el, "year-saved")).toBe("₹21,500");
     expect(text(el, "goals-met")).toBe("2 of 3");
     expect(text(el, "streak")).toBe("🔥 2 months");
@@ -213,7 +214,9 @@ describe("c-savings-tracker", () => {
     expect(text(el, "month-label")).toBe("November 2026");
     expect(text(el, "status")).toBe("Goal reached");
     expect(text(el, "pace")).toContain("₹1,000 more than you planned");
-    expect(text(el, "month-notes")).toBe("This month's notes₹500 × 18");
+    // One deposit: no summary line repeating it.
+    expect(q(el, "month-notes")).toBeNull();
+    expect(q(el, "deposits").textContent).toContain("₹500 × 18");
     // The jar total does not change with the month on screen.
     expect(text(el, "all-time")).toBe("₹21,500");
 
@@ -230,7 +233,8 @@ describe("c-savings-tracker", () => {
     await flush();
     expect(text(el, "month-label")).toBe("January 2027");
     expect(q(el, "status")).toBeNull(); // no pill without a goal
-    expect(q(el, "set-goal-inline")).not.toBeNull();
+    expect(text(el, "goal-prompt")).toContain("Pick a target for the month");
+    expect(text(el, "percent")).toBe("₹0"); // the ring shows what was saved
     expect(q(el, "add-deposit").disabled).toBe(true);
     expect(q(el, "future-month")).not.toBeNull();
   });
@@ -281,6 +285,18 @@ describe("c-savings-tracker", () => {
     expect(LightningConfirm.open).toHaveBeenCalled();
     expect(deleteDeposit).toHaveBeenCalledWith({ recordId: "a02000000000002" });
     expect(getSavings).toHaveBeenCalledTimes(2);
+  });
+  it("explains empty goal stats instead of showing a dash", async () => {
+    getSavings.mockResolvedValue([{ ...MONTHS[0], target: null, saved: 4500 }]);
+    const el = mount();
+    await flush();
+    expect(text(el, "goals-met")).toBe("0");
+    expect(text(el, "streak")).toBe("0 months");
+    const captions = [...el.shadowRoot.querySelectorAll(".stat__caption")].map(
+      (c) => c.textContent
+    );
+    expect(captions).toContain("set a monthly goal to start");
+    expect(captions).toContain("reach a goal to start a streak");
   });
 
   it("shows a readable error when loading fails", async () => {

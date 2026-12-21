@@ -12,128 +12,132 @@
       </div>
     </template>
 
-    <div class="grid">
-      <lightning-input
-        data-field="savedOn"
-        type="date"
-        label="Saved on"
-        required
-        max={maxDate}
-        message-when-range-overflow="The date cannot be in the future."
-        value={draft.savedOn}
-        onchange={handleChange}
-      ></lightning-input>
-      <lightning-input
-        data-field="remarks"
-        label="Remarks"
-        placeholder="Optional, e.g. salary day"
-        max-length="255"
-        value={draft.remarks}
-        onchange={handleChange}
-      ></lightning-input>
-    </div>
+    <!-- 1. When -->
+    <section class="step">
+      <h3 class="step__title">
+        <span class="step__num" aria-hidden="true">1</span>
+        When did you put it aside?
+      </h3>
+      <div class="when">
+        <lightning-input
+          class="when__date"
+          data-field="savedOn"
+          type="date"
+          label="Saved on"
+          variant="label-hidden"
+          required
+          max={maxDate}
+          message-when-range-overflow="The date cannot be in the future."
+          value={draft.savedOn}
+          onchange={handleChange}
+        ></lightning-input>
+        <template for:each={dateShortcuts} for:item="d">
+          <lightning-button
+            key={d.key}
+            label={d.label}
+            variant={d.variant}
+            data-value={d.value}
+            onclick={handleDateShortcut}
+          ></lightning-button>
+        </template>
+      </div>
+    </section>
 
-    <!-- Shortcut: type a round amount, get the fewest notes. -->
-    <div class="split">
-      <lightning-input
-        class="split__input"
-        type="number"
-        label="Saving a round amount?"
-        placeholder="e.g. 2500"
-        min="0"
-        step="1"
-        field-level-help="Fills in the fewest notes for this amount. You can adjust them after."
-        value={splitAmount}
-        onchange={handleSplitAmount}
-        data-id="split-amount"
-      ></lightning-input>
-      <lightning-button
-        label="Split into notes"
-        icon-name="utility:magicwand"
-        disabled={disableSplit}
-        onclick={handleSplit}
-        data-id="split"
-      ></lightning-button>
-    </div>
+    <!-- 2. Which notes -->
+    <section class="step">
+      <div class="step__head">
+        <h3 class="step__title">
+          <span class="step__num" aria-hidden="true">2</span>
+          Which notes are you saving?
+        </h3>
+        <template lwc:if={hasTotal}>
+          <lightning-button
+            variant="base"
+            label="Clear all"
+            icon-name="utility:refresh"
+            onclick={handleClearNotes}
+            data-id="clear"
+          ></lightning-button>
+        </template>
+      </div>
+      <p class="step__hint">Tap a note to add one, or type how many.</p>
 
-    <fieldset class="notes">
-      <legend class="notes__legend">
-        <span>Which notes are you putting aside?</span>
-        <lightning-button
-          variant="base"
-          label="Clear"
-          onclick={handleClearNotes}
-          data-id="clear"
-        ></lightning-button>
-      </legend>
-
-      <template for:each={rows} for:item="r">
-        <div key={r.key} class={r.rowClass}>
-          <span class="row__note">
-            <span
-              class="swatch"
-              style={r.swatchStyle}
-              aria-hidden="true"
-            ></span>
-            <span class="row__label">{r.label}</span>
-          </span>
-          <span class="stepper">
-            <lightning-button-icon
-              icon-name="utility:dash"
-              variant="border-filled"
-              size="small"
-              alternative-text={r.minusLabel}
-              title={r.minusLabel}
-              data-key={r.key}
-              data-step="-1"
-              disabled={r.disableMinus}
-              onclick={handleStep}
-            ></lightning-button-icon>
-            <lightning-input
-              class="stepper__input"
-              type="number"
-              variant="label-hidden"
-              label={r.inputLabel}
-              placeholder="0"
-              min="0"
-              max="99999"
-              step="1"
-              message-when-step-mismatch="Whole notes only."
-              data-field={r.key}
-              value={r.count}
-              onchange={handleChange}
-            ></lightning-input>
-            <lightning-button-icon
-              icon-name="utility:add"
-              variant="border-filled"
-              size="small"
-              alternative-text={r.plusLabel}
-              title={r.plusLabel}
-              data-key={r.key}
+      <div class="tiles">
+        <template for:each={tiles} for:item="t">
+          <div key={t.key} class={t.tileClass}>
+            <!-- The banknote itself: tapping it adds one. -->
+            <button
+              type="button"
+              class="banknote"
+              style={t.noteStyle}
+              aria-label={t.addLabel}
+              title={t.addLabel}
+              data-key={t.key}
               data-step="1"
               onclick={handleStep}
-            ></lightning-button-icon>
-          </span>
-          <span class="row__subtotal">{r.subtotal}</span>
-        </div>
-      </template>
+            >
+              <span class="banknote__value">{t.label}</span>
+              <span class="banknote__mark" aria-hidden="true"></span>
+              <template lwc:if={t.hasCount}>
+                <span class="banknote__badge" aria-hidden="true"
+                  >{t.badge}</span
+                >
+              </template>
+            </button>
+            <div class="stepper">
+              <lightning-button-icon
+                icon-name="utility:dash"
+                variant="border-filled"
+                size="small"
+                alternative-text={t.minusLabel}
+                title={t.minusLabel}
+                data-key={t.key}
+                data-step="-1"
+                disabled={t.disableMinus}
+                onclick={handleStep}
+              ></lightning-button-icon>
+              <lightning-input
+                class="stepper__input"
+                type="number"
+                variant="label-hidden"
+                label={t.inputLabel}
+                placeholder="0"
+                min="0"
+                max="99999"
+                step="1"
+                message-when-step-mismatch="Whole notes only."
+                data-field={t.key}
+                value={t.count}
+                onchange={handleChange}
+              ></lightning-input>
+              <lightning-button-icon
+                icon-name="utility:add"
+                variant="border-filled"
+                size="small"
+                alternative-text={t.plusLabel}
+                title={t.plusLabel}
+                data-key={t.key}
+                data-step="1"
+                onclick={handleStep}
+              ></lightning-button-icon>
+            </div>
+            <span class="tile__subtotal">
+              <template lwc:if={t.hasCount}>{t.subtotal}</template>
+            </span>
+          </div>
+        </template>
 
-      <div class={coinsRowClass}>
-        <span class="row__note">
-          <span
-            class="swatch swatch_coin"
-            style={coinsSwatchStyle}
-            aria-hidden="true"
-          ></span>
-          <span class="row__label">Coins</span>
-        </span>
-        <span class="stepper stepper_coins">
+        <div class={coinsTileClass}>
+          <span class="coins" aria-hidden="true">
+            <span class="coin" style={coinStyle}>₹</span>
+            <span class="coins__label">Coins</span>
+          </span>
           <lightning-input
-            class="stepper__input"
+            class="coins__input"
             type="number"
             variant="label-hidden"
             label="Value of coins in rupees"
-            placeholder="₹ amount"
+            placeholder="₹ total"
             min="0"
             max="9999999"
             step="1"
@@ -142,14 +146,79 @@
             value={draft.coins}
             onchange={handleChange}
           ></lightning-input>
-        </span>
-        <span class="row__subtotal">{coinsSubtotal}</span>
+          <span class="tile__subtotal">
+            <template lwc:if={hasCoins}>{coinsSubtotal}</template>
+          </span>
+        </div>
       </div>
-    </fieldset>
 
+      <!-- Shortcut for round amounts, out of the way until wanted. -->
+      <div class="split">
+        <lightning-button
+          variant="base"
+          label={splitToggleLabel}
+          icon-name="utility:magicwand"
+          onclick={handleToggleSplit}
+          data-id="split-toggle"
+        ></lightning-button>
+        <template lwc:if={showSplit}>
+          <div class="split__row">
+            <lightning-input
+              class="split__input"
+              type="number"
+              label="Amount"
+              placeholder="e.g. 2500"
+              min="0"
+              step="1"
+              value={splitAmount}
+              onchange={handleSplitAmount}
+              data-id="split-amount"
+            ></lightning-input>
+            <lightning-button
+              variant="brand-outline"
+              label="Fill in the notes"
+              disabled={disableSplit}
+              onclick={handleSplit}
+              data-id="split"
+            ></lightning-button>
+          </div>
+          <p class="split__hint">
+            Uses the fewest notes and replaces the notes above. You can adjust
+            them afterwards.
+          </p>
+        </template>
+      </div>
+    </section>
+
+    <!-- 3. Remarks -->
+    <section class="step">
+      <h3 class="step__title">
+        <span class="step__num" aria-hidden="true">3</span>
+        Add a note <span class="step__optional">(optional)</span>
+      </h3>
+      <lightning-input
+        data-field="remarks"
+        label="Remarks"
+        variant="label-hidden"
+        placeholder="e.g. Salary day, birthday cash from Amma"
+        max-length="255"
+        value={draft.remarks}
+        onchange={handleChange}
+      ></lightning-input>
+    </section>
+
+    <!-- Live total, pinned to the bottom of the dialog while scrolling. -->
     <div class={totalClass} aria-live="polite" data-id="total">
-      <span class="total__caption">{totalCaption}</span>
-      <span class="total__amount">{totalText}</span>
+      <div class="total__text">
+        <span class="total__caption">{totalCaption}</span>
+        <span class="total__date">{dateCaption}</span>
+      </div>
+      <div class="total__figure">
+        <span class="total__amount">{totalText}</span>
+        <template lwc:if={previousTotalText}>
+          <span class="total__was">{previousTotalText}</span>
+        </template>
+      </div>
     </div>
   </lightning-modal-body>
 
@@ -167,7 +236,7 @@
       label={saveLabel}
       data-id="save"
       onclick={handleSave}
-      disabled={isSaving}
+      disabled={disableSave}
     ></lightning-button>
   </lightning-modal-footer>
 </template>

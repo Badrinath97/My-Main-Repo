@@ -29,6 +29,13 @@
         default="newest"
       />
             <property
+        name="defaultView"
+        type="String"
+        label="Default layout"
+        datasource="cards,list"
+        default="cards"
+      />
+            <property
         name="hideAddButton"
         type="Boolean"
         label="Hide Add button"
