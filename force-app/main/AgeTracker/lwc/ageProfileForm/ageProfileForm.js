@@ -5,12 +5,18 @@ import {
   MONTHS,
   calculateAge,
   compareDates,
+  countdownLabel,
+  formatDate,
+  initialsOf,
   isValidDate,
+  nextBirthday,
   parseIsoDate,
   plural,
   reduceErrors,
+  relationGroup,
   toIsoDate,
-  todayParts
+  todayParts,
+  weekdayOf
 } from "c/ageTrackerUtils";
 
 /**
@@ -18,11 +24,18 @@ import {
  *   const saved = await AgeProfileForm.open({ size: 'small', label, record, relationships });
  * Resolves with the saved AgeProfileData, or undefined if cancelled.
  *
+ * Styled to match the dark ageTracker. Two choices make that possible:
+ *  - Only <lightning-modal-body> is used; the title and the buttons are our
+ *    own markup inside it, because the standard modal header and footer
+ *    render light-theme chrome that cannot be restyled.
+ *  - Fields are plain <input>/<select> rather than lightning-input, for the
+ *    same reason, so validation is done here (validate()) instead of by
+ *    reportValidity().
+ *
  * The birth date is entered as separate Day / Month / Year fields rather than
  * a date picker: picking a year like 1955 in a calendar widget means dozens
- * of clicks, while typing it is instant. The three parts are checked
- * together (no 31 April, no 29 Feb in a non-leap year, not in the future)
- * and a live age preview confirms the entry before saving.
+ * of clicks, while typing it is instant. A live preview shows the resulting
+ * age before saving.
  */
 export default class AgeProfileForm extends LightningModal {
   /** AgeProfileData to edit; omit to create. */
@@ -31,8 +44,11 @@ export default class AgeProfileForm extends LightningModal {
   @api relationships = [];
 
   draft = {};
+  /** Field errors are only shown after the first Save attempt. */
+  submitted = false;
   isSaving = false;
   error;
+  _focused = false;
 
   connectedCallback() {
     const r = this.record || {};
@@ -48,8 +64,62 @@ export default class AgeProfileForm extends LightningModal {
     };
   }
 
+  renderedCallback() {
+    // Put the cursor in the first field so typing can start straight away.
+    if (!this._focused) {
+      const first = this.template.querySelector('[data-field="name"]');
+      if (first) {
+        first.focus();
+        this._focused = true;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ display
+
+  get isEdit() {
+    return Boolean(this.draft.id);
+  }
+
+  get heading() {
+    return this.label || (this.isEdit ? "Edit person" : "Add a person");
+  }
+
+  get subheading() {
+    return this.isEdit
+      ? "Update their details. The age recalculates as you type."
+      : "Their exact age appears below as soon as the date of birth is complete.";
+  }
+
+  get initials() {
+    return initialsOf(this.draft.name);
+  }
+
+  get avatarClass() {
+    return `avatar tone_${relationGroup(this.draft.relationship)}`;
+  }
+
   get monthOptions() {
-    return MONTHS.map((label, i) => ({ label, value: String(i + 1) }));
+    return MONTHS.map((label, i) => {
+      const value = String(i + 1);
+      return { label, value, selected: value === this.draft.month };
+    });
+  }
+
+  get relationOptions() {
+    return (this.relationships || []).map(({ label, value }) => ({
+      label,
+      value,
+      selected: value === this.draft.relationship
+    }));
+  }
+
+  get noRelationSelected() {
+    return !this.draft.relationship;
+  }
+
+  get noMonthSelected() {
+    return !this.draft.month;
   }
 
   get currentYear() {
@@ -57,13 +127,18 @@ export default class AgeProfileForm extends LightningModal {
   }
 
   get saveLabel() {
-    return this.isSaving ? "Saving..." : "Save";
+    if (this.isSaving) {
+      return "Saving...";
+    }
+    return this.isEdit ? "Save changes" : "Add person";
   }
+
+  // ---------------------------------------------------------- the date
 
   /** The entered parts as numbers, or null while incomplete. */
   get birthParts() {
     const { day, month, year } = this.draft;
-    if (day === "" || month === "" || year === "") {
+    if (day === "" || month === "" || year.length < 4) {
       return null;
     }
     return { day: Number(day), month: Number(month), year: Number(year) };
@@ -75,6 +150,9 @@ export default class AgeProfileForm extends LightningModal {
     if (!parts) {
       return "";
     }
+    if (parts.year < 1900) {
+      return "Enter a year from 1900 onwards.";
+    }
     if (!isValidDate(parts)) {
       return `${MONTHS[parts.month - 1] || "That month"} ${parts.year} has no day ${parts.day}.`;
     }
@@ -84,19 +162,104 @@ export default class AgeProfileForm extends LightningModal {
     return "";
   }
 
-  /** "Age today: 34 years, 7 months, 4 days" once a valid date is entered. */
-  get agePreview() {
+  /** The live age card, or null until a valid date is entered. */
+  get preview() {
     const parts = this.birthParts;
     if (!parts || this.dateProblem) {
-      return "";
+      return null;
     }
-    const age = calculateAge(parts, todayParts());
-    return `Age today: ${plural(age.years, "year")}, ${plural(age.months, "month")}, ${plural(age.days, "day")}`;
+    const today = todayParts();
+    const age = calculateAge(parts, today);
+    const next = nextBirthday(parts, today);
+    return {
+      years: age.years,
+      yearsUnit: age.years === 1 ? "year" : "years",
+      months: plural(age.months, "month"),
+      days: plural(age.days, "day"),
+      born: `Born on a ${weekdayOf(parts)}, ${formatDate(parts)}`,
+      next: next.isToday
+        ? `🎉 Birthday today - turns ${next.turning}!`
+        : `🎂 Turns ${next.turning} ${countdownLabel(next.daysUntil)}`
+    };
   }
 
-  handleChange(event) {
-    const field = event.target.dataset.field;
-    this.draft = { ...this.draft, [field]: event.detail.value };
+  // -------------------------------------------------------- validation
+
+  /** Field -> message for everything that blocks saving. */
+  get errors() {
+    const d = this.draft;
+    const errors = {};
+    if (!d.name.trim()) {
+      errors.name = "Enter whose birthday this is.";
+    }
+    if (!d.relationship) {
+      errors.relationship = "Choose how they are related to you.";
+    }
+    if (d.day === "" || d.month === "" || d.year === "") {
+      errors.date = "Enter the day, month and year of birth.";
+    } else if (d.year.length < 4) {
+      errors.date = "Enter the year as four digits, e.g. 1990.";
+    } else if (this.dateProblem) {
+      errors.date = this.dateProblem;
+    }
+    return errors;
+  }
+
+  /** Errors to show: after a Save attempt, or a date problem as soon as it is complete. */
+  get shown() {
+    if (this.submitted) {
+      return this.errors;
+    }
+    return this.dateProblem ? { date: this.dateProblem } : {};
+  }
+
+  get nameError() {
+    return this.shown.name;
+  }
+
+  get relationError() {
+    return this.shown.relationship;
+  }
+
+  get dateError() {
+    return this.shown.date;
+  }
+
+  get nameClass() {
+    return this.nameError ? "field field_invalid" : "field";
+  }
+
+  get relationClass() {
+    return this.relationError ? "field field_invalid" : "field";
+  }
+
+  get dateClass() {
+    return this.dateError ? "date date_invalid" : "date";
+  }
+
+  get nameInvalid() {
+    return String(Boolean(this.nameError));
+  }
+
+  get relationInvalid() {
+    return String(Boolean(this.relationError));
+  }
+
+  get dateInvalid() {
+    return String(Boolean(this.dateError));
+  }
+
+  // ------------------------------------------------------------ events
+
+  handleInput(event) {
+    const { field } = event.target.dataset;
+    let { value } = event.target;
+    // Day and year take digits only, so a pasted "1,997" or "12th" still works.
+    if (field === "day" || field === "year") {
+      value = value.replace(/\D/g, "").slice(0, field === "day" ? 2 : 4);
+      event.target.value = value;
+    }
+    this.draft = { ...this.draft, [field]: value };
     this.error = undefined;
   }
 
@@ -104,16 +267,17 @@ export default class AgeProfileForm extends LightningModal {
     this.close();
   }
 
-  async handleSave() {
-    // The cross-field date check is attached to the Day input so its message
-    // shows next to the date fields, like any other field error.
-    const dayInput = this.template.querySelector('[data-field="day"]');
-    dayInput?.setCustomValidity?.(this.dateProblem);
-    const valid = [...this.template.querySelectorAll("[data-field]")]
-      .filter((input) => typeof input.reportValidity === "function")
-      .map((input) => input.reportValidity())
-      .every(Boolean);
-    if (!valid || !this.birthParts || this.dateProblem) {
+  /** Submitting the form (Save button or Enter in a field). */
+  async handleSubmit(event) {
+    event.preventDefault();
+    this.submitted = true;
+    const firstInvalid = Object.keys(this.errors)[0];
+    if (firstInvalid) {
+      const selector =
+        firstInvalid === "date"
+          ? '[data-field="day"]'
+          : `[data-field="${firstInvalid}"]`;
+      this.template.querySelector(selector)?.focus();
       return;
     }
     this.isSaving = true;

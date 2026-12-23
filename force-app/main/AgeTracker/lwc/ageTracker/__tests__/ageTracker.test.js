@@ -95,8 +95,13 @@ describe("c-age-tracker", () => {
       unit(ravi, "months"),
       unit(ravi, "days")
     ]).toEqual(["36", "7 months", "4 days"]);
-    expect(ravi.textContent).toContain("Turns 37 on Mon, 17 May 2027");
-    expect(ravi.textContent).toContain("in 147 days");
+    expect(ravi.querySelector(".next__label").textContent).toContain(
+      "Turns 37"
+    );
+    expect(ravi.querySelector(".next__date").textContent).toBe(
+      "Mon, 17 May 2027"
+    );
+    expect(ravi.querySelector(".next .count__value").textContent).toBe("147");
     expect(ravi.querySelector(".relation").textContent).toBe("Friend");
     expect(ravi.classList).toContain("tone_friend");
   });
@@ -130,9 +135,8 @@ describe("c-age-tracker", () => {
     const el = mount();
     await flush();
     const search = el.shadowRoot.querySelector('[data-id="search"]');
-    search.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "friend" } })
-    );
+    search.value = "friend";
+    search.dispatchEvent(new CustomEvent("input"));
     await flush();
     expect(cards(el)).toHaveLength(1);
     expect(el.shadowRoot.querySelector('[data-id="count"]').textContent).toBe(
@@ -165,11 +169,9 @@ describe("c-age-tracker", () => {
     deleteProfile.mockResolvedValue();
     const el = mount({ defaultSort: "name" });
     await flush();
-    cards(el)[1]
-      .querySelector("lightning-button-menu")
-      .dispatchEvent(
-        new CustomEvent("select", { detail: { value: "delete" } })
-      );
+    cards(el)[1].querySelector('[data-action="menu"]').click();
+    await flush();
+    cards(el)[1].querySelector('[data-action="delete"]').click();
     await flush();
     expect(deleteProfile).toHaveBeenCalledWith({ recordId: "a01000000000002" });
   });
@@ -181,7 +183,9 @@ describe("c-age-tracker", () => {
     expect(
       tiles.map((t) => t.querySelector(".upcoming__name").textContent)
     ).toEqual(["Amma", "Ravi"]);
-    expect(tiles[1].textContent).toContain("Turns 37 · Mon, 17 May");
+    expect(tiles[1].textContent).toContain("Turns 37");
+    expect(tiles[1].textContent).toContain("Mon, 17 May");
+    expect(tiles[1].querySelector(".count__value").textContent).toBe("147");
     tiles[1].click();
     await flush();
     expect(cards(el)[1].classList).toContain("person_highlight");
@@ -207,10 +211,36 @@ describe("c-age-tracker", () => {
   it("offers to clear filters when nothing matches", async () => {
     const el = mount();
     await flush();
-    el.shadowRoot
-      .querySelector('[data-id="search"]')
-      .dispatchEvent(new CustomEvent("change", { detail: { value: "zzz" } }));
+    const search = el.shadowRoot.querySelector('[data-id="search"]');
+    search.value = "zzz";
+    search.dispatchEvent(new CustomEvent("input"));
     await flush();
     expect(el.shadowRoot.querySelector('[data-id="no-match"]')).not.toBeNull();
+  });
+
+  it("sorts with the segmented buttons", async () => {
+    const el = mount();
+    await flush();
+    el.shadowRoot.querySelector('[data-sort="youngest"]').click();
+    await flush();
+    expect(cards(el)[0].querySelector(".person__name").textContent).toBe(
+      "Ravi"
+    );
+    expect(
+      el.shadowRoot
+        .querySelector('[data-sort="youngest"]')
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
+  it("closes the card menu on an outside click", async () => {
+    const el = mount();
+    await flush();
+    cards(el)[0].querySelector('[data-action="menu"]').click();
+    await flush();
+    expect(cards(el)[0].querySelector('[role="menu"]')).not.toBeNull();
+    document.body.click();
+    await flush();
+    expect(cards(el)[0].querySelector('[role="menu"]')).toBeNull();
   });
 });

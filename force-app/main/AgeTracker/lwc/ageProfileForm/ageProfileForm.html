@@ -1,109 +1,204 @@
 <template>
-  <lightning-modal-header label={label}></lightning-modal-header>
-
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole dialog can carry the dark glass theme (see ageProfileForm.js).
+  -->
   <lightning-modal-body>
-    <template lwc:if={error}>
-      <div
-        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-        role="alert"
-      >
-        {error}
-      </div>
-    </template>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class={avatarClass} aria-hidden="true">{initials}</span>
+        <div>
+          <h2 class="head__title">{heading}</h2>
+          <p class="head__sub">{subheading}</p>
+        </div>
+      </header>
 
-    <div class="grid">
-      <lightning-input
-        data-field="name"
-        label="Whose birthday?"
-        placeholder="e.g. Amma, Ravi, Myself"
-        required
-        max-length="80"
-        value={draft.name}
-        onchange={handleChange}
-      ></lightning-input>
-      <lightning-combobox
-        data-field="relationship"
-        label="Relation to me"
-        placeholder="Choose a relation"
-        required
-        options={relationships}
-        value={draft.relationship}
-        onchange={handleChange}
-      ></lightning-combobox>
-    </div>
-
-    <fieldset class="birth">
-      <legend class="slds-form-element__legend slds-form-element__label">
-        Date of birth
-      </legend>
-      <div class="grid grid_three">
-        <lightning-input
-          data-field="day"
-          type="number"
-          label="Day"
-          placeholder="DD"
-          required
-          min="1"
-          max="31"
-          step="1"
-          value={draft.day}
-          onchange={handleChange}
-        ></lightning-input>
-        <lightning-combobox
-          data-field="month"
-          label="Month"
-          placeholder="Month"
-          required
-          options={monthOptions}
-          value={draft.month}
-          onchange={handleChange}
-        ></lightning-combobox>
-        <lightning-input
-          data-field="year"
-          type="number"
-          label="Year"
-          placeholder="YYYY"
-          required
-          min="1900"
-          max={currentYear}
-          step="1"
-          value={draft.year}
-          onchange={handleChange}
-        ></lightning-input>
-      </div>
-      <template lwc:if={dateProblem}>
-        <p class="hint hint_error" data-id="date-problem">{dateProblem}</p>
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
       </template>
-      <template lwc:elseif={agePreview}>
-        <p class="hint" data-id="age-preview">{agePreview}</p>
-      </template>
-    </fieldset>
 
-    <lightning-input
-      data-field="notes"
-      label="Notes"
-      placeholder="Optional, e.g. gift idea"
-      max-length="255"
-      value={draft.notes}
-      onchange={handleChange}
-    ></lightning-input>
+      <div class="grid">
+        <div class={nameClass}>
+          <label class="label" for="name">
+            Whose birthday? <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="name"
+            class="input"
+            data-field="name"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="e.g. Amma, Ravi, Myself"
+            value={draft.name}
+            aria-invalid={nameInvalid}
+            oninput={handleInput}
+          />
+          <template lwc:if={nameError}>
+            <p class="error">{nameError}</p>
+          </template>
+        </div>
+
+        <div class={relationClass}>
+          <label class="label" for="relationship">
+            Relation to me <span class="req" aria-hidden="true">*</span>
+          </label>
+          <div class="select">
+            <select
+              id="relationship"
+              class="input"
+              data-field="relationship"
+              aria-invalid={relationInvalid}
+              onchange={handleInput}
+            >
+              <option value="" disabled selected={noRelationSelected}>
+                Choose a relation
+              </option>
+              <template for:each={relationOptions} for:item="r">
+                <option key={r.value} value={r.value} selected={r.selected}>
+                  {r.label}
+                </option>
+              </template>
+            </select>
+          </div>
+          <template lwc:if={relationError}>
+            <p class="error">{relationError}</p>
+          </template>
+        </div>
+      </div>
+
+      <fieldset class={dateClass}>
+        <legend class="label">
+          Date of birth <span class="req" aria-hidden="true">*</span>
+        </legend>
+        <div class="date__row">
+          <div class="date__part date__part_day">
+            <label class="sublabel" for="day">Day</label>
+            <input
+              id="day"
+              class="input input_center"
+              data-field="day"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              autocomplete="off"
+              placeholder="DD"
+              value={draft.day}
+              aria-invalid={dateInvalid}
+              oninput={handleInput}
+            />
+          </div>
+          <div class="date__part date__part_month">
+            <label class="sublabel" for="month">Month</label>
+            <div class="select">
+              <select
+                id="month"
+                class="input"
+                data-field="month"
+                aria-invalid={dateInvalid}
+                onchange={handleInput}
+              >
+                <option value="" disabled selected={noMonthSelected}>
+                  Month
+                </option>
+                <template for:each={monthOptions} for:item="m">
+                  <option key={m.value} value={m.value} selected={m.selected}>
+                    {m.label}
+                  </option>
+                </template>
+              </select>
+            </div>
+          </div>
+          <div class="date__part date__part_year">
+            <label class="sublabel" for="year">Year</label>
+            <input
+              id="year"
+              class="input input_center"
+              data-field="year"
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              autocomplete="off"
+              placeholder="YYYY"
+              value={draft.year}
+              aria-invalid={dateInvalid}
+              oninput={handleInput}
+            />
+          </div>
+        </div>
+        <template lwc:if={dateError}>
+          <p class="error" data-id="date-problem">{dateError}</p>
+        </template>
+      </fieldset>
+
+      <!-- Live result: what the tracker card will show once saved. -->
+      <template lwc:if={preview}>
+        <div class="preview" data-id="age-preview" aria-live="polite">
+          <span class="preview__label">Age today</span>
+          <div class="preview__age">
+            <span class="preview__years">{preview.years}</span>
+            <span class="preview__unit">{preview.yearsUnit}</span>
+            <span class="preview__rest">
+              <span>{preview.months}</span>
+              <span>{preview.days}</span>
+            </span>
+          </div>
+          <div class="preview__meta">
+            <span>{preview.born}</span>
+            <span>{preview.next}</span>
+          </div>
+        </div>
+      </template>
+      <template lwc:else>
+        <div class="preview preview_empty" aria-hidden="true">
+          <span class="preview__label">Age today</span>
+          <p class="preview__hint">
+            Fill in the day, month and year to see the exact age.
+          </p>
+        </div>
+      </template>
+
+      <div class="field">
+        <label class="label" for="notes">
+          Notes <span class="optional">optional</span>
+        </label>
+        <input
+          id="notes"
+          class="input"
+          data-field="notes"
+          type="text"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="e.g. gift idea, birth place"
+          value={draft.notes}
+          oninput={handleInput}
+        />
+      </div>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
   </lightning-modal-body>
-
-  <lightning-modal-footer>
-    <lightning-button
-      label="Cancel"
-      data-id="cancel"
-      onclick={handleCancel}
-      disabled={isSaving}
-    ></lightning-button>
-    <lightning-button
-      class="slds-m-left_x-small"
-      variant="brand"
-      icon-name="utility:check"
-      label={saveLabel}
-      data-id="save"
-      onclick={handleSave}
-      disabled={isSaving}
-    ></lightning-button>
-  </lightning-modal-footer>
 </template>

@@ -8,7 +8,6 @@ import AgeProfileForm from "c/ageProfileForm";
 import {
   birthdayProgress,
   calculateAge,
-  countdownLabel,
   formatDate,
   formatNumber,
   formatShortDate,
@@ -25,10 +24,10 @@ import {
 } from "c/ageTrackerUtils";
 
 const SORTS = [
-  { label: "Next birthday", value: "birthday" },
-  { label: "Name (A-Z)", value: "name" },
-  { label: "Oldest first", value: "oldest" },
-  { label: "Youngest first", value: "youngest" }
+  { label: "Birthday", value: "birthday" },
+  { label: "Name", value: "name" },
+  { label: "Oldest", value: "oldest" },
+  { label: "Youngest", value: "youngest" }
 ];
 
 // How many birthdays the "Upcoming" strip shows.
@@ -67,12 +66,18 @@ export default class AgeTracker extends LightningElement {
   relationFilter = "";
   sortBy = "birthday";
   highlightId;
+  /** Id of the person whose ⋮ menu is open. */
+  openMenuId;
   isLoading = false;
   error;
 
   _midnightTimer;
   _highlightTimer;
   _scrollToId;
+  // Any click outside a card's menu closes it (clicks on the menu button stop propagation).
+  _onDocumentClick = () => {
+    this.openMenuId = undefined;
+  };
   _onVisibilityChange = () => {
     if (document.visibilityState === "visible") {
       this.refreshToday();
@@ -95,9 +100,11 @@ export default class AgeTracker extends LightningElement {
     this.loadProfiles();
     this.scheduleMidnight();
     document.addEventListener("visibilitychange", this._onVisibilityChange);
+    document.addEventListener("click", this._onDocumentClick);
   }
 
   disconnectedCallback() {
+    document.removeEventListener("click", this._onDocumentClick);
     clearTimeout(this._midnightTimer);
     clearTimeout(this._highlightTimer);
     document.removeEventListener("visibilitychange", this._onVisibilityChange);
@@ -185,9 +192,14 @@ export default class AgeTracker extends LightningElement {
           bornLabel: `Born ${weekdayOf(birth)}, ${formatDate(birth)}`,
           livedLabel: `${formatNumber(age.totalDays)} days lived`,
           nextLabel: next.isToday
-            ? `${ordinal(next.turning)} birthday today!`
-            : `Turns ${next.turning} on ${formatShortDate(next.date)} ${next.date.year}`,
-          countdown: countdownLabel(next.daysUntil),
+            ? `${ordinal(next.turning)} birthday!`
+            : `Turns ${next.turning}`,
+          nextDate: next.isToday
+            ? "Today - wish them!"
+            : `${formatShortDate(next.date)} ${next.date.year}`,
+          ...countParts(next),
+          menuOpen: p.id === this.openMenuId,
+          menuExpanded: String(p.id === this.openMenuId),
           progressStyle: `width:${progress}%`,
           progressLabel: `${progress}% of the way to the next birthday`,
           menuLabel: `Actions for ${p.name}`
@@ -232,9 +244,10 @@ export default class AgeTracker extends LightningElement {
         tileClass: `upcoming__tile tone_${relationGroup(p.relationship)}${
           p.next.isToday ? " upcoming__tile_today" : ""
         }`,
-        when: p.next.isToday ? "Today" : `${formatShortDate(p.next.date)}`,
+        when: p.next.isToday ? "Today" : formatShortDate(p.next.date),
         turning: `Turns ${p.next.turning}`,
-        countdown: p.next.isToday ? "🎉" : countdownLabel(p.next.daysUntil),
+        countValue: p.countValue,
+        countUnit: p.countUnit,
         title: `Show ${p.name}`
       }));
   }
@@ -292,8 +305,12 @@ export default class AgeTracker extends LightningElement {
     return !this.hideAddButton;
   }
 
-  get sortOptions() {
-    return SORTS;
+  get sortButtons() {
+    return SORTS.map((s) => ({
+      ...s,
+      pressed: String(this.sortBy === s.value),
+      buttonClass: `segmented__item${this.sortBy === s.value ? " segmented__item_on" : ""}`
+    }));
   }
 
   /** "All" plus one chip per relation in use, in picklist order, with counts. */
@@ -334,7 +351,7 @@ export default class AgeTracker extends LightningElement {
   // -------------------------------------------------------------- events
 
   handleSearch(event) {
-    this.searchTerm = event.detail.value || "";
+    this.searchTerm = event.target.value || "";
   }
 
   handleChip(event) {
@@ -344,7 +361,13 @@ export default class AgeTracker extends LightningElement {
   }
 
   handleSort(event) {
-    this.sortBy = event.detail.value;
+    this.sortBy = event.currentTarget.dataset.sort;
+  }
+
+  handleKeydown(event) {
+    if (event.key === "Escape") {
+      this.openMenuId = undefined;
+    }
   }
 
   handleClearFilters() {
@@ -371,13 +394,23 @@ export default class AgeTracker extends LightningElement {
     this.openForm(undefined, "Add a person");
   }
 
-  handleMenu(event) {
+  handleMenuToggle(event) {
+    // Keep the document listener from closing the menu this click opens.
+    event.stopPropagation();
     const { id } = event.currentTarget.dataset;
-    if (event.detail.value === "edit") {
-      this.editPerson(id);
-    } else if (event.detail.value === "delete") {
-      this.deletePerson(id);
-    }
+    this.openMenuId = this.openMenuId === id ? undefined : id;
+  }
+
+  handleEdit(event) {
+    event.stopPropagation();
+    this.openMenuId = undefined;
+    this.editPerson(event.currentTarget.dataset.id);
+  }
+
+  handleDelete(event) {
+    event.stopPropagation();
+    this.openMenuId = undefined;
+    this.deletePerson(event.currentTarget.dataset.id);
   }
 
   editPerson(id) {
@@ -425,4 +458,15 @@ export default class AgeTracker extends LightningElement {
   toast(title, variant) {
     this.dispatchEvent(new ShowToastEvent({ title, variant }));
   }
+}
+
+/** The countdown as a big value and a small unit: "108" "days", "1" "day", "🎉" "today". */
+function countParts(next) {
+  if (next.isToday) {
+    return { countValue: "🎉", countUnit: "today" };
+  }
+  return {
+    countValue: String(next.daysUntil),
+    countUnit: next.daysUntil === 1 ? "day to go" : "days to go"
+  };
 }
