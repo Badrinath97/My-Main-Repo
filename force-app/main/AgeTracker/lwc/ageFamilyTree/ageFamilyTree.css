@@ -117,6 +117,164 @@
   border-color: var(--line-strong);
 }
 
+.toolbar__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.glass_small {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.75rem;
+}
+
+/* Find relation: amber for A, teal for B. */
+.glass_relate {
+  --glass-rgb: 251, 191, 36;
+  padding: 0.45rem 1rem;
+  font-size: 0.8125rem;
+}
+
+.glass_relate_on {
+  background-color: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
+.relate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background:
+    linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(45, 212, 191, 0.08)),
+    rgba(0, 0, 0, 0.3);
+}
+
+.relate__hint {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.relate__dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #111;
+  background: #fbbf24;
+}
+
+.relate__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.relate__title {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.relate__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.relate__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.relate__line strong {
+  color: var(--ink);
+}
+
+.relate__line .relate__en {
+  color: #fcd34d;
+}
+
+.relate__te {
+  margin-left: 0.15rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #5eead4;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.4);
+}
+
+.relate__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.relate__path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relate__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.relate__arrow {
+  color: var(--ink-faint);
+}
+
+.relate__chip {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.relate__link {
+  font-size: 0.625rem;
+  color: var(--ink-faint);
+}
+
+.relate__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.relate__none {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
 /* ------------------------------------------------------------- viewport */
 
 .viewport {
@@ -242,6 +400,58 @@
 
 .node_focus {
   transform: translateY(-2px);
+}
+
+/* Find relation: cards are clickable; the two picks and the path between them stand out. */
+.node_pickable {
+  cursor: pointer;
+}
+
+.node_pickable:hover {
+  transform: translateY(-2px);
+}
+
+.node.node_pick_a {
+  box-shadow:
+    0 0 0 3px #fbbf24,
+    0 14px 30px -10px rgba(251, 191, 36, 0.8);
+}
+
+.node.node_pick_b {
+  box-shadow:
+    0 0 0 3px #2dd4bf,
+    0 14px 30px -10px rgba(45, 212, 191, 0.8);
+}
+
+.node.node_path {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.node > .node__badge {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #111;
+  overflow: visible;
+}
+
+.node__badge_a {
+  background: #fbbf24;
+}
+
+.node__badge_b {
+  background: #2dd4bf;
+}
+
+.relate__dot_a {
+  background: #fbbf24;
 }
 
 /* Passed away: greyed, so the living stand out. */

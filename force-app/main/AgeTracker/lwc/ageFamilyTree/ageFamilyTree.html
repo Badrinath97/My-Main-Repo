@@ -1,5 +1,5 @@
 <template>
-  <section class="panel tree-shell">
+  <section class="panel tree-shell" onkeydown={handleKeydown}>
     <template lwc:if={showHeader}>
       <header class="head">
         <span class="head__icon" aria-hidden="true">🌳</span>
@@ -52,37 +52,108 @@
     <template lwc:if={showTree}>
       <div class="toolbar">
         <p class="toolbar__summary" data-id="summary">{summary}</p>
-        <div class="zoom" role="group" aria-label="Zoom">
+        <div class="toolbar__actions">
           <button
-            class="glass glass_icon"
-            data-id="zoom-out"
-            aria-label="Zoom out"
-            title="Zoom out"
-            disabled={zoomOutDisabled}
-            onclick={handleZoomOut}
+            class={relateButtonClass}
+            data-id="find-relation"
+            aria-pressed={relatePressed}
+            title="Pick two people to see how they are related"
+            onclick={handleToggleRelate}
           >
-            −
+            <span aria-hidden="true">🔗</span>{relateButtonLabel}
           </button>
-          <button
-            class="zoom__value"
-            data-id="zoom-reset"
-            title="Back to 100%"
-            onclick={handleZoomReset}
-          >
-            {zoomLabel}
-          </button>
-          <button
-            class="glass glass_icon"
-            data-id="zoom-in"
-            aria-label="Zoom in"
-            title="Zoom in"
-            disabled={zoomInDisabled}
-            onclick={handleZoomIn}
-          >
-            +
-          </button>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button
+              class="glass glass_icon"
+              data-id="zoom-out"
+              aria-label="Zoom out"
+              title="Zoom out"
+              disabled={zoomOutDisabled}
+              onclick={handleZoomOut}
+            >
+              −
+            </button>
+            <button
+              class="zoom__value"
+              data-id="zoom-reset"
+              title="Back to 100%"
+              onclick={handleZoomReset}
+            >
+              {zoomLabel}
+            </button>
+            <button
+              class="glass glass_icon"
+              data-id="zoom-in"
+              aria-label="Zoom in"
+              title="Zoom in"
+              disabled={zoomInDisabled}
+              onclick={handleZoomIn}
+            >
+              +
+            </button>
+          </div>
         </div>
       </div>
+
+      <template lwc:if={relatePanel}>
+        <div class="relate" data-id="relation" aria-live="polite">
+          <template lwc:if={relatePanel.hint}>
+            <p class="relate__hint" data-id="relation-hint">
+              <span class="relate__dot relate__dot_a" aria-hidden="true"
+                >A</span
+              >
+              {relatePanel.hint}
+            </p>
+          </template>
+          <template lwc:if={relatePanel.result}>
+            <div class="relate__head">
+              <h3 class="relate__title">How they are related</h3>
+              <button
+                class="glass glass_small"
+                data-id="relation-clear"
+                onclick={handleClearRelate}
+              >
+                Pick again
+              </button>
+            </div>
+            <template lwc:if={relatePanel.connected}>
+              <ul class="relate__lines">
+                <template for:each={relatePanel.lines} for:item="l">
+                  <li key={l.key} class="relate__line" data-id="relation-line">
+                    <strong class="relate__who">{l.who}</strong>
+                    <span class="relate__is">{l.isWhose}</span>
+                    <strong class="relate__en">{l.english}</strong>
+                    <template lwc:if={l.hasTelugu}>
+                      <span class="relate__te">{l.telugu}</span>
+                    </template>
+                  </li>
+                </template>
+              </ul>
+              <p class="relate__label">How they're connected</p>
+              <ol class="relate__path" data-id="relation-path">
+                <template for:each={relatePanel.steps} for:item="s">
+                  <li key={s.key} class="relate__step">
+                    <template lwc:if={s.notFirst}>
+                      <span class="relate__arrow" aria-hidden="true">→</span>
+                    </template>
+                    <span class="relate__chip">
+                      <template lwc:if={s.hasLink}>
+                        <span class="relate__link">{s.link}</span>
+                      </template>
+                      <span class="relate__name">{s.name}</span>
+                    </span>
+                  </li>
+                </template>
+              </ol>
+            </template>
+            <template lwc:else>
+              <p class="relate__none" data-id="relation-none">
+                {relatePanel.message}
+              </p>
+            </template>
+          </template>
+        </div>
+      </template>
 
       <div
         class="viewport"
@@ -132,11 +203,18 @@
                   data-id={n.id}
                   title={n.title}
                   tabindex="0"
+                  onclick={handleNodeClick}
+                  onkeydown={handleNodeKey}
                   onmouseenter={handleFocus}
                   onmouseleave={handleBlur}
                   onfocus={handleFocus}
                   onblur={handleBlur}
                 >
+                  <template lwc:if={n.badge}>
+                    <span class={n.badgeClass} aria-hidden="true"
+                      >{n.badge}</span
+                    >
+                  </template>
                   <span class="node__name">{n.name}</span>
                   <template lwc:if={n.hasTelugu}>
                     <span class="node__te">{n.telugu}</span>
@@ -165,6 +243,10 @@
         <span class="legend__item"
           >Each family's lines share a colour · point at a person to highlight
           their family</span
+        >
+        <span class="legend__item"
+          >🔗 Find relation: click any two people to see how they are
+          related</span
         >
         <span class="legend__item"
           >Father's side left · Mother's side right</span

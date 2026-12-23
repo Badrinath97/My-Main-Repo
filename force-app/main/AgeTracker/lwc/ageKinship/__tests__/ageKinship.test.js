@@ -2,6 +2,7 @@ import {
   DRAFT_ID,
   childIdsOf,
   computeKinship,
+  relationBetween,
   relationOf,
   withDraft
 } from "c/ageKinship";
@@ -285,5 +286,123 @@ describe("withDraft", () => {
 
   it("lists a person's children", () => {
     expect(childIdsOf(FAMILY, "nana").sort()).toEqual(["akka", "charan", "me"]);
+  });
+});
+
+describe("relationBetween", () => {
+  it("names siblings both ways from their birth dates", () => {
+    const rel = relationBetween(FAMILY, "akka", "charan");
+    expect(rel.connected).toBe(true);
+    // What Charan is to Akka, and what Akka is to Charan.
+    expect(rel.aToB).toMatchObject({
+      english: "Younger brother",
+      telugu: "Tammudu"
+    });
+    expect(rel.bToA).toMatchObject({ english: "Elder sister", telugu: "Akka" });
+    expect(rel.path.map((p) => p.id)).toEqual(["akka", "nana", "charan"]);
+    expect(rel.path.map((p) => p.link)).toEqual(["", "her father", "his son"]);
+  });
+
+  it("works out cousins from either side, not from me", () => {
+    const rel = relationBetween(FAMILY, "akka", "attaDaughter");
+    expect(rel.aToB.telugu).toBe("Vadina");
+    expect(rel.aToB.english).toBe("Cousin · father's sister's daughter");
+    expect(rel.bToA.telugu).toBe("Maradalu");
+    expect(rel.bToA.english).toBe("Cousin · mother's brother's daughter");
+    expect(rel.path).toHaveLength(5);
+  });
+
+  it("follows marriages for in-laws", () => {
+    const rel = relationBetween(FAMILY, "bujji", "amma");
+    expect(rel.aToB).toMatchObject({
+      english: "Mother-in-law",
+      telugu: "Attagaru"
+    });
+    expect(rel.bToA).toMatchObject({
+      english: "Daughter-in-law",
+      telugu: "Kodalu"
+    });
+    expect(rel.path.map((p) => p.link)).toEqual([
+      "",
+      "her husband",
+      "his mother"
+    ]);
+  });
+
+  it("says when two people are not linked", () => {
+    expect(relationBetween(FAMILY, "me", "ravi")).toEqual({ connected: false });
+    expect(relationBetween(FAMILY, "me", "me")).toEqual({ connected: false });
+    expect(relationBetween(FAMILY, "me", "nobody")).toEqual({
+      connected: false
+    });
+  });
+
+  it("names both ways when a birth date is missing", () => {
+    const people = FAMILY.map((p) => {
+      return p.id === "charan" ? { ...p, birthDate: null } : p;
+    });
+    const rel = relationBetween(people, "akka", "charan");
+    expect(rel.aToB).toMatchObject({
+      telugu: "Anna / Tammudu",
+      english: "Brother"
+    });
+  });
+
+  it("calls a spouse's relatives what the spouse calls them", () => {
+    const rel = relationBetween(FAMILY, "bujji", "babai");
+    expect(rel.aToB).toMatchObject({
+      english: "Husband's father's brother",
+      telugu: "Babai"
+    });
+    // ...and a nephew's wife is Kodalu.
+    expect(rel.bToA).toMatchObject({
+      english: "Brother's son's wife",
+      telugu: "Kodalu",
+      category: "Daughter-in-law"
+    });
+  });
+
+  it("names the spouse of a cousin called by a sibling term", () => {
+    const people = [
+      ...FAMILY.map((p) => {
+        return p.id === "babaiSon" ? { ...p, spouseId: "bsWife" } : p;
+      }),
+      person("bsWife", F, "2000-01-01")
+    ];
+    expect(computeKinship(people).get("bsWife")).toMatchObject({
+      telugu: "Maradalu",
+      category: "Sister-in-law"
+    });
+  });
+
+  it("names wider family by custom when there is no single word", () => {
+    const people = [
+      ...FAMILY.map((p) => {
+        if (p.id === "thatha") {
+          return { ...p, fatherId: "ggf" };
+        }
+        return p.id === "son" ? { ...p, spouseId: "sonWife" } : p;
+      }),
+      person("ggf", M, "1910-01-01"),
+      person("thathaSis", F, "1938-01-01", { fatherId: "ggf" }),
+      person("tsSon", M, "1960-01-01", {
+        motherId: "thathaSis",
+        spouseId: "tsWife"
+      }),
+      person("tsWife", F, "1962-01-01"),
+      person("csDaughter", F, "2048-01-01", { fatherId: "charanSon" }),
+      person("bsSon", M, "2025-01-01", { fatherId: "babaiSon" }),
+      person("sonWife", F, "2027-01-01", { fatherId: "sonWifeDad" }),
+      person("sonWifeDad", M, "1995-05-05")
+    ];
+    const result = computeKinship(people);
+    const te = (id) => result.get(id).telugu;
+    expect(te("thathaSis")).toBe("Nanamma"); // grandfather's sister
+    expect(te("tsSon")).toBe("Peddananna"); // father's cousin, older than father
+    expect(te("tsWife")).toBe("Peddamma"); // ...and his wife
+    expect(te("csDaughter")).toBe("Manavaralu"); // brother's granddaughter
+    expect(te("bsSon")).toBe("Koduku"); // son of a cousin called Tammudu
+    expect(te("sonWifeDad")).toBe("Viyyankudu"); // son's father-in-law
+    expect(result.get("thathaSis").english).toBe("Father's father's sister");
   });
 });

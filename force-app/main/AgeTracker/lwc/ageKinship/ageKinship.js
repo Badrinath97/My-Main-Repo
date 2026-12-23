@@ -33,6 +33,8 @@ export const DRAFT_ID = "__draft__";
 
 // Longest chain followed; anything further away is "not connected".
 const MAX_STEPS = 8;
+// Two relatives can be further apart than either is from me (e.g. through me).
+const PAIR_MAX_STEPS = 2 * MAX_STEPS;
 
 // key -> [English, Telugu, Relationship__c category for lists and colours]
 const TERMS = {
@@ -207,21 +209,9 @@ export function computeKinship(people = []) {
   const graph = buildGraph(list);
   const result = new Map();
   const me = pickMe(graph, list);
-  const queue = me.map((id) => ({ id, steps: [] }));
-  const seen = new Set(me);
-
-  // Breadth-first: the first chain found to anyone is the shortest one.
-  while (queue.length) {
-    const { id, steps } = queue.shift();
-    result.set(id, describe(graph, me[0], id, steps));
-    if (steps.length >= MAX_STEPS) {
-      continue;
-    }
-    for (const step of neighbours(graph, id)) {
-      if (!seen.has(step.id)) {
-        seen.add(step.id);
-        queue.push({ id: step.id, steps: [...steps, step] });
-      }
+  if (me.length) {
+    for (const [id, steps] of chainsFrom(graph, me[0], MAX_STEPS)) {
+      result.set(id, describe(graph, me[0], id, steps));
     }
   }
   for (const p of list) {
@@ -230,6 +220,88 @@ export function computeKinship(people = []) {
     }
   }
   return result;
+}
+
+/**
+ * The shortest chain of steps from `rootId` to everyone reachable, as
+ * Map<id, steps>. Breadth-first, so the first chain found is the shortest.
+ */
+function chainsFrom(graph, rootId, maxSteps) {
+  const chains = new Map([[rootId, []]]);
+  const queue = [rootId];
+  while (queue.length) {
+    const id = queue.shift();
+    const steps = chains.get(id);
+    if (steps.length >= maxSteps) {
+      continue;
+    }
+    for (const step of neighbours(graph, id)) {
+      if (!chains.has(step.id)) {
+        chains.set(step.id, [...steps, step]);
+        queue.push(step.id);
+      }
+    }
+  }
+  return chains;
+}
+
+/**
+ * How two people are related to each other, worked out the same way as
+ * relations to "me", once from each side:
+ *
+ *   { connected: true,
+ *     aToB: relation,   // what B is to A, e.g. { english: "Elder sister", telugu: "Akka" }
+ *     bToA: relation,   // what A is to B
+ *     path: [{ id, name, link }] }  // A first: "Bujji", "her mother Alekhya"...
+ *
+ * or { connected: false } when no chain of links joins them. Uses the
+ * shortest chain, like the tree.
+ */
+export function relationBetween(people, aId, bId) {
+  const list = (people || []).filter((p) => p && p.id);
+  const graph = buildGraph(list);
+  if (!graph.byId.has(aId) || !graph.byId.has(bId) || aId === bId) {
+    return { connected: false };
+  }
+  const fromA = chainsFrom(graph, aId, PAIR_MAX_STEPS);
+  if (!fromA.has(bId)) {
+    return { connected: false };
+  }
+  const fromB = chainsFrom(graph, bId, PAIR_MAX_STEPS);
+  const forward = fromA.get(bId);
+  return {
+    connected: true,
+    aToB: describe(graph, aId, bId, forward),
+    bToA: describe(graph, bId, aId, fromB.get(aId)),
+    path: pathOf(graph, aId, forward)
+  };
+}
+
+/** "Bujji" → "her mother Alekhya" → "Alekhya's father Ramaiah"... */
+function pathOf(graph, startId, steps) {
+  const person = (id) => graph.byId.get(id) || {};
+  const path = [{ id: startId, name: person(startId).name, link: "" }];
+  let prev = startId;
+  for (const step of steps) {
+    const g = person(step.id).gender;
+    let role;
+    if (step.type === "P") {
+      role = step.via === "father" ? "father" : "mother";
+    } else if (step.type === "C") {
+      role = word(g, "son", "daughter", "child");
+    } else {
+      role = word(g, "husband", "wife", "spouse");
+    }
+    const pronoun = word(person(prev).gender, "his", "her", "their");
+    path.push({
+      id: step.id,
+      name: person(step.id).name,
+      link: `${pronoun} ${role}`,
+      type: step.type
+    });
+    prev = step.id;
+  }
+  return path;
 }
 
 /**
@@ -378,8 +450,15 @@ function describeWith(graph, meId, targetId, steps, unknownAs, ctx) {
     ({ english, telugu, category } = custom);
   } else {
     english = chainDescription(steps, gender);
-    telugu = "";
-    category = "Other";
+    ({ telugu, category } = extendedTerm(
+      graph,
+      meId,
+      targetId,
+      steps,
+      unknownAs,
+      ctx,
+      { gender, isElder, nodeAt }
+    ));
   }
   return {
     connected: true,
@@ -388,12 +467,145 @@ function describeWith(graph, meId, targetId, steps, unknownAs, ctx) {
     english,
     telugu,
     category,
-    generation: steps.reduce(
-      (g, s) => g + (s.type === "P" ? 1 : s.type === "C" ? -1 : 0),
-      0
-    ),
+    generation: generationOf(steps),
     side: sideOf(steps)
   };
+}
+
+// Spouse of someone called by a sibling term (brothers, sisters, parallel cousins).
+const SIBLING_TERM_SPOUSE = {
+  Anna: "Vadina",
+  Tammudu: "Maradalu",
+  Akka: "Bava",
+  Chelli: "Maridi"
+};
+
+// Spouse of an uncle or aunt, by the Telugu word for the uncle or aunt.
+const ELDER_TERM_SPOUSE = {
+  Peddananna: ["Peddamma", "Aunt"],
+  Babai: ["Pinni", "Aunt"],
+  Mavayya: ["Atta", "Aunt"],
+  Atta: ["Mavayya", "Uncle"],
+  Peddamma: ["Peddananna", "Uncle"],
+  Pinni: ["Babai", "Uncle"]
+};
+
+const SIBLING_TERMS = ["Anna", "Tammudu", "Akka", "Chelli"];
+
+/**
+ * Telugu for chains with no word of their own, following family custom:
+ *
+ *  - My spouse's relatives are called what my spouse calls them:
+ *    husband's mother's brother -> Mavayya, wife's grandmother -> Ammamma.
+ *  - My child's spouse's parents: Viyyankudu / Viyyapuralu.
+ *  - Elders two generations up (grandparents' brothers, sisters and their
+ *    spouses) are Thatha, and Nanamma or Ammamma on my mother's side.
+ *  - My parents' cousins are called like my parents' brothers and sisters:
+ *    Peddananna / Babai / Atta, Mavayya / Peddamma / Pinni.
+ *  - My brothers', sisters' and cousins' grandchildren are Manavadu / Manavaralu.
+ *  - Children of cousins called Anna, Akka... are named like a brother's or
+ *    sister's children: Koduku / Kuthuru or Menalludu / Menakodalu.
+ *  - A relative's spouse: a nephew's (or any son-like relative's) wife is
+ *    Kodalu and a niece's husband Alludu; a brother's or parallel cousin's
+ *    wife is Vadina / Maradalu and a sister's husband Bava / Maridi; an
+ *    uncle's wife Peddamma / Pinni / Atta, an aunt's husband the matching uncle.
+ *
+ * { telugu: "", category: "Other" } when none applies.
+ */
+function extendedTerm(graph, meId, targetId, steps, unknownAs, ctx, tools) {
+  const none = { telugu: "", category: "Other" };
+  if (steps.length < 2) {
+    return none;
+  }
+  const { gender, isElder, nodeAt } = tools;
+  const sig = steps.map((st) => st.type).join("");
+  const generation = generationOf(steps);
+  const paternal = steps[0].via === "father";
+  const mine = gender(targetId);
+
+  if (steps[0].type === "S") {
+    const viaSpouse = describeWith(
+      graph,
+      steps[0].id,
+      targetId,
+      steps.slice(1),
+      unknownAs,
+      ctx
+    );
+    if (viaSpouse.telugu) {
+      return { telugu: viaSpouse.telugu, category: viaSpouse.category };
+    }
+  }
+  if (sig === "CSP") {
+    return {
+      telugu: word(mine, "Viyyankudu", "Viyyapuralu", ""),
+      category: "Other"
+    };
+  }
+  // Grandparents' generation, by blood or married in.
+  if (generation === 2 && /^P+C*S?$/.test(sig)) {
+    const grandmother = paternal ? "Nanamma" : "Ammamma";
+    return {
+      telugu: word(mine, "Thatha", grandmother, ""),
+      category: word(mine, "Grandfather", "Grandmother", "Other")
+    };
+  }
+  // Parents' cousins.
+  if (generation === 1 && /^PP+C+$/.test(sig)) {
+    const key = uncleKey(paternal, mine, isElder(targetId, nodeAt(1)));
+    if (key) {
+      return { telugu: TERMS[key][1], category: TERMS[key][2] };
+    }
+  }
+  // Grandchildren of my brothers, sisters and cousins.
+  if (generation === -2 && /^P+C+$/.test(sig)) {
+    return {
+      telugu: word(mine, "Manavadu", "Manavaralu", ""),
+      category: word(mine, "Grandson", "Granddaughter", "Other")
+    };
+  }
+  const last = steps[steps.length - 1];
+  const relativeId = nodeAt(steps.length - 1);
+  const relative = () =>
+    describeWith(graph, meId, relativeId, steps.slice(0, -1), unknownAs, ctx);
+  // Children of cousins called by sibling terms.
+  if (generation === -1 && last.type === "C" && /^P+C+$/.test(sig)) {
+    const parent = relative();
+    if (parent.generation === 0 && SIBLING_TERMS.includes(parent.telugu)) {
+      const named = siblingChild(gender(relativeId), gender(meId), mine);
+      return { telugu: named.telugu, category: named.category };
+    }
+  }
+  if (last.type === "S") {
+    const rel = relative();
+    const theirs = gender(relativeId);
+    if (rel.generation === -1 && rel.telugu) {
+      if (theirs === MALE && mine === FEMALE) {
+        return { telugu: "Kodalu", category: "Daughter-in-law" };
+      }
+      if (theirs === FEMALE && mine === MALE) {
+        return { telugu: "Alludu", category: "Son-in-law" };
+      }
+    }
+    if (rel.generation === 0 && SIBLING_TERM_SPOUSE[rel.telugu]) {
+      return {
+        telugu: SIBLING_TERM_SPOUSE[rel.telugu],
+        category: mine === MALE ? "Brother-in-law" : "Sister-in-law"
+      };
+    }
+    if (rel.generation === 1 && ELDER_TERM_SPOUSE[rel.telugu]) {
+      const [telugu, category] = ELDER_TERM_SPOUSE[rel.telugu];
+      return { telugu, category };
+    }
+  }
+  return none;
+}
+
+function generationOf(steps) {
+  return steps.reduce(
+    (g, st) => g + (st.type === "P" ? 1 : st.type === "C" ? -1 : 0),
+    0
+  );
 }
 
 function siblingKey(g, elder) {

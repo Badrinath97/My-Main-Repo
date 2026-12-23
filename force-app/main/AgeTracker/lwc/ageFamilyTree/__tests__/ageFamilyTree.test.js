@@ -118,6 +118,9 @@ function mount(props = {}) {
 }
 
 const $ = (el, selector) => el.shadowRoot.querySelector(selector);
+// The relation sentence: its parts joined with spaces, as the gaps show them.
+const lineText = (li) =>
+  [...li.children].map((c) => c.textContent.trim()).join(" ");
 const node = (el, id) => $(el, `.node[data-id="${id}"]`);
 
 describe("layoutFamily", () => {
@@ -481,6 +484,108 @@ describe("c-age-family-tree", () => {
     await flush();
     expect($(el, '[data-id="empty"] .empty__title').textContent).toBe(
       "No one here yet"
+    );
+  });
+
+  it("finds how two picked people are related", async () => {
+    const el = mount({ people: FAMILY });
+    await flush();
+    // Clicking a card does nothing until Find relation is on.
+    node(el, "tammudu").click();
+    await flush();
+    expect($(el, '[data-id="relation"]')).toBeNull();
+
+    $(el, '[data-id="find-relation"]').click();
+    await flush();
+    expect(
+      $(el, '[data-id="find-relation"]').getAttribute("aria-pressed")
+    ).toBe("true");
+    expect($(el, '[data-id="relation-hint"]').textContent).toContain(
+      "first person"
+    );
+
+    node(el, "tammudu").click();
+    await flush();
+    expect(node(el, "tammudu").className).toContain("node_pick_a");
+    expect(node(el, "tammudu").querySelector(".node__badge").textContent).toBe(
+      "A"
+    );
+    expect($(el, '[data-id="relation-hint"]').textContent).toContain(
+      "Ravi picked"
+    );
+
+    node(el, "babai").click();
+    await flush();
+    expect(node(el, "babai").className).toContain("node_pick_b");
+    const lines = [
+      ...el.shadowRoot.querySelectorAll('[data-id="relation-line"]')
+    ].map((l) => lineText(l));
+    expect(lines).toEqual([
+      "Chinna is Ravi's father's younger brother Babai",
+      "Ravi is Chinna's brother's son Koduku"
+    ]);
+    const chips = [
+      ...el.shadowRoot.querySelectorAll(
+        '[data-id="relation-path"] .relate__chip'
+      )
+    ].map(lineText);
+    expect(chips).toEqual([
+      "Ravi",
+      "his father Nanna",
+      "his father Thatha",
+      "his son Chinna"
+    ]);
+    // The route lights up; everyone else fades.
+    for (const id of ["nanna", "thatha"]) {
+      expect(node(el, id).className).toContain("node_path");
+    }
+    expect(node(el, "mavayya").className).toContain("node_dim");
+    expect(el.shadowRoot.querySelectorAll("path.wire_on")).toHaveLength(2);
+    expect(el.shadowRoot.querySelectorAll("path.wire_dim")).toHaveLength(1);
+
+    // Hovering does not change the highlight while finding a relation.
+    node(el, "wife").dispatchEvent(new CustomEvent("mouseenter"));
+    await flush();
+    expect(node(el, "wife").className).not.toContain("node_focus");
+
+    // A third click starts a new pair; Pick again clears; Esc leaves.
+    node(el, "wife").click();
+    await flush();
+    expect(node(el, "wife").className).toContain("node_pick_a");
+    expect(node(el, "tammudu").className).not.toContain("node_pick_a");
+    $(el, '[data-id="relation-clear"]')?.click();
+    $(el, ".tree-shell").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape" })
+    );
+    await flush();
+    expect($(el, '[data-id="relation"]')).toBeNull();
+    expect(el.shadowRoot.querySelector(".node_pickable")).toBeNull();
+  });
+
+  it("picks people with the keyboard and couples by marriage", async () => {
+    const el = mount({ people: FAMILY });
+    await flush();
+    $(el, '[data-id="find-relation"]').click();
+    await flush();
+    node(el, "me").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter" })
+    );
+    await flush();
+    node(el, "amma").dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
+    await flush();
+    node(el, "wife").click();
+    await flush();
+    // Third pick restarted: wife is A. Pick Amma as B: mother-in-law, through the marriage line.
+    node(el, "amma").click();
+    await flush();
+    const first = lineText($(el, `[data-id="relation-line"]`));
+    expect(first).toBe("Amma is Sita's mother-in-law Attagaru");
+    expect(el.shadowRoot.querySelectorAll("line.wire_on")).toHaveLength(1);
+    // Clicking B again un-picks it.
+    node(el, "amma").click();
+    await flush();
+    expect($(el, '[data-id="relation-hint"]').textContent).toContain(
+      "Sita picked"
     );
   });
 });

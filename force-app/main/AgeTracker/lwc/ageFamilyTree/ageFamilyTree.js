@@ -1,6 +1,6 @@
 import { LightningElement, api } from "lwc";
 import getProfiles from "@salesforce/apex/AgeTrackerController.getProfiles";
-import { computeKinship, relationOf } from "c/ageKinship";
+import { computeKinship, relationBetween, relationOf } from "c/ageKinship";
 import {
   calculateAge,
   parseIsoDate,
@@ -16,6 +16,8 @@ const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 0.1;
 // Per-component cache kept outside the reactive fields, so reading it during render never re-renders.
 const MODELS = new WeakMap();
+// Same idea for the relation between the two people picked in "Find relation".
+const RELATIONS = new WeakMap();
 const NO_PEOPLE = [];
 
 /**
@@ -40,6 +42,10 @@ export default class AgeFamilyTree extends LightningElement {
   zoom = 1;
   /** Person under the pointer (or focused): their family is highlighted. */
   focusId;
+  /** "Find relation": click two cards to see how they are related. */
+  relateMode = false;
+  pickA;
+  pickB;
   today = todayParts();
 
   /** Optional: the AgeProfileData list. When not set, the tree loads it. */
@@ -229,7 +235,7 @@ export default class AgeFamilyTree extends LightningElement {
    */
   get focusGroup() {
     const id = this.focusId;
-    if (!id) {
+    if (!id || this.relateMode) {
       return null;
     }
     const group = new Set([id]);
@@ -249,6 +255,9 @@ export default class AgeFamilyTree extends LightningElement {
   }
 
   get nodes() {
+    if (this.relateMode) {
+      return this.relateNodes();
+    }
     const group = this.focusGroup;
     return this.model.nodes.map((n) => {
       if (!group) {
@@ -264,6 +273,9 @@ export default class AgeFamilyTree extends LightningElement {
 
   /** One connector per family, in its own colour. */
   get links() {
+    if (this.relateMode) {
+      return this.relateLinks();
+    }
     const id = this.focusId;
     return this.model.layout.links.map((f) => {
       const on = f.parents.includes(id) || f.children.includes(id);
@@ -276,6 +288,9 @@ export default class AgeFamilyTree extends LightningElement {
   }
 
   get couples() {
+    if (this.relateMode) {
+      return this.relateCouples();
+    }
     const id = this.focusId;
     return this.model.layout.couples.map((c) => {
       let wireClass = "wire wire_couple";
@@ -284,6 +299,212 @@ export default class AgeFamilyTree extends LightningElement {
       }
       return { ...c, wireClass };
     });
+  }
+
+  // -------------------------------------------------------- find relation
+
+  /** The relation between the two picked people (cached), or null. */
+  get relation() {
+    if (!this.relateMode || !this.pickA || !this.pickB) {
+      return null;
+    }
+    const people = this.source || NO_PEOPLE;
+    const cached = RELATIONS.get(this);
+    if (
+      cached &&
+      cached.people === people &&
+      cached.a === this.pickA &&
+      cached.b === this.pickB
+    ) {
+      return cached.result;
+    }
+    const result = relationBetween(people, this.pickA, this.pickB);
+    RELATIONS.set(this, { people, a: this.pickA, b: this.pickB, result });
+    return result;
+  }
+
+  /** Ids on the path between the picked people, and the steps joining them. */
+  get pathInfo() {
+    const rel = this.relation;
+    const ids = new Set([this.pickA, this.pickB].filter(Boolean));
+    const pairs = [];
+    if (rel && rel.connected) {
+      rel.path.forEach((p, i) => {
+        ids.add(p.id);
+        if (i > 0) {
+          pairs.push({ from: rel.path[i - 1].id, to: p.id, type: p.type });
+        }
+      });
+    }
+    return { ids, pairs, done: Boolean(rel) };
+  }
+
+  relateNodes() {
+    const { ids, done } = this.pathInfo;
+    return this.model.nodes.map((n) => {
+      let extra = " node_pickable";
+      let badge = null;
+      if (n.id === this.pickA) {
+        extra += " node_pick node_pick_a";
+        badge = "A";
+      } else if (n.id === this.pickB) {
+        extra += " node_pick node_pick_b";
+        badge = "B";
+      } else if (done && ids.has(n.id)) {
+        extra += " node_path";
+      } else if (done) {
+        extra += " node_dim";
+      }
+      return {
+        ...n,
+        nodeClass: n.nodeClass + extra,
+        badge,
+        badgeClass: `node__badge node__badge_${(badge || "").toLowerCase()}`
+      };
+    });
+  }
+
+  relateLinks() {
+    const { pairs, done } = this.pathInfo;
+    return this.model.layout.links.map((f) => {
+      const on = pairs.some(
+        (p) =>
+          p.type !== "S" &&
+          ((f.parents.includes(p.from) && f.children.includes(p.to)) ||
+            (f.parents.includes(p.to) && f.children.includes(p.from)))
+      );
+      let wireClass = "wire";
+      if (done) {
+        wireClass += on ? " wire_on" : " wire_dim";
+      }
+      return { key: f.key, d: f.d, wireClass, style: `stroke:${f.color}` };
+    });
+  }
+
+  relateCouples() {
+    const { pairs, done } = this.pathInfo;
+    return this.model.layout.couples.map((c) => {
+      const on = pairs.some(
+        (p) =>
+          p.type === "S" &&
+          ((p.from === c.a && p.to === c.b) || (p.from === c.b && p.to === c.a))
+      );
+      let wireClass = "wire wire_couple";
+      if (done) {
+        wireClass += on ? " wire_on" : " wire_dim";
+      }
+      return { ...c, wireClass };
+    });
+  }
+
+  get relateButtonLabel() {
+    return this.relateMode ? "Done" : "Find relation";
+  }
+
+  get relateButtonClass() {
+    return this.relateMode
+      ? "glass glass_relate glass_relate_on"
+      : "glass glass_relate";
+  }
+
+  get relatePressed() {
+    return this.relateMode ? "true" : "false";
+  }
+
+  /** Text and parts for the panel under the tree while finding a relation. */
+  get relatePanel() {
+    if (!this.relateMode) {
+      return null;
+    }
+    const nameOf = (id) =>
+      (this.model.people.find((p) => p.id === id) || {}).name || "";
+    if (!this.pickA) {
+      return { hint: "Click the first person." };
+    }
+    if (!this.pickB) {
+      return {
+        hint: `${nameOf(this.pickA)} picked. Now click the second person.`
+      };
+    }
+    const rel = this.relation;
+    const a = nameOf(this.pickA);
+    const b = nameOf(this.pickB);
+    if (!rel.connected) {
+      return {
+        result: true,
+        connected: false,
+        message: `No family link found between ${a} and ${b}.`
+      };
+    }
+    const line = (who, whose, r) => ({
+      who,
+      isWhose: `is ${possessive(whose)}`,
+      english: lowerFirst(r.english),
+      telugu: r.telugu,
+      hasTelugu: Boolean(r.telugu) && r.telugu !== r.english
+    });
+    return {
+      result: true,
+      connected: true,
+      lines: [
+        { key: "b", ...line(b, a, rel.aToB) },
+        { key: "a", ...line(a, b, rel.bToA) }
+      ],
+      steps: rel.path.map((p, i) => ({
+        key: `${i}-${p.id}`,
+        name: p.name,
+        link: p.link,
+        hasLink: Boolean(p.link),
+        notFirst: i > 0
+      }))
+    };
+  }
+
+  handleToggleRelate() {
+    this.relateMode = !this.relateMode;
+    this.pickA = undefined;
+    this.pickB = undefined;
+    this.focusId = undefined;
+  }
+
+  handleClearRelate() {
+    this.pickA = undefined;
+    this.pickB = undefined;
+  }
+
+  /** Picks A, then B; a third click starts a new pair; clicking a pick undoes it. */
+  handleNodeClick(event) {
+    if (!this.relateMode) {
+      return;
+    }
+    const id = event.currentTarget.dataset.id;
+    if (id === this.pickB) {
+      this.pickB = undefined;
+    } else if (id === this.pickA) {
+      this.pickA = this.pickB;
+      this.pickB = undefined;
+    } else if (!this.pickA) {
+      this.pickA = id;
+    } else if (!this.pickB) {
+      this.pickB = id;
+    } else {
+      this.pickA = id;
+      this.pickB = undefined;
+    }
+  }
+
+  handleNodeKey(event) {
+    if (this.relateMode && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      this.handleNodeClick(event);
+    }
+  }
+
+  /** Esc leaves "Find relation". */
+  handleKeydown(event) {
+    if (event.key === "Escape" && this.relateMode) {
+      this.handleToggleRelate();
+    }
   }
 
   handleFocus(event) {
@@ -347,6 +568,15 @@ export default class AgeFamilyTree extends LightningElement {
       me.scrollIntoView({ block: "nearest", inline: "center" });
     }
   }
+}
+
+/** "Bujji's", for "Tanvi is Bujji's younger sister". */
+function possessive(name) {
+  return `${name}'s`;
+}
+
+function lowerFirst(text) {
+  return text ? text[0].toLowerCase() + text.slice(1) : text;
 }
 
 /** "45 years", "Age unknown", "In memory · 78 years" or "In memory". */
