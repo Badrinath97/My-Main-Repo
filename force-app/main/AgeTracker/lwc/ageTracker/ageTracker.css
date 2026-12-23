@@ -1129,3 +1129,51 @@ button:focus-visible,
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------- family chart */
+
+/* Shown in place of the upcoming birthdays and the cards; the tree brings its own panel. */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chart__head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.chart__icon {
+  font-size: 1.75rem;
+}
+
+.chart__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.chart__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.chart__sub {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* The Family chart button while the chart is showing. */
+.glass_family[aria-pressed="true"] {
+  border-color: rgba(52, 211, 153, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 3px rgba(52, 211, 153, 0.25);
+}

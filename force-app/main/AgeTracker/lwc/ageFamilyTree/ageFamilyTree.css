@@ -277,7 +277,19 @@
 
 /* ------------------------------------------------------------- viewport */
 
-.viewport {
+/*
+ * Class names here are prefixed (ft-): Salesforce's own page has a global
+ * ".viewport" rule (a full-size absolute overlay) that reaches into
+ * components, so a plain ".viewport" made the tree spill out of its panel and
+ * covered the toolbar buttons. The position / inset / height below reset
+ * anything similar that might still leak in.
+ */
+.ft-viewport {
+  position: relative;
+  inset: auto;
+  display: block;
+  flex: none;
+  height: auto;
   overflow: auto;
   max-height: 70vh;
   border-radius: 1rem;
@@ -288,23 +300,23 @@
     rgba(0, 0, 0, 0.35);
 }
 
-.viewport:focus-visible {
+.ft-viewport:focus-visible {
   outline: 2px solid rgba(var(--violet-rgb), 0.9);
   outline-offset: 2px;
 }
 
-.sizer {
+.ft-sizer {
   position: relative;
 }
 
-.canvas {
+.ft-canvas {
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: 0 0;
 }
 
-.wires {
+.ft-wires {
   position: absolute;
   inset: 0;
   overflow: visible;
@@ -352,7 +364,7 @@
 
 /* ---------------------------------------------------------------- nodes */
 
-.nodes {
+.ft-nodes {
   margin: 0;
   padding: 0;
   list-style: none;

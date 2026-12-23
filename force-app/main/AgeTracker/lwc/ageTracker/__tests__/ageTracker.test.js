@@ -5,7 +5,6 @@ import getRelationships from "@salesforce/apex/AgeTrackerController.getRelations
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
 import AgeCompareModal from "c/ageCompareModal";
-import AgeFamilyChartModal from "c/ageFamilyChartModal";
 import LightningConfirm from "lightning/confirm";
 
 jest.mock(
@@ -34,11 +33,6 @@ jest.mock(
 );
 jest.mock(
   "c/ageCompareModal",
-  () => ({ __esModule: true, default: { open: jest.fn() } }),
-  { virtual: true }
-);
-jest.mock(
-  "c/ageFamilyChartModal",
   () => ({ __esModule: true, default: { open: jest.fn() } }),
   { virtual: true }
 );
@@ -283,13 +277,31 @@ describe("c-age-tracker", () => {
     );
   });
 
-  it("opens the family chart with everyone", async () => {
+  it("shows the family chart in place of the cards until Done", async () => {
     const el = mount();
     await flush();
-    el.shadowRoot.querySelector('[data-id="family-chart"]').click();
-    expect(AgeFamilyChartModal.open).toHaveBeenCalledWith(
-      expect.objectContaining({ label: "Family chart", people: PEOPLE })
+    const $ = (sel) => el.shadowRoot.querySelector(sel);
+    expect($(".person")).not.toBeNull();
+    $('[data-id="family-chart"]').click();
+    await flush();
+    // Birthdays, toolbar and cards are hidden; the tree gets everyone.
+    expect($('[data-id="chart"]')).not.toBeNull();
+    expect($(".person")).toBeNull();
+    expect($(".upcoming")).toBeNull();
+    expect($('[data-id="search"]')).toBeNull();
+    expect($("c-age-family-tree").people).toEqual(PEOPLE);
+    expect($('[data-id="family-chart"]').getAttribute("aria-pressed")).toBe(
+      "true"
     );
+    expect(el.shadowRoot.activeElement).toBe($('[data-id="chart-done"]'));
+    // The header stays: Add person still works from the chart.
+    expect($('[data-id="add"]')).not.toBeNull();
+
+    $('[data-id="chart-done"]').click();
+    await flush();
+    expect($('[data-id="chart"]')).toBeNull();
+    expect($(".person")).not.toBeNull();
+    expect(el.shadowRoot.activeElement).toBe($('[data-id="family-chart"]'));
   });
 
   it("shows worked-out relations in Telugu and English for linked family", async () => {

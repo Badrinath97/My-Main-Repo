@@ -398,7 +398,8 @@ export default class AgeFamilyTree extends LightningElement {
   }
 
   get relateButtonLabel() {
-    return this.relateMode ? "Done" : "Find relation";
+    // Not "Done": the tracker's chart view has its own Done button.
+    return this.relateMode ? "Stop finding" : "Find relation";
   }
 
   get relateButtonClass() {

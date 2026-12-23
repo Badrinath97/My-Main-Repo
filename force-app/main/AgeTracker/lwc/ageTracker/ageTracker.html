@@ -32,6 +32,7 @@
           data-id="family-chart"
           title="See how everyone is related to you"
           disabled={chartDisabled}
+          aria-pressed={chartPressed}
           onclick={handleFamilyChart}
         >
           <span class="glass__glyph" aria-hidden="true">🌳</span>
@@ -65,238 +66,282 @@
       </div>
     </template>
 
-    <!-- The next few birthdays at a glance; click one to jump to the card. -->
-    <template lwc:if={hasUpcoming}>
-      <section class="upcoming" aria-label="Upcoming birthdays">
-        <h3 class="section-title">Upcoming birthdays</h3>
-        <div class="upcoming__list">
-          <template for:each={upcoming} for:item="u">
-            <button
-              key={u.id}
-              class={u.tileClass}
-              data-id={u.id}
-              title={u.title}
-              onclick={handleUpcoming}
-            >
-              <span class="avatar avatar_small" aria-hidden="true"
-                >{u.initials}</span
-              >
-              <span class="upcoming__who">
-                <span class="upcoming__name">{u.name}</span>
-                <span class="upcoming__meta">{u.turning}</span>
-                <span class="upcoming__meta">{u.when}</span>
-              </span>
-              <span class="count">
-                <span class="count__value">{u.countValue}</span>
-                <span class="count__unit">{u.countUnit}</span>
-              </span>
-            </button>
-          </template>
-        </div>
+    <!-- Family chart: replaces the birthdays and cards until Done. -->
+    <template lwc:if={showChart}>
+      <section class="chart" data-id="chart" aria-label="Family chart">
+        <header class="chart__head">
+          <span class="chart__icon" aria-hidden="true">🌳</span>
+          <div class="chart__text">
+            <h3 class="chart__title">Family chart</h3>
+            <p class="chart__sub">
+              Worked out from the Father, Mother and Spouse links on each
+              person.
+            </p>
+          </div>
+          <button
+            class="glass glass_primary"
+            data-id="chart-done"
+            onclick={handleChartDone}
+          >
+            Done
+          </button>
+        </header>
+        <c-age-family-tree people={profiles} hide-header></c-age-family-tree>
       </section>
     </template>
-
-    <template lwc:if={hasPeople}>
-      <div class="toolbar">
-        <label class="search">
-          <lightning-icon
-            icon-name="utility:search"
-            size="x-small"
-            variant="inverse"
-            class="search__icon"
-          ></lightning-icon>
-          <span class="assistive">Search</span>
-          <input
-            class="search__input"
-            type="search"
-            placeholder="Search name, relation or notes"
-            value={searchTerm}
-            oninput={handleSearch}
-            data-id="search"
-          />
-        </label>
-        <div class="toolbar__right">
-          <span class="toolbar__count" data-id="count">{countLabel}</span>
-          <div class="segmented" role="group" aria-label="Sort by">
-            <template for:each={sortButtons} for:item="s">
+    <template lwc:else>
+      <!-- The next few birthdays at a glance; click one to jump to the card. -->
+      <template lwc:if={hasUpcoming}>
+        <section class="upcoming" aria-label="Upcoming birthdays">
+          <h3 class="section-title">Upcoming birthdays</h3>
+          <div class="upcoming__list">
+            <template for:each={upcoming} for:item="u">
               <button
-                key={s.value}
-                class={s.buttonClass}
-                data-sort={s.value}
-                aria-pressed={s.pressed}
-                onclick={handleSort}
+                key={u.id}
+                class={u.tileClass}
+                data-id={u.id}
+                title={u.title}
+                onclick={handleUpcoming}
               >
-                {s.label}
+                <span class="avatar avatar_small" aria-hidden="true"
+                  >{u.initials}</span
+                >
+                <span class="upcoming__who">
+                  <span class="upcoming__name">{u.name}</span>
+                  <span class="upcoming__meta">{u.turning}</span>
+                  <span class="upcoming__meta">{u.when}</span>
+                </span>
+                <span class="count">
+                  <span class="count__value">{u.countValue}</span>
+                  <span class="count__unit">{u.countUnit}</span>
+                </span>
               </button>
             </template>
           </div>
-        </div>
-      </div>
-
-      <template lwc:if={showChips}>
-        <div class="chips" role="group" aria-label="Filter by relation">
-          <template for:each={relationChips} for:item="c">
-            <button
-              key={c.key}
-              class={c.chipClass}
-              data-value={c.value}
-              aria-pressed={c.pressed}
-              onclick={handleChip}
-            >
-              <span class="chip__dot" aria-hidden="true"></span>
-              {c.label}
-              <span class="chip__count">{c.count}</span>
-            </button>
-          </template>
-        </div>
+        </section>
       </template>
-    </template>
 
-    <template lwc:if={isLoading}>
-      <lightning-spinner
-        alternative-text="Loading"
-        size="small"
-        variant="inverse"
-      ></lightning-spinner>
-    </template>
-
-    <template lwc:if={hasVisiblePeople}>
-      <ul class="people">
-        <template for:each={visiblePeople} for:item="p">
-          <li key={p.id} class={p.cardClass} data-id={p.id}>
-            <header class="person__head">
-              <span class="avatar" aria-hidden="true">{p.initials}</span>
-              <div class="person__who">
-                <h3 class="person__name" title={p.name}>{p.name}</h3>
-                <span class="relation" title={p.relationTitle}
-                  >{p.relationLabel}</span
-                >
-                <template lwc:if={p.hasRelationDetail}>
-                  <span class="relation-detail" title={p.relationTitle}
-                    >{p.relationDetail}</span
-                  >
-                </template>
-              </div>
-              <template lwc:if={p.isSoon}>
-                <span class="soon">This week</span>
-              </template>
-              <div class="menu">
+      <template lwc:if={hasPeople}>
+        <div class="toolbar">
+          <label class="search">
+            <lightning-icon
+              icon-name="utility:search"
+              size="x-small"
+              variant="inverse"
+              class="search__icon"
+            ></lightning-icon>
+            <span class="assistive">Search</span>
+            <input
+              class="search__input"
+              type="search"
+              placeholder="Search name, relation or notes"
+              value={searchTerm}
+              oninput={handleSearch}
+              data-id="search"
+            />
+          </label>
+          <div class="toolbar__right">
+            <span class="toolbar__count" data-id="count">{countLabel}</span>
+            <div class="segmented" role="group" aria-label="Sort by">
+              <template for:each={sortButtons} for:item="s">
                 <button
-                  class="glass glass_icon"
-                  data-id={p.id}
-                  data-action="menu"
-                  aria-haspopup="true"
-                  aria-expanded={p.menuExpanded}
-                  aria-label={p.menuLabel}
-                  title={p.menuLabel}
-                  onclick={handleMenuToggle}
+                  key={s.value}
+                  class={s.buttonClass}
+                  data-sort={s.value}
+                  aria-pressed={s.pressed}
+                  onclick={handleSort}
                 >
-                  <lightning-icon
-                    icon-name="utility:threedots_vertical"
-                    size="xx-small"
-                    variant="inverse"
-                  ></lightning-icon>
+                  {s.label}
                 </button>
-                <template lwc:if={p.menuOpen}>
-                  <div class="menu__list" role="menu">
-                    <button
-                      class="menu__item"
-                      role="menuitem"
-                      data-id={p.id}
-                      data-action="edit"
-                      onclick={handleEdit}
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <template lwc:if={showChips}>
+          <div class="chips" role="group" aria-label="Filter by relation">
+            <template for:each={relationChips} for:item="c">
+              <button
+                key={c.key}
+                class={c.chipClass}
+                data-value={c.value}
+                aria-pressed={c.pressed}
+                onclick={handleChip}
+              >
+                <span class="chip__dot" aria-hidden="true"></span>
+                {c.label}
+                <span class="chip__count">{c.count}</span>
+              </button>
+            </template>
+          </div>
+        </template>
+      </template>
+
+      <template lwc:if={isLoading}>
+        <lightning-spinner
+          alternative-text="Loading"
+          size="small"
+          variant="inverse"
+        ></lightning-spinner>
+      </template>
+
+      <template lwc:if={hasVisiblePeople}>
+        <ul class="people">
+          <template for:each={visiblePeople} for:item="p">
+            <li key={p.id} class={p.cardClass} data-id={p.id}>
+              <header class="person__head">
+                <span class="avatar" aria-hidden="true">{p.initials}</span>
+                <div class="person__who">
+                  <h3 class="person__name" title={p.name}>{p.name}</h3>
+                  <span class="relation" title={p.relationTitle}
+                    >{p.relationLabel}</span
+                  >
+                  <template lwc:if={p.hasRelationDetail}>
+                    <span class="relation-detail" title={p.relationTitle}
+                      >{p.relationDetail}</span
                     >
-                      <lightning-icon
-                        icon-name="utility:edit"
-                        size="xx-small"
-                        variant="inverse"
-                      ></lightning-icon>
-                      Edit
-                    </button>
-                    <template lwc:if={p.showCompare}>
+                  </template>
+                </div>
+                <template lwc:if={p.isSoon}>
+                  <span class="soon">This week</span>
+                </template>
+                <div class="menu">
+                  <button
+                    class="glass glass_icon"
+                    data-id={p.id}
+                    data-action="menu"
+                    aria-haspopup="true"
+                    aria-expanded={p.menuExpanded}
+                    aria-label={p.menuLabel}
+                    title={p.menuLabel}
+                    onclick={handleMenuToggle}
+                  >
+                    <lightning-icon
+                      icon-name="utility:threedots_vertical"
+                      size="xx-small"
+                      variant="inverse"
+                    ></lightning-icon>
+                  </button>
+                  <template lwc:if={p.menuOpen}>
+                    <div class="menu__list" role="menu">
                       <button
                         class="menu__item"
                         role="menuitem"
                         data-id={p.id}
-                        data-action="compare"
-                        onclick={handleCompareWith}
+                        data-action="edit"
+                        onclick={handleEdit}
                       >
-                        <span class="menu__glyph" aria-hidden="true">⚖️</span>
-                        Compare with...
+                        <lightning-icon
+                          icon-name="utility:edit"
+                          size="xx-small"
+                          variant="inverse"
+                        ></lightning-icon>
+                        Edit
                       </button>
-                    </template>
-                    <button
-                      class="menu__item menu__item_danger"
-                      role="menuitem"
-                      data-id={p.id}
-                      data-action="delete"
-                      onclick={handleDelete}
-                    >
-                      <lightning-icon
-                        icon-name="utility:delete"
-                        size="xx-small"
-                        variant="inverse"
-                      ></lightning-icon>
-                      Delete
-                    </button>
-                  </div>
+                      <template lwc:if={p.showCompare}>
+                        <button
+                          class="menu__item"
+                          role="menuitem"
+                          data-id={p.id}
+                          data-action="compare"
+                          onclick={handleCompareWith}
+                        >
+                          <span class="menu__glyph" aria-hidden="true">⚖️</span>
+                          Compare with...
+                        </button>
+                      </template>
+                      <button
+                        class="menu__item menu__item_danger"
+                        role="menuitem"
+                        data-id={p.id}
+                        data-action="delete"
+                        onclick={handleDelete}
+                      >
+                        <lightning-icon
+                          icon-name="utility:delete"
+                          size="xx-small"
+                          variant="inverse"
+                        ></lightning-icon>
+                        Delete
+                      </button>
+                    </div>
+                  </template>
+                </div>
+              </header>
+
+              <template lwc:if={p.hasAge}>
+                <template lwc:if={p.ageCaption}>
+                  <span class="age__caption">{p.ageCaption}</span>
                 </template>
-              </div>
-            </header>
-
-            <template lwc:if={p.hasAge}>
-              <template lwc:if={p.ageCaption}>
-                <span class="age__caption">{p.ageCaption}</span>
+                <!-- The age: years first and biggest, then months and days. -->
+                <div class="age" aria-label={p.ageSummary} data-id="age">
+                  <span class="age__years">
+                    <span class="age__years-value" data-unit="years"
+                      >{p.age.years}</span
+                    >
+                    <span class="age__years-unit">{p.yearsUnit}</span>
+                  </span>
+                  <span class="age__rest">
+                    <span data-unit="months">{p.monthsLabel}</span>
+                    <span data-unit="days">{p.daysLabel}</span>
+                  </span>
+                </div>
               </template>
-              <!-- The age: years first and biggest, then months and days. -->
-              <div class="age" aria-label={p.ageSummary} data-id="age">
-                <span class="age__years">
-                  <span class="age__years-value" data-unit="years"
-                    >{p.age.years}</span
-                  >
-                  <span class="age__years-unit">{p.yearsUnit}</span>
-                </span>
-                <span class="age__rest">
-                  <span data-unit="months">{p.monthsLabel}</span>
-                  <span data-unit="days">{p.daysLabel}</span>
-                </span>
-              </div>
-            </template>
 
-            <template lwc:if={p.hasNext}>
-              <!-- Next birthday: what and when on the left, days to go on the right. -->
-              <div class="next">
-                <div class="next__row">
-                  <span class="next__text">
-                    <span class="next__label">🎂 {p.nextLabel}</span>
-                    <span class="next__date">{p.nextDate}</span>
-                  </span>
-                  <span class="count">
-                    <span class="count__value">{p.countValue}</span>
-                    <span class="count__unit">{p.countUnit}</span>
-                  </span>
-                </div>
-                <div
-                  class="bar"
-                  role="progressbar"
-                  aria-label={p.progressLabel}
-                >
-                  <span class="bar__fill" style={p.progressStyle}></span>
-                </div>
-              </div>
-            </template>
-
-            <!-- Passed away: in memory instead of a countdown. -->
-            <template lwc:if={p.isDeceased}>
-              <div class="memorial" data-id="memorial">
-                <span class="memorial__icon" aria-hidden="true">🕯️</span>
-                <span class="memorial__text">
-                  <span class="memorial__title">{p.memorialTitle}</span>
-                  <span class="memorial__hint"
-                    >In memory · {p.memorialDetail}</span
+              <template lwc:if={p.hasNext}>
+                <!-- Next birthday: what and when on the left, days to go on the right. -->
+                <div class="next">
+                  <div class="next__row">
+                    <span class="next__text">
+                      <span class="next__label">🎂 {p.nextLabel}</span>
+                      <span class="next__date">{p.nextDate}</span>
+                    </span>
+                    <span class="count">
+                      <span class="count__value">{p.countValue}</span>
+                      <span class="count__unit">{p.countUnit}</span>
+                    </span>
+                  </div>
+                  <div
+                    class="bar"
+                    role="progressbar"
+                    aria-label={p.progressLabel}
                   >
-                </span>
-                <template lwc:if={p.needsDate}>
+                    <span class="bar__fill" style={p.progressStyle}></span>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Passed away: in memory instead of a countdown. -->
+              <template lwc:if={p.isDeceased}>
+                <div class="memorial" data-id="memorial">
+                  <span class="memorial__icon" aria-hidden="true">🕯️</span>
+                  <span class="memorial__text">
+                    <span class="memorial__title">{p.memorialTitle}</span>
+                    <span class="memorial__hint"
+                      >In memory · {p.memorialDetail}</span
+                    >
+                  </span>
+                  <template lwc:if={p.needsDate}>
+                    <button
+                      class="glass glass_small"
+                      data-id={p.id}
+                      data-action="add-date"
+                      aria-label={p.addDateLabel}
+                      onclick={handleEdit}
+                    >
+                      Add date
+                    </button>
+                  </template>
+                </div>
+              </template>
+
+              <template lwc:if={p.showNoDate}>
+                <div class="nodate" data-id="no-date" aria-label={p.ageSummary}>
+                  <span class="nodate__icon" aria-hidden="true">🗓️</span>
+                  <span class="nodate__text">
+                    <span class="nodate__title">Date of birth unknown</span>
+                    <span class="nodate__hint">Age shows once you add it.</span>
+                  </span>
                   <button
                     class="glass glass_small"
                     data-id={p.id}
@@ -306,72 +351,53 @@
                   >
                     Add date
                   </button>
-                </template>
-              </div>
-            </template>
+                </div>
+              </template>
 
-            <template lwc:if={p.showNoDate}>
-              <div class="nodate" data-id="no-date" aria-label={p.ageSummary}>
-                <span class="nodate__icon" aria-hidden="true">🗓️</span>
-                <span class="nodate__text">
-                  <span class="nodate__title">Date of birth unknown</span>
-                  <span class="nodate__hint">Age shows once you add it.</span>
-                </span>
-                <button
-                  class="glass glass_small"
-                  data-id={p.id}
-                  data-action="add-date"
-                  aria-label={p.addDateLabel}
-                  onclick={handleEdit}
-                >
-                  Add date
-                </button>
-              </div>
-            </template>
+              <template lwc:if={p.notes}>
+                <p class="notes">{p.notes}</p>
+              </template>
 
-            <template lwc:if={p.notes}>
-              <p class="notes">{p.notes}</p>
-            </template>
-
-            <template lwc:if={p.hasBirth}>
-              <footer class="meta">
-                <span>{p.bornLabel}</span>
-                <span>{p.livedLabel}</span>
-              </footer>
-            </template>
-          </li>
-        </template>
-      </ul>
-    </template>
-    <template lwc:elseif={hasPeople}>
-      <div class="empty" data-id="no-match">
-        <p class="empty__title">No one matches</p>
-        <p>Try another name or relation.</p>
-        <button class="glass" onclick={handleClearFilters}>
-          Clear filters
-        </button>
-      </div>
-    </template>
-    <template lwc:elseif={showEmptyState}>
-      <div class="empty" data-id="empty">
-        <p class="empty__icon" aria-hidden="true">🎂</p>
-        <p class="empty__title">Add your first person</p>
-        <p>
-          Enter a name, how they are related to you and their date of birth.
-          Their exact age in years, months and days appears here and updates
-          every day.
-        </p>
-        <template lwc:if={showAddButton}>
-          <button class="glass glass_primary" onclick={handleAdd}>
-            <lightning-icon
-              icon-name="utility:add"
-              size="x-small"
-              variant="inverse"
-            ></lightning-icon>
-            Add person
+              <template lwc:if={p.hasBirth}>
+                <footer class="meta">
+                  <span>{p.bornLabel}</span>
+                  <span>{p.livedLabel}</span>
+                </footer>
+              </template>
+            </li>
+          </template>
+        </ul>
+      </template>
+      <template lwc:elseif={hasPeople}>
+        <div class="empty" data-id="no-match">
+          <p class="empty__title">No one matches</p>
+          <p>Try another name or relation.</p>
+          <button class="glass" onclick={handleClearFilters}>
+            Clear filters
           </button>
-        </template>
-      </div>
+        </div>
+      </template>
+      <template lwc:elseif={showEmptyState}>
+        <div class="empty" data-id="empty">
+          <p class="empty__icon" aria-hidden="true">🎂</p>
+          <p class="empty__title">Add your first person</p>
+          <p>
+            Enter a name, how they are related to you and their date of birth.
+            Their exact age in years, months and days appears here and updates
+            every day.
+          </p>
+          <template lwc:if={showAddButton}>
+            <button class="glass glass_primary" onclick={handleAdd}>
+              <lightning-icon
+                icon-name="utility:add"
+                size="x-small"
+                variant="inverse"
+              ></lightning-icon>
+              Add person
+            </button>
+          </template>
+        </div>
+      </template>
     </template>
   </article>
 </template>

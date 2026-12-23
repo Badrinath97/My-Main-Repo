@@ -455,7 +455,7 @@ describe("c-age-family-tree", () => {
     $(el, '[data-id="zoom-in"]').click();
     await flush();
     expect($(el, '[data-id="zoom-reset"]').textContent).toBe("120%");
-    expect($(el, ".canvas").style.transform).toBe("scale(1.2)");
+    expect($(el, ".ft-canvas").style.transform).toBe("scale(1.2)");
     $(el, '[data-id="zoom-reset"]').click();
     await flush();
     expect($(el, '[data-id="zoom-reset"]').textContent).toBe("100%");

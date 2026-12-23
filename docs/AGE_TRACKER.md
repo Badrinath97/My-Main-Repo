@@ -15,7 +15,7 @@ force-app/main/AgeTracker/
   lwc/ageCompareModal/           compare two people
   lwc/ageKinship/                works out how each person is related to you (Telugu + English)
   lwc/ageFamilyTree/             the family tree (Family Tree tab, App / Home pages)
-  lwc/ageFamilyChartModal/       the tree as a dialog, from the Family chart button
+  lwc/ageFamilyChartModal/       the tree as a dialog (no longer used by the tracker)
   lwc/ageTrackerDialogStyles/    shared dark dialog styles (CSS only)
   lwc/ageTrackerUtils/           age maths (pure functions, unit tested)
   applications, tabs, flexipages, layouts, permissionsets
@@ -77,11 +77,11 @@ your spouse's relatives are called what your spouse calls them (husband's mother
 
 The server enforces the same rules as the form (`AgeProfileService.validateLinks`): a link must point to one of your own people, a father must not be female and a mother must not be male, nobody can be their own ancestor, and a spouse link is always saved on both people.
 
-**Family chart** (next to Compare ages) and the **Family Tree** tab show the tree: one row per generation, couples side by side joined by a dashed line, your father's side on the left, your mother's side on the right and your spouse's family further right. Every card shows the name, the Telugu term, the English description and the age. Each couple has one connector in its own colour: a line drops from the middle of their marriage line to a bar over only their own children. Bars that would overlap run at different heights. Point at a person (or tab to them) to highlight their parents, brothers and sisters, spouse and children. Use − / + to zoom. People with no links to the tree (friends, or family not linked yet) are listed underneath.
+**Family chart** (next to Compare ages) shows the tree inside the tracker, in place of the upcoming birthdays and the cards; **Done** brings them back. The **Family Tree** tab shows it on its own page. The tree has one row per generation, couples side by side joined by a dashed line, your father's side on the left, your mother's side on the right and your spouse's family further right. Every card shows the name, the Telugu term, the English description and the age. Each couple has one connector in its own colour: a line drops from the middle of their marriage line to a bar over only their own children. Bars that would overlap run at different heights. Point at a person (or tab to them) to highlight their parents, brothers and sisters, spouse and children. Use − / + to zoom. People with no links to the tree (friends, or family not linked yet) are listed underneath.
 
 #### How two people are related
 
-Click **🔗 Find relation** above the tree (in the Family chart or on the Family Tree tab), then click any two people. The first gets an amber **A** badge, the second a teal **B**. A panel under the toolbar names the relation both ways, e.g. "Laxmi is Veerabhadram's mother-in-law **Attagaru**" and "Veerabhadram is Laxmi's son-in-law **Alludu**", and lists the people linking them ("Veerabhadram → his wife Alekhya → her mother Laxmi"). The route lights up on the tree and everyone else fades. Clicking a third person starts a new pair, clicking a picked person un-picks them, **Pick again** clears both, and **Done** or Esc leaves. Tab to a card and press Enter to pick it with the keyboard.
+Click **🔗 Find relation** above the tree (in the Family chart or on the Family Tree tab), then click any two people. The first gets an amber **A** badge, the second a teal **B**. A panel under the toolbar names the relation both ways, e.g. "Laxmi is Veerabhadram's mother-in-law **Attagaru**" and "Veerabhadram is Laxmi's son-in-law **Alludu**", and lists the people linking them ("Veerabhadram → his wife Alekhya → her mother Laxmi"). The route lights up on the tree and everyone else fades. Clicking a third person starts a new pair, clicking a picked person un-picks them, **Pick again** clears both, and **Stop finding** or Esc leaves. Tab to a card and press Enter to pick it with the keyboard.
 
 The relation is worked out by `relationBetween` in `ageKinship`, using the same rules as relations to you but starting from person A (and from person B for the other direction). It follows the shortest chain. Pairs with no single word get the chain spelled out, the same as on the tree.
 

@@ -156,14 +156,14 @@
       </template>
 
       <div
-        class="viewport"
+        class="ft-viewport"
         tabindex="0"
         aria-label="Family tree, scroll to explore"
       >
-        <div class="sizer" style={sizerStyle}>
-          <div class="canvas" style={canvasStyle}>
+        <div class="ft-sizer" style={sizerStyle}>
+          <div class="ft-canvas" style={canvasStyle}>
             <svg
-              class="wires"
+              class="ft-wires"
               width={svgWidth}
               height={svgHeight}
               aria-hidden="true"
@@ -194,7 +194,7 @@
               >
             </template>
 
-            <ul class="nodes">
+            <ul class="ft-nodes">
               <template for:each={nodes} for:item="n">
                 <li
                   key={n.id}

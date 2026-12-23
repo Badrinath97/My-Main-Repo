@@ -6,7 +6,6 @@ import getRelationships from "@salesforce/apex/AgeTrackerController.getRelations
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
 import AgeCompareModal from "c/ageCompareModal";
-import AgeFamilyChartModal from "c/ageFamilyChartModal";
 import { computeKinship, relationOf } from "c/ageKinship";
 import {
   birthdayProgress,
@@ -75,10 +74,14 @@ export default class AgeTracker extends LightningElement {
   openMenuId;
   isLoading = false;
   error;
+  /** True while the family chart replaces the upcoming birthdays and the cards. */
+  showChart = false;
 
   _midnightTimer;
   _highlightTimer;
   _scrollToId;
+  // Where focus goes after the chart opens or closes (Done / Family chart button).
+  _focusSelector;
   // Any click outside a card's menu closes it (clicks on the menu button stop propagation).
   _onDocumentClick = () => {
     this.openMenuId = undefined;
@@ -123,6 +126,11 @@ export default class AgeTracker extends LightningElement {
       );
       this._scrollToId = undefined;
       card?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }
+    if (this._focusSelector) {
+      const target = this.template.querySelector(this._focusSelector);
+      this._focusSelector = undefined;
+      target?.focus?.();
     }
   }
 
@@ -509,12 +517,23 @@ export default class AgeTracker extends LightningElement {
     this.openCompare(event.currentTarget.dataset.id);
   }
 
+  /**
+   * Family chart: shown in place of the upcoming birthdays and the cards,
+   * until Done brings them back.
+   */
   handleFamilyChart() {
-    AgeFamilyChartModal.open({
-      size: "full",
-      label: "Family chart",
-      people: this.profiles
-    });
+    this.showChart = true;
+    this.openMenuId = undefined;
+    this._focusSelector = '[data-id="chart-done"]';
+  }
+
+  handleChartDone() {
+    this.showChart = false;
+    this._focusSelector = '[data-id="family-chart"]';
+  }
+
+  get chartPressed() {
+    return this.showChart ? "true" : "false";
   }
 
   /**
