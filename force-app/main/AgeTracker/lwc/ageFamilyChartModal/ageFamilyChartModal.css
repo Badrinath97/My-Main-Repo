@@ -1,0 +1,42 @@
+@import "c/ageTrackerDialogStyles";
+
+/* The tree brings its own panel; this only adds the title row above it. */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  color: var(--ink);
+  background: linear-gradient(160deg, #18181b 0%, #0c0c0e 50%, #050506 100%);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.top__icon {
+  font-size: 1.75rem;
+}
+
+.top__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.top__title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.top__sub {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}

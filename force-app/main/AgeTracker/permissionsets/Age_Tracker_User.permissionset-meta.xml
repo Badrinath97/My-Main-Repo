@@ -14,7 +14,27 @@
     </classAccesses>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Age_Profile__c.Father__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Age_Profile__c.Gender__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Age_Profile__c.Mother__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Age_Profile__c.Notes__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Age_Profile__c.Spouse__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <objectPermissions>
@@ -33,6 +53,10 @@
     </tabSettings>
     <tabSettings>
         <tab>Age_Tracker</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
+        <tab>Family_Tree</tab>
         <visibility>Visible</visibility>
     </tabSettings>
 </PermissionSet>

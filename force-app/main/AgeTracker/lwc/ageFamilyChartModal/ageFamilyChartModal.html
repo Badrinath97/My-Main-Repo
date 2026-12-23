@@ -1,0 +1,19 @@
+<template>
+  <lightning-modal-body>
+    <div class="wrap">
+      <header class="top">
+        <span class="top__icon" aria-hidden="true">🌳</span>
+        <div class="top__text">
+          <h2 class="top__title">{label}</h2>
+          <p class="top__sub">
+            Worked out from the Father, Mother and Spouse links on each person.
+          </p>
+        </div>
+        <button class="glass glass_primary" data-id="done" onclick={handleDone}>
+          Done
+        </button>
+      </header>
+      <c-age-family-tree people={people} hide-header></c-age-family-tree>
+    </div>
+  </lightning-modal-body>
+</template>

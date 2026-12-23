@@ -18,30 +18,54 @@ import {
   todayParts,
   weekdayOf
 } from "c/ageTrackerUtils";
+import {
+  DRAFT_ID,
+  FEMALE,
+  MALE,
+  NOT_FAMILY,
+  SELF,
+  childIdsOf,
+  computeKinship,
+  withDraft
+} from "c/ageKinship";
+
+const MODES = [
+  { value: "me", label: "Me" },
+  { value: "family", label: "Family" },
+  { value: "other", label: "Not family" }
+];
+
+const GENDERS = [
+  { value: MALE, label: "Male" },
+  { value: FEMALE, label: "Female" }
+];
 
 /**
  * Create / edit a person. Usage:
- *   const saved = await AgeProfileForm.open({ size: 'small', label, record, relationships });
+ *   const saved = await AgeProfileForm.open({ size: 'small', label, record, relationships, people });
  * Resolves with the saved AgeProfileData, or undefined if cancelled.
  *
- * Styled to match the dark ageTracker. Two choices make that possible:
- *  - Only <lightning-modal-body> is used; the title and the buttons are our
- *    own markup inside it, because the standard modal header and footer
- *    render light-theme chrome that cannot be restyled.
- *  - Fields are plain <input>/<select> rather than lightning-input, for the
- *    same reason, so validation is done here (validate()) instead of by
- *    reportValidity().
+ * "Who are they to you?" decides what is asked:
+ *   Me          gender, and optionally my father / mother / spouse / children
+ *   Family      gender and at least one link (father, mother, spouse or
+ *               children) to someone already in the tracker; the relation
+ *               to me is worked out live by ageKinship and never typed
+ *   Not family  a simple label: Friend, Colleague, Pet or Other
  *
- * The birth date is entered as separate Day / Month / Year fields rather than
- * a date picker: picking a year like 1955 in a calendar widget means dozens
- * of clicks, while typing it is instant. A live preview shows the resulting
- * age before saving.
+ * Styled to match the dark ageTracker: only <lightning-modal-body> is used
+ * and fields are plain <input>/<select>, so validation is done here
+ * (errors) rather than by reportValidity().
+ *
+ * The birth date is entered as separate Day / Month / Year fields: typing a
+ * year like 1955 is much faster than paging back through a date picker.
  */
 export default class AgeProfileForm extends LightningModal {
   /** AgeProfileData to edit; omit to create. */
   @api record;
   /** [{ label, value }] Relationship__c choices. */
   @api relationships = [];
+  /** Every AgeProfileData, to link to and to work out the relation. */
+  @api people = [];
 
   draft = {};
   /** Field errors are only shown after the first Save attempt. */
@@ -53,10 +77,17 @@ export default class AgeProfileForm extends LightningModal {
   connectedCallback() {
     const r = this.record || {};
     const birth = parseIsoDate(r.birthDate);
+    const children = childIdsOf(this.people, r.id);
     this.draft = {
       id: r.id || null,
       name: r.name || "",
-      relationship: r.relationship || "",
+      mode: initialMode(r, children, this.people),
+      gender: r.gender || "",
+      fatherId: r.fatherId || "",
+      motherId: r.motherId || "",
+      spouseId: r.spouseId || "",
+      childIds: children,
+      otherRelation: NOT_FAMILY.includes(r.relationship) ? r.relationship : "",
       day: birth ? String(birth.day) : "",
       month: birth ? String(birth.month) : "",
       year: birth ? String(birth.year) : "",
@@ -87,8 +118,8 @@ export default class AgeProfileForm extends LightningModal {
 
   get subheading() {
     return this.isEdit
-      ? "Update their details. The age recalculates as you type."
-      : "Their exact age appears below as soon as the date of birth is complete.";
+      ? "Update their details. Age and relation update as you type."
+      : "Link them to your family and their relation to you is worked out for you.";
   }
 
   get initials() {
@@ -96,7 +127,39 @@ export default class AgeProfileForm extends LightningModal {
   }
 
   get avatarClass() {
-    return `avatar tone_${relationGroup(this.draft.relationship)}`;
+    return `avatar tone_${relationGroup(this.relationCategory)}`;
+  }
+
+  get saveLabel() {
+    if (this.isSaving) {
+      return "Saving...";
+    }
+    return this.isEdit ? "Save changes" : "Add person";
+  }
+
+  get isMe() {
+    return this.draft.mode === "me";
+  }
+
+  get isFamily() {
+    return this.draft.mode === "family";
+  }
+
+  get isOther() {
+    return this.draft.mode === "other";
+  }
+
+  /** Gender and links are asked for me and for family. */
+  get showLinks() {
+    return !this.isOther;
+  }
+
+  get modeButtons() {
+    return MODES.map((m) => segment(m, m.value === this.draft.mode));
+  }
+
+  get genderButtons() {
+    return GENDERS.map((g) => segment(g, g.value === this.draft.gender));
   }
 
   get monthOptions() {
@@ -106,31 +169,182 @@ export default class AgeProfileForm extends LightningModal {
     });
   }
 
-  get relationOptions() {
-    return (this.relationships || []).map(({ label, value }) => ({
-      label,
-      value,
-      selected: boolAttr(value === this.draft.relationship)
-    }));
-  }
-
-  get noRelationSelected() {
-    return boolAttr(!this.draft.relationship);
-  }
-
   get noMonthSelected() {
     return boolAttr(!this.draft.month);
   }
 
-  get currentYear() {
-    return todayParts().year;
+  /** Friend, Colleague, Pet, Other - as configured in the picklist. */
+  get otherOptions() {
+    const configured = (this.relationships || []).filter((r) =>
+      NOT_FAMILY.includes(r.value)
+    );
+    const list = configured.length
+      ? configured
+      : NOT_FAMILY.map((value) => ({ label: value, value }));
+    return list.map(({ label, value }) => ({
+      label,
+      value,
+      selected: boolAttr(value === this.draft.otherRelation)
+    }));
   }
 
-  get saveLabel() {
-    if (this.isSaving) {
-      return "Saving...";
+  get noOtherSelected() {
+    return boolAttr(!this.draft.otherRelation);
+  }
+
+  // --------------------------------------------------------------- links
+
+  /** Everyone except the person being edited, by name. */
+  get others() {
+    return [...(this.people || [])]
+      .filter((p) => p.id !== this.draft.id)
+      .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  }
+
+  /** Options for a link picker; people of the wrong gender are left out. */
+  linkOptions(field, excludeGender) {
+    const selected = this.draft[field];
+    return this.others
+      .filter((p) => p.gender !== excludeGender || p.id === selected)
+      .map((p) => ({
+        value: p.id,
+        label: p.name,
+        selected: boolAttr(p.id === selected)
+      }));
+  }
+
+  get fatherOptions() {
+    return this.linkOptions("fatherId", FEMALE);
+  }
+
+  get motherOptions() {
+    return this.linkOptions("motherId", MALE);
+  }
+
+  get spouseOptions() {
+    return this.linkOptions("spouseId", null);
+  }
+
+  get noFather() {
+    return boolAttr(!this.draft.fatherId);
+  }
+
+  get noMother() {
+    return boolAttr(!this.draft.motherId);
+  }
+
+  get noSpouse() {
+    return boolAttr(!this.draft.spouseId);
+  }
+
+  /** Children as toggle chips; parents and spouse cannot also be children. */
+  get childChips() {
+    const blocked = new Set([
+      this.draft.fatherId,
+      this.draft.motherId,
+      this.draft.spouseId
+    ]);
+    return this.others
+      .filter((p) => !blocked.has(p.id))
+      .map((p) => {
+        const on = this.draft.childIds.includes(p.id);
+        return {
+          id: p.id,
+          name: p.name,
+          pressed: String(on),
+          chipClass: on ? "chip chip_on" : "chip"
+        };
+      });
+  }
+
+  get hasChildChoices() {
+    return this.childChips.length > 0;
+  }
+
+  get hasOthers() {
+    return this.others.length > 0;
+  }
+
+  get hasAnyLink() {
+    const d = this.draft;
+    return Boolean(d.fatherId || d.motherId || d.spouseId || d.childIds.length);
+  }
+
+  // ------------------------------------------------------------ relation
+
+  /** The draft shaped like AgeProfileData, as it would be saved. */
+  get draftData() {
+    const d = this.draft;
+    const linked = this.showLinks;
+    return {
+      id: d.id || null,
+      name: d.name.trim(),
+      gender: d.gender || null,
+      relationship: this.isMe ? SELF : this.isOther ? d.otherRelation : "Other",
+      birthDate: this.birthParts ? toIsoDate(this.birthParts) : null,
+      fatherId: linked ? d.fatherId || null : null,
+      motherId: linked ? d.motherId || null : null,
+      spouseId: linked ? d.spouseId || null : null,
+      childIds: linked ? [...d.childIds] : []
+    };
+  }
+
+  /** How the draft person would be related to me, worked out live. */
+  get kin() {
+    if (!this.isFamily) {
+      return null;
     }
-    return this.isEdit ? "Save changes" : "Add person";
+    const kinship = computeKinship(withDraft(this.people, this.draftData));
+    return kinship.get(this.draft.id || DRAFT_ID);
+  }
+
+  /** The Relationship__c value saved: Self, the kind of friend, or a family category. */
+  get relationCategory() {
+    if (this.isMe) {
+      return SELF;
+    }
+    if (this.isOther) {
+      return this.draft.otherRelation || "Other";
+    }
+    const category = this.kin?.connected ? this.kin.category : "Other";
+    const valid = (this.relationships || []).some((r) => r.value === category);
+    return valid || !this.relationships?.length ? category : "Other";
+  }
+
+  /** The "Relation to you" box under the links. */
+  get relationPreview() {
+    if (this.isMe) {
+      return {
+        title: "This is you",
+        detail: "Everyone else's relation is worked out from you.",
+        on: true
+      };
+    }
+    const kin = this.kin;
+    if (kin?.connected) {
+      return {
+        title: kin.telugu || kin.english,
+        detail: kin.telugu ? kin.english : "",
+        on: true
+      };
+    }
+    if (!this.hasAnyLink) {
+      return {
+        title: "Link them to someone",
+        detail: "Choose their father, mother, spouse or children above.",
+        on: false
+      };
+    }
+    return {
+      title: "Not connected to you yet",
+      detail:
+        "Link someone who is already connected to you, or mark a person as Me.",
+      on: false
+    };
+  }
+
+  get previewClass() {
+    return this.relationPreview.on ? "relation" : "relation relation_off";
   }
 
   // ---------------------------------------------------------- the date
@@ -192,8 +406,14 @@ export default class AgeProfileForm extends LightningModal {
     if (!d.name.trim()) {
       errors.name = "Enter whose birthday this is.";
     }
-    if (!d.relationship) {
-      errors.relationship = "Choose how they are related to you.";
+    if (this.showLinks && !d.gender) {
+      errors.gender = "Choose male or female, to name the relation.";
+    }
+    if (this.isFamily && !this.hasAnyLink) {
+      errors.links = "Link at least one father, mother, spouse or child.";
+    }
+    if (this.isOther && !d.otherRelation) {
+      errors.otherRelation = "Choose how you know them.";
     }
     if (d.day === "" || d.month === "" || d.year === "") {
       errors.date = "Enter the day, month and year of birth.";
@@ -217,8 +437,16 @@ export default class AgeProfileForm extends LightningModal {
     return this.shown.name;
   }
 
-  get relationError() {
-    return this.shown.relationship;
+  get genderError() {
+    return this.shown.gender;
+  }
+
+  get linksError() {
+    return this.shown.links;
+  }
+
+  get otherError() {
+    return this.shown.otherRelation;
   }
 
   get dateError() {
@@ -229,8 +457,8 @@ export default class AgeProfileForm extends LightningModal {
     return this.nameError ? "field field_invalid" : "field";
   }
 
-  get relationClass() {
-    return this.relationError ? "field field_invalid" : "field";
+  get otherClass() {
+    return this.otherError ? "field field_invalid" : "field";
   }
 
   get dateClass() {
@@ -239,10 +467,6 @@ export default class AgeProfileForm extends LightningModal {
 
   get nameInvalid() {
     return String(Boolean(this.nameError));
-  }
-
-  get relationInvalid() {
-    return String(Boolean(this.relationError));
   }
 
   get dateInvalid() {
@@ -259,7 +483,33 @@ export default class AgeProfileForm extends LightningModal {
       value = value.replace(/\D/g, "").slice(0, field === "day" ? 2 : 4);
       event.target.value = value;
     }
-    this.draft = { ...this.draft, [field]: value };
+    this.update({ [field]: value });
+  }
+
+  handleMode(event) {
+    this.update({ mode: event.currentTarget.dataset.value });
+  }
+
+  handleGender(event) {
+    this.update({ gender: event.currentTarget.dataset.value });
+  }
+
+  handleChild(event) {
+    const { id } = event.currentTarget.dataset;
+    const ids = this.draft.childIds;
+    this.update({
+      childIds: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
+    });
+  }
+
+  update(changes) {
+    const next = { ...this.draft, ...changes };
+    // A parent or spouse cannot stay ticked as a child.
+    next.childIds = next.childIds.filter(
+      (id) =>
+        id !== next.fatherId && id !== next.motherId && id !== next.spouseId
+    );
+    this.draft = next;
     this.error = undefined;
   }
 
@@ -273,11 +523,14 @@ export default class AgeProfileForm extends LightningModal {
     this.submitted = true;
     const firstInvalid = Object.keys(this.errors)[0];
     if (firstInvalid) {
-      const selector =
-        firstInvalid === "date"
-          ? '[data-field="day"]'
-          : `[data-field="${firstInvalid}"]`;
-      this.template.querySelector(selector)?.focus();
+      const target = {
+        date: '[data-field="day"]',
+        gender: '[data-group="gender"] button',
+        links: '[data-field="fatherId"]'
+      }[firstInvalid];
+      this.template
+        .querySelector(target || `[data-field="${firstInvalid}"]`)
+        ?.focus();
       return;
     }
     this.isSaving = true;
@@ -297,15 +550,36 @@ export default class AgeProfileForm extends LightningModal {
 
   /** Shapes the draft as AgeProfileData. */
   toPayload() {
-    const d = this.draft;
     return {
-      id: d.id || null,
-      name: d.name.trim(),
-      relationship: d.relationship,
-      birthDate: toIsoDate(this.birthParts),
-      notes: d.notes.trim() || null
+      ...this.draftData,
+      relationship: this.relationCategory,
+      notes: this.draft.notes.trim() || null
     };
   }
+}
+
+/** Me for "Self"; Family when linked or a family label; Not family otherwise. */
+function initialMode(record, children, people) {
+  if (record.relationship === SELF) {
+    return "me";
+  }
+  const linked =
+    record.fatherId || record.motherId || record.spouseId || children.length;
+  if (record.id) {
+    return NOT_FAMILY.includes(record.relationship) && !linked
+      ? "other"
+      : "family";
+  }
+  // New person: the first one added is usually yourself.
+  return (people || []).some((p) => p.relationship === SELF) ? "family" : "me";
+}
+
+function segment(option, on) {
+  return {
+    ...option,
+    pressed: String(on),
+    buttonClass: on ? "segmented__item segmented__item_on" : "segmented__item"
+  };
 }
 
 /**

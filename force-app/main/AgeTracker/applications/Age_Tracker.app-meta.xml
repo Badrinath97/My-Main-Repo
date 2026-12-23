@@ -11,6 +11,7 @@
     <label>Age Tracker</label>
     <navType>Standard</navType>
     <tabs>Age_Tracker</tabs>
+    <tabs>Family_Tree</tabs>
     <tabs>Age_Profile__c</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

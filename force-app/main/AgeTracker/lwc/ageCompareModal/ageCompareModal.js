@@ -52,7 +52,10 @@ export default class AgeCompareModal extends LightningModal {
   optionsFor(selectedId, otherId) {
     return this.sortedPeople.map((p) => ({
       value: p.id,
-      label: p.relationship ? `${p.name} · ${p.relationship}` : p.name,
+      label:
+        p.relationLabel || p.relationship
+          ? `${p.name} · ${p.relationLabel || p.relationship}`
+          : p.name,
       selected: boolAttr(p.id === selectedId),
       disabled: boolAttr(p.id === otherId)
     }));

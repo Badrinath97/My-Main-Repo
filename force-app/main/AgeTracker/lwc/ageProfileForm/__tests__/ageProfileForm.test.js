@@ -71,7 +71,7 @@ describe("c-age-profile-form", () => {
     expect($(el, '[data-field="day"]').value).toBe("11");
     // Only the saved choices are selected (a stray selected="false" would
     // select the last option instead).
-    expect($(el, '[data-field="relationship"]').value).toBe("Self");
+    expect($(el, '[data-mode="me"]').getAttribute("aria-pressed")).toBe("true");
     expect($(el, '[data-field="month"]').value).toBe("10");
     const selected = [
       ...$(el, '[data-field="month"]').querySelectorAll("option[selected]")
@@ -91,7 +91,7 @@ describe("c-age-profile-form", () => {
     );
     expect(errors).toEqual([
       "Enter whose birthday this is.",
-      "Choose how they are related to you.",
+      "Choose male or female, to name the relation.",
       "Enter the day, month and year of birth."
     ]);
     expect(saveProfile).not.toHaveBeenCalled();
@@ -132,7 +132,9 @@ describe("c-age-profile-form", () => {
     el.addEventListener("close", closed);
     await flush();
     type(el, "name", "  Ravi ");
-    type(el, "relationship", "Friend");
+    $(el, '[data-mode="other"]').click();
+    await flush();
+    type(el, "otherRelation", "Friend");
     type(el, "day", "7");
     type(el, "month", "5");
     type(el, "year", "1990");
@@ -144,8 +146,13 @@ describe("c-age-profile-form", () => {
       profile: {
         id: null,
         name: "Ravi",
+        gender: null,
         relationship: "Friend",
         birthDate: "1990-05-07",
+        fatherId: null,
+        motherId: null,
+        spouseId: null,
+        childIds: [],
         notes: null
       }
     });
@@ -159,6 +166,7 @@ describe("c-age-profile-form", () => {
         id: "a01",
         name: "Me",
         relationship: "Self",
+        gender: "Male",
         birthDate: "1997-10-11"
       }
     });
@@ -167,5 +175,119 @@ describe("c-age-profile-form", () => {
     await flush();
     expect($(el, ".alert").textContent).toBe("Boom");
     expect($(el, '[data-id="save"]').disabled).toBe(false);
+  });
+
+  describe("family links", () => {
+    const FAMILY = [
+      {
+        id: "me",
+        name: "Badri",
+        relationship: "Self",
+        gender: "Male",
+        birthDate: "1997-03-04",
+        fatherId: "nanna"
+      },
+      {
+        id: "nanna",
+        name: "Nanna",
+        relationship: "Father",
+        gender: "Male",
+        birthDate: "1962-01-01",
+        fatherId: "thatha"
+      },
+      {
+        id: "thatha",
+        name: "Thatha",
+        relationship: "Grandfather",
+        gender: "Male",
+        birthDate: "1935-01-01"
+      },
+      {
+        id: "amma",
+        name: "Amma",
+        relationship: "Mother",
+        gender: "Female",
+        birthDate: "1966-01-01"
+      }
+    ];
+    const WITH_UNCLE = [...RELATIONS, { label: "Uncle", value: "Uncle" }];
+
+    it("starts in Family once someone is marked as Me", async () => {
+      const el = mount({ people: FAMILY });
+      await flush();
+      expect($(el, '[data-mode="family"]').getAttribute("aria-pressed")).toBe(
+        "true"
+      );
+    });
+
+    it("only offers men as father and women as mother", async () => {
+      const el = mount({ people: FAMILY });
+      await flush();
+      const names = (field) =>
+        [...$(el, `[data-field="${field}"]`).querySelectorAll("option")]
+          .map((o) => o.value)
+          .filter(Boolean);
+      expect(names("fatherId")).toEqual(["me", "nanna", "thatha"]);
+      expect(names("motherId")).toEqual(["amma"]);
+    });
+
+    it("asks for a link before saving a family member", async () => {
+      const el = mount({ people: FAMILY });
+      await flush();
+      submit(el);
+      await flush();
+      expect($(el, '[data-id="links-error"]').textContent).toBe(
+        "Link at least one father, mother, spouse or child."
+      );
+    });
+
+    it("works out the relation from the links and saves it", async () => {
+      saveProfile.mockResolvedValue({ id: "new", name: "Chinna" });
+      const el = mount({ people: FAMILY, relationships: WITH_UNCLE });
+      await flush();
+      type(el, "name", "Chinna");
+      $(el, '[data-gender="Male"]').click();
+      type(el, "fatherId", "thatha");
+      type(el, "day", "1");
+      type(el, "month", "1");
+      type(el, "year", "1968");
+      await flush();
+      const preview = $(el, '[data-id="relation-preview"]');
+      expect(preview.querySelector(".relation__title").textContent).toBe(
+        "Babai"
+      );
+      expect(preview.querySelector(".relation__detail").textContent).toBe(
+        "Father's younger brother"
+      );
+      submit(el);
+      await flush();
+      expect(saveProfile).toHaveBeenCalledWith({
+        profile: expect.objectContaining({
+          name: "Chinna",
+          gender: "Male",
+          relationship: "Uncle",
+          fatherId: "thatha",
+          motherId: null,
+          childIds: []
+        })
+      });
+    });
+
+    it("links children from the parent with the chips", async () => {
+      saveProfile.mockResolvedValue({ id: "thatha", name: "Thatha" });
+      const el = mount({ people: FAMILY, record: FAMILY[2] });
+      await flush();
+      const chip = (id) => $(el, `.chip[data-id="${id}"]`);
+      expect(chip("nanna").getAttribute("aria-pressed")).toBe("true");
+      chip("amma").click();
+      await flush();
+      expect(chip("amma").getAttribute("aria-pressed")).toBe("true");
+      submit(el);
+      await flush();
+      expect(saveProfile.mock.calls[0][0].profile.childIds).toEqual([
+        "nanna",
+        "amma"
+      ]);
+    });
   });
 });

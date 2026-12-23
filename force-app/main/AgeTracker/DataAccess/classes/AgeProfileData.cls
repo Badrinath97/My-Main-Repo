@@ -6,6 +6,13 @@
  * the user's local midnight without a server call, a scheduled job or a
  * formula field that would only be "today" in the org's time zone.
  *
+ * Why the relation to me is not stored as a name: it is worked out in the
+ * LWC (ageKinship) from the father / mother / spouse links, so adding one
+ * person never leaves other people's relations out of date. `relationship`
+ * holds "Self" for me, the kind of connection for people who are not family
+ * (Friend, Colleague...), and for family a broad category kept for list
+ * views and reports.
+ *
  * Why a DTO at all: the LWC only sees these camelCase properties, never
  * field API names, so fields can be renamed or added without touching the UI.
  */
@@ -17,11 +24,27 @@ public class AgeProfileData {
   public String name { get; set; }
   @AuraEnabled
   public Date birthDate { get; set; }
-  /** How the person is related to the user, a Relationship__c value. */
+  /** A Relationship__c value. */
   @AuraEnabled
   public String relationship { get; set; }
   @AuraEnabled
   public String notes { get; set; }
+  /** Male, Female or null. */
+  @AuraEnabled
+  public String gender { get; set; }
+  @AuraEnabled
+  public Id fatherId { get; set; }
+  @AuraEnabled
+  public Id motherId { get; set; }
+  @AuraEnabled
+  public Id spouseId { get; set; }
+  /**
+   * Input only. When not null, exactly these people get this person as
+   * their father (or mother, by gender) on save; others lose the link.
+   * Null leaves everyone's parent links alone.
+   */
+  @AuraEnabled
+  public List<Id> childIds { get; set; }
 
   /** Used when the LWC sends a person to save. */
   public AgeProfileData() {
@@ -34,16 +57,24 @@ public class AgeProfileData {
     this.birthDate = rec.Birth_Date__c;
     this.relationship = rec.Relationship__c;
     this.notes = rec.Notes__c;
+    this.gender = rec.Gender__c;
+    this.fatherId = rec.Father__c;
+    this.motherId = rec.Mother__c;
+    this.spouseId = rec.Spouse__c;
   }
 
-  /** Maps back to an SObject for DML; text is trimmed, blank notes become null. */
+  /** Maps back to an SObject for DML; text is trimmed, blanks become null. */
   public Age_Profile__c toRecord() {
     return new Age_Profile__c(
       Id = this.id,
       Name = this.name?.trim(),
       Birth_Date__c = this.birthDate,
       Relationship__c = this.relationship,
-      Notes__c = String.isBlank(this.notes) ? null : this.notes.trim()
+      Notes__c = String.isBlank(this.notes) ? null : this.notes.trim(),
+      Gender__c = String.isBlank(this.gender) ? null : this.gender,
+      Father__c = this.fatherId,
+      Mother__c = this.motherId,
+      Spouse__c = this.spouseId
     );
   }
 }

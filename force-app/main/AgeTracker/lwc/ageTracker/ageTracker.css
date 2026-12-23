@@ -258,6 +258,19 @@ button:focus-visible,
 }
 
 /* Secondary action (Compare): cool violet glass beside the pink primary. */
+.glass_family {
+  --glass-rgb: 52, 211, 153;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
 .glass_compare {
   --glass-rgb: var(--violet-rgb);
   background:
@@ -751,6 +764,22 @@ button:focus-visible,
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* English under the Telugu pill: "Father’s younger brother". */
+.relation-detail {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .soon {

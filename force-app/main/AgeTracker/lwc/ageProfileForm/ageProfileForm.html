@@ -17,62 +17,231 @@
         <div class="alert" role="alert">{error}</div>
       </template>
 
-      <div class="grid">
-        <div class={nameClass}>
-          <label class="label" for="name">
-            Whose birthday? <span class="req" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="name"
-            class="input"
-            data-field="name"
-            type="text"
-            maxlength="80"
-            autocomplete="off"
-            placeholder="e.g. Amma, Ravi, Myself"
-            value={draft.name}
-            aria-invalid={nameInvalid}
-            oninput={handleInput}
-          />
-          <template lwc:if={nameError}>
-            <p class="error">{nameError}</p>
+      <div class={nameClass}>
+        <label class="label" for="name">
+          Whose birthday? <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="name"
+          class="input"
+          data-field="name"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="e.g. Amma, Ravi, Myself"
+          value={draft.name}
+          aria-invalid={nameInvalid}
+          oninput={handleInput}
+        />
+        <template lwc:if={nameError}>
+          <p class="error">{nameError}</p>
+        </template>
+      </div>
+
+      <!-- Who are they to you? Decides which questions follow. -->
+      <div class="field">
+        <span class="label" id="mode-label">Who are they to you?</span>
+        <div class="segmented" role="group" aria-labelledby="mode-label">
+          <template for:each={modeButtons} for:item="m">
+            <button
+              key={m.value}
+              type="button"
+              class={m.buttonClass}
+              data-value={m.value}
+              data-mode={m.value}
+              aria-pressed={m.pressed}
+              onclick={handleMode}
+            >
+              {m.label}
+            </button>
           </template>
         </div>
+      </div>
 
-        <div class={relationClass}>
-          <label class="label" for="relationship">
-            Relation to me <span class="req" aria-hidden="true">*</span>
+      <template lwc:if={showLinks}>
+        <section class="family" aria-label="Family links">
+          <div class="field">
+            <span class="label" id="gender-label">
+              Gender <span class="req" aria-hidden="true">*</span>
+            </span>
+            <div
+              class="segmented"
+              role="group"
+              aria-labelledby="gender-label"
+              data-group="gender"
+            >
+              <template for:each={genderButtons} for:item="g">
+                <button
+                  key={g.value}
+                  type="button"
+                  class={g.buttonClass}
+                  data-value={g.value}
+                  data-gender={g.value}
+                  aria-pressed={g.pressed}
+                  onclick={handleGender}
+                >
+                  {g.label}
+                </button>
+              </template>
+            </div>
+            <template lwc:if={genderError}>
+              <p class="error">{genderError}</p>
+            </template>
+          </div>
+
+          <template lwc:if={hasOthers}>
+            <div class="links">
+              <div class="field">
+                <label class="sublabel" for="father">Father</label>
+                <div class="select">
+                  <select
+                    id="father"
+                    class="input"
+                    data-field="fatherId"
+                    onchange={handleInput}
+                  >
+                    <option value="" selected={noFather}>
+                      Not in the tracker
+                    </option>
+                    <template for:each={fatherOptions} for:item="o">
+                      <option
+                        key={o.value}
+                        value={o.value}
+                        selected={o.selected}
+                      >
+                        {o.label}
+                      </option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="sublabel" for="mother">Mother</label>
+                <div class="select">
+                  <select
+                    id="mother"
+                    class="input"
+                    data-field="motherId"
+                    onchange={handleInput}
+                  >
+                    <option value="" selected={noMother}>
+                      Not in the tracker
+                    </option>
+                    <template for:each={motherOptions} for:item="o">
+                      <option
+                        key={o.value}
+                        value={o.value}
+                        selected={o.selected}
+                      >
+                        {o.label}
+                      </option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="sublabel" for="spouse">Spouse</label>
+                <div class="select">
+                  <select
+                    id="spouse"
+                    class="input"
+                    data-field="spouseId"
+                    onchange={handleInput}
+                  >
+                    <option value="" selected={noSpouse}>None</option>
+                    <template for:each={spouseOptions} for:item="o">
+                      <option
+                        key={o.value}
+                        value={o.value}
+                        selected={o.selected}
+                      >
+                        {o.label}
+                      </option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <template lwc:if={hasChildChoices}>
+              <div class="field">
+                <span class="sublabel" id="children-label">
+                  Their children (tap to select)
+                </span>
+                <div
+                  class="chips"
+                  role="group"
+                  aria-labelledby="children-label"
+                >
+                  <template for:each={childChips} for:item="c">
+                    <button
+                      key={c.id}
+                      type="button"
+                      class={c.chipClass}
+                      data-id={c.id}
+                      aria-pressed={c.pressed}
+                      onclick={handleChild}
+                    >
+                      {c.name}
+                    </button>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </template>
+          <template lwc:if={linksError}>
+            <p class="error" data-id="links-error">{linksError}</p>
+          </template>
+
+          <!-- Worked out from the links above, never typed. -->
+          <div
+            class={previewClass}
+            data-id="relation-preview"
+            aria-live="polite"
+          >
+            <span class="relation__label">Relation to you</span>
+            <span class="relation__title">{relationPreview.title}</span>
+            <template lwc:if={relationPreview.detail}>
+              <span class="relation__detail">{relationPreview.detail}</span>
+            </template>
+          </div>
+        </section>
+      </template>
+
+      <template lwc:if={isOther}>
+        <div class={otherClass}>
+          <label class="label" for="other-relation">
+            How do you know them? <span class="req" aria-hidden="true">*</span>
           </label>
           <div class="select">
             <select
-              id="relationship"
+              id="other-relation"
               class="input"
-              data-field="relationship"
-              aria-invalid={relationInvalid}
+              data-field="otherRelation"
               onchange={handleInput}
             >
-              <option value="" disabled selected={noRelationSelected}>
-                Choose a relation
+              <option value="" disabled selected={noOtherSelected}>
+                Choose one
               </option>
-              <template for:each={relationOptions} for:item="r">
+              <template for:each={otherOptions} for:item="r">
                 <option key={r.value} value={r.value} selected={r.selected}>
                   {r.label}
                 </option>
               </template>
             </select>
           </div>
-          <template lwc:if={relationError}>
-            <p class="error">{relationError}</p>
+          <template lwc:if={otherError}>
+            <p class="error">{otherError}</p>
           </template>
         </div>
-      </div>
+      </template>
 
       <fieldset class={dateClass}>
         <legend class="label">
           Date of birth <span class="req" aria-hidden="true">*</span>
         </legend>
         <div class="date__row">
-          <div class="date__part date__part_day">
+          <div class="date__part">
             <label class="sublabel" for="day">Day</label>
             <input
               id="day"
@@ -88,7 +257,7 @@
               oninput={handleInput}
             />
           </div>
-          <div class="date__part date__part_month">
+          <div class="date__part">
             <label class="sublabel" for="month">Month</label>
             <div class="select">
               <select
@@ -109,7 +278,7 @@
               </select>
             </div>
           </div>
-          <div class="date__part date__part_year">
+          <div class="date__part">
             <label class="sublabel" for="year">Year</label>
             <input
               id="year"

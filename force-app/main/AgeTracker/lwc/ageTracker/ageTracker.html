@@ -27,6 +27,16 @@
           <span class="glass__glyph" aria-hidden="true">⚖️</span>
           Compare ages
         </button>
+        <button
+          class="glass glass_family"
+          data-id="family-chart"
+          title="See how everyone is related to you"
+          disabled={chartDisabled}
+          onclick={handleFamilyChart}
+        >
+          <span class="glass__glyph" aria-hidden="true">🌳</span>
+          Family chart
+        </button>
         <template lwc:if={showAddButton}>
           <button class="glass glass_primary" data-id="add" onclick={handleAdd}>
             <lightning-icon
@@ -158,7 +168,14 @@
               <span class="avatar" aria-hidden="true">{p.initials}</span>
               <div class="person__who">
                 <h3 class="person__name" title={p.name}>{p.name}</h3>
-                <span class="relation">{p.relationship}</span>
+                <span class="relation" title={p.relationTitle}
+                  >{p.relationLabel}</span
+                >
+                <template lwc:if={p.hasRelationDetail}>
+                  <span class="relation-detail" title={p.relationTitle}
+                    >{p.relationDetail}</span
+                  >
+                </template>
               </div>
               <template lwc:if={p.isSoon}>
                 <span class="soon">This week</span>

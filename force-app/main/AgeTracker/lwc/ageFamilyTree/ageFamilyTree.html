@@ -1,0 +1,176 @@
+<template>
+  <section class="panel tree-shell">
+    <template lwc:if={showHeader}>
+      <header class="head">
+        <span class="head__icon" aria-hidden="true">🌳</span>
+        <div class="head__text">
+          <h2 class="head__title">{cardTitle}</h2>
+          <p class="head__sub">
+            How everyone is related to you, worked out from their Father, Mother
+            and Spouse links.
+          </p>
+        </div>
+        <template lwc:if={showRefresh}>
+          <button
+            class="glass glass_icon"
+            data-id="refresh"
+            title="Reload"
+            aria-label="Reload"
+            onclick={handleRefresh}
+          >
+            <lightning-icon
+              icon-name="utility:refresh"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+          </button>
+        </template>
+      </header>
+    </template>
+
+    <template lwc:if={isLoading}>
+      <div class="loading">
+        <lightning-spinner
+          alternative-text="Loading the family"
+          size="small"
+        ></lightning-spinner>
+      </div>
+    </template>
+
+    <template lwc:if={error}>
+      <p class="alert" role="alert" data-id="error">{error}</p>
+    </template>
+
+    <template lwc:if={emptyMessage}>
+      <div class="empty" data-id="empty">
+        <span class="empty__icon" aria-hidden="true">🌱</span>
+        <p class="empty__title">{emptyMessage.title}</p>
+        <p class="empty__detail">{emptyMessage.detail}</p>
+      </div>
+    </template>
+
+    <template lwc:if={showTree}>
+      <div class="toolbar">
+        <p class="toolbar__summary" data-id="summary">{summary}</p>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button
+            class="glass glass_icon"
+            data-id="zoom-out"
+            aria-label="Zoom out"
+            title="Zoom out"
+            disabled={zoomOutDisabled}
+            onclick={handleZoomOut}
+          >
+            −
+          </button>
+          <button
+            class="zoom__value"
+            data-id="zoom-reset"
+            title="Back to 100%"
+            onclick={handleZoomReset}
+          >
+            {zoomLabel}
+          </button>
+          <button
+            class="glass glass_icon"
+            data-id="zoom-in"
+            aria-label="Zoom in"
+            title="Zoom in"
+            disabled={zoomInDisabled}
+            onclick={handleZoomIn}
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="viewport"
+        tabindex="0"
+        aria-label="Family tree, scroll to explore"
+      >
+        <div class="sizer" style={sizerStyle}>
+          <div class="canvas" style={canvasStyle}>
+            <svg
+              class="wires"
+              width={svgWidth}
+              height={svgHeight}
+              aria-hidden="true"
+            >
+              <template for:each={links} for:item="l">
+                <path key={l.key} class="wire" d={l.d}></path>
+              </template>
+              <template for:each={couples} for:item="c">
+                <line
+                  key={c.key}
+                  class="wire wire_couple"
+                  x1={c.x1}
+                  x2={c.x2}
+                  y1={c.y}
+                  y2={c.y}
+                ></line>
+              </template>
+            </svg>
+
+            <template for:each={model.rows} for:item="r">
+              <span key={r.key} class="row-label" style={r.style}
+                >{r.label}</span
+              >
+            </template>
+
+            <ul class="nodes">
+              <template for:each={model.nodes} for:item="n">
+                <li
+                  key={n.id}
+                  class={n.nodeClass}
+                  style={n.style}
+                  data-id={n.id}
+                  title={n.title}
+                >
+                  <span class="node__name">{n.name}</span>
+                  <template lwc:if={n.hasTelugu}>
+                    <span class="node__te">{n.telugu}</span>
+                  </template>
+                  <span class="node__en">{n.english}</span>
+                  <span class="node__age">{n.ageLabel}</span>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <p class="legend">
+        <span class="legend__item"
+          ><span class="legend__line" aria-hidden="true"></span>parent →
+          child</span
+        >
+        <span class="legend__item"
+          ><span
+            class="legend__line legend__line_couple"
+            aria-hidden="true"
+          ></span
+          >married</span
+        >
+        <span class="legend__item"
+          >Father's side left · Mother's side right</span
+        >
+      </p>
+    </template>
+
+    <template lwc:if={hasOutside}>
+      <div class="outside" data-id="outside">
+        <h3 class="outside__title">Not in the tree</h3>
+        <p class="outside__note">{outsideNote}</p>
+        <ul class="outside__list">
+          <template for:each={model.outside} for:item="p">
+            <li key={p.id} class={p.chipClass} data-id={p.id}>
+              <span class="outside__name">{p.name}</span>
+              <span class="outside__rel">{p.label}</span>
+            </li>
+          </template>
+        </ul>
+      </div>
+    </template>
+  </section>
+</template>

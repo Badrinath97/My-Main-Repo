@@ -14,7 +14,11 @@ public inherited sharing class AgeProfileSelector {
     'Name',
     'Birth_Date__c',
     'Relationship__c',
-    'Notes__c'
+    'Notes__c',
+    'Gender__c',
+    'Father__c',
+    'Mother__c',
+    'Spouse__c'
   };
 
   private static String selectClause() {

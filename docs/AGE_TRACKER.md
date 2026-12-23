@@ -6,12 +6,16 @@ Add the people you care about with their date of birth and how they are related 
 
 ```
 force-app/main/AgeTracker/
-  objects/Age_Profile__c/        Person: Name, Date of Birth, Relationship, Notes
+  objects/Age_Profile__c/        Person: Name, Date of Birth, Relationship, Notes,
+                                 Gender, Father, Mother, Spouse (links to other people)
   DataAccess/classes/            AgeProfileData (DTO), AgeProfileSelector (all SOQL)
   classes/                       AgeProfileService, AgeTrackerController, tests
   lwc/ageTracker/                the card grid (App Builder component)
   lwc/ageProfileForm/            add / edit modal
   lwc/ageCompareModal/           compare two people
+  lwc/ageKinship/                works out how each person is related to you (Telugu + English)
+  lwc/ageFamilyTree/             the family tree (Family Tree tab, App / Home pages)
+  lwc/ageFamilyChartModal/       the tree as a dialog, from the Family chart button
   lwc/ageTrackerDialogStyles/    shared dark dialog styles (CSS only)
   lwc/ageTrackerUtils/           age maths (pure functions, unit tested)
   applications, tabs, flexipages, layouts, permissionsets
@@ -47,7 +51,7 @@ sf org assign permset --name Age_Tracker_User --target-org <alias>
 Open the **Age Tracker** app from the App Launcher, or drag **Age Tracker** onto any App, Home or Record page in Lightning App Builder.
 
 1. Click **Add person**.
-2. Enter whose birthday it is, choose how they are related to you, and type the day, month and year of birth. The form shows the age as you type, and rejects dates that do not exist (31 April) or are in the future.
+2. Enter whose birthday it is and choose **Me**, **Family** or **Not family** (for family, pick their gender and link them to someone already added; see below), and type the day, month and year of birth. The form shows the age as you type, and rejects dates that do not exist (31 April) or are in the future.
 3. Search, filter by relation, or sort by next birthday, name, oldest or youngest.
 
 ### Comparing two people
@@ -59,6 +63,30 @@ Click **Compare ages** next to **Add person**, or choose **Compare with...** in 
 - how old the older person was when the younger one was born, and how many times older they are now
 
 Two people born on the same day are shown as the same age. The button is disabled until there are two people. The comparison uses the records already on the page, so it makes no server call.
+
+### Family links and the family tree
+
+Nobody types "uncle" or "cousin". Each person stores only who their **Father**, **Mother** and **Spouse** are (lookups to other people), plus their **Gender**. The relation to you is worked out from those links:
+
+1. Add yourself first and choose **Me**.
+2. Add your parents and choose **Family**. Either pick them as Father / Mother on your own record, or tick yourself under **Children** on theirs. Both ways save the same link.
+3. Keep going outwards. For example, add your father's brother with Father = your grandfather. The form shows **Babai · Father's younger brother** as soon as the links are chosen. Add his daughter with Father = him, and she shows as **Chelli · Cousin · father's brother's daughter**.
+
+`ageKinship` searches outwards from you along parent, child and spouse links and names the shortest path. Elder or younger is decided from the birth dates (Peddananna / Babai, Anna / Tammudu). Cousins follow Telugu custom: children of your father's brother or mother's sister are called by sibling terms (Anna, Akka...), and children of your father's sister or mother's brother are Bava, Bavamaridi, Vadina or Maradalu. When there is no single word, the chain is spelled out, e.g. "Father's brother's wife's mother". The best matching **Relationship** value (Uncle, Cousin...) is still saved, so list views and reports keep working.
+
+The server enforces the same rules as the form (`AgeProfileService.validateLinks`): a link must point to one of your own people, a father must not be female and a mother must not be male, nobody can be their own ancestor, and a spouse link is always saved on both people.
+
+**Family chart** (next to Compare ages) and the **Family Tree** tab show the tree: one row per generation, couples side by side joined by a dashed line, your father's side on the left, your mother's side on the right and your spouse's family further right. Every card shows the name, the Telugu term, the English description and the age. Use − / + to zoom. People with no links to the tree (friends, or family not linked yet) are listed underneath.
+
+#### Linking people you added before
+
+`scripts/apex/linkAgeTrackerFamily.apex` fills the new fields for existing records from their stored Relationship value: gender, you ↔ spouse, father ↔ mother, you and your brothers and sisters → your parents, your children → you and your spouse, and your spouse → your parents-in-law. It only fills blank fields. It starts as a dry run that prints the plan. Set `APPLY = true` at the top to save:
+
+```bash
+sf apex run --file scripts/apex/linkAgeTrackerFamily.apex --target-org <alias>
+```
+
+Grandparents, uncles, aunts, cousins, nephews and nieces are listed but not linked, because the stored value does not say whose side they are on. Edit those people in the tracker.
 
 ### Component properties
 
@@ -74,5 +102,5 @@ To offer more relations, add values to the **Relationship** picklist (`Age_Profi
 
 ## Tests
 
-- Apex: `AgeProfileServiceTest`, `AgeTrackerControllerTest` (test data from `AgeTestDataFactory`). They run as a Standard User with the permission set, so CRUD, FLS and private sharing are enforced, including "cannot see or edit another user's people".
-- LWC Jest: `npm run test:unit`. `ageTrackerUtils` covers month-end and 29 February edge cases. The container test fakes the clock to check how the cards render and how they roll over to a new day.
+- Apex: `AgeProfileServiceTest`, `AgeTrackerControllerTest`, `AgeFamilyLinksTest` (test data from `AgeTestDataFactory`). They run as a Standard User with the permission set, so CRUD, FLS and private sharing are enforced, including "cannot see or edit another user's people".
+- LWC Jest: `npm run test:unit`. `ageTrackerUtils` covers month-end and 29 February edge cases. The container test fakes the clock to check how the cards render and how they roll over to a new day. `ageKinship` covers the Telugu terms (elder/younger, parallel and cross cousins, in-laws), and `ageFamilyTree` checks the layout: rows, no overlaps, which side each branch is on.

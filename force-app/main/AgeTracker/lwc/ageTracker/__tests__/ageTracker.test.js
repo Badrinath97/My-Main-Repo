@@ -5,6 +5,7 @@ import getRelationships from "@salesforce/apex/AgeTrackerController.getRelations
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
 import AgeCompareModal from "c/ageCompareModal";
+import AgeFamilyChartModal from "c/ageFamilyChartModal";
 import LightningConfirm from "lightning/confirm";
 
 jest.mock(
@@ -33,6 +34,11 @@ jest.mock(
 );
 jest.mock(
   "c/ageCompareModal",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+jest.mock(
+  "c/ageFamilyChartModal",
   () => ({ __esModule: true, default: { open: jest.fn() } }),
   { virtual: true }
 );
@@ -165,7 +171,7 @@ describe("c-age-tracker", () => {
     el.shadowRoot.querySelector('[data-id="add"]').click();
     await flush();
     expect(AgeProfileForm.open).toHaveBeenCalledWith(
-      expect.objectContaining({ label: "Add a person" })
+      expect.objectContaining({ label: "Add a person", people: PEOPLE })
     );
     expect(getProfiles).toHaveBeenCalledTimes(2);
   });
@@ -255,8 +261,11 @@ describe("c-age-tracker", () => {
     await flush();
     el.shadowRoot.querySelector('[data-id="compare"]').click();
     expect(AgeCompareModal.open).toHaveBeenCalledWith(
-      expect.objectContaining({ people: PEOPLE, firstId: undefined })
+      expect.objectContaining({ firstId: undefined })
     );
+    const passed = AgeCompareModal.open.mock.calls[0][0].people;
+    expect(passed.map((p) => p.id)).toEqual(PEOPLE.map((p) => p.id));
+    expect(passed[0].relationLabel).toBe("Amma · Mother");
     cards(el)[1].querySelector('[data-action="menu"]').click();
     await flush();
     cards(el)[1].querySelector('[data-action="compare"]').click();
@@ -272,5 +281,59 @@ describe("c-age-tracker", () => {
     expect(el.shadowRoot.querySelector('[data-id="compare"]').disabled).toBe(
       true
     );
+  });
+
+  it("opens the family chart with everyone", async () => {
+    const el = mount();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="family-chart"]').click();
+    expect(AgeFamilyChartModal.open).toHaveBeenCalledWith(
+      expect.objectContaining({ label: "Family chart", people: PEOPLE })
+    );
+  });
+
+  it("shows worked-out relations in Telugu and English for linked family", async () => {
+    getProfiles.mockResolvedValue([
+      {
+        id: "me",
+        name: "Badri",
+        birthDate: "1997-03-04",
+        relationship: "Self",
+        gender: "Male",
+        fatherId: "nanna"
+      },
+      {
+        id: "nanna",
+        name: "Nanna",
+        birthDate: "1962-01-01",
+        relationship: "Father",
+        gender: "Male",
+        fatherId: "thatha"
+      },
+      {
+        id: "thatha",
+        name: "Thatha",
+        birthDate: "1935-01-01",
+        relationship: "Other",
+        gender: "Male"
+      },
+      {
+        id: "babai",
+        name: "Babai",
+        birthDate: "1968-01-01",
+        relationship: "Other",
+        gender: "Male",
+        fatherId: "thatha"
+      }
+    ]);
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    const babai = cards(el).find((c) => c.dataset.id === "babai");
+    expect(babai.querySelector(".relation").textContent).toBe("Babai");
+    expect(babai.querySelector(".relation-detail").textContent).toBe(
+      "Father's younger brother"
+    );
+    // Stored as "Other", but chips and tones use the worked-out category.
+    expect(babai.className).toContain("tone_elder");
   });
 });

@@ -6,6 +6,8 @@ import getRelationships from "@salesforce/apex/AgeTrackerController.getRelations
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
 import AgeCompareModal from "c/ageCompareModal";
+import AgeFamilyChartModal from "c/ageFamilyChartModal";
+import { computeKinship, relationOf } from "c/ageKinship";
 import {
   birthdayProgress,
   calculateAge,
@@ -61,6 +63,8 @@ export default class AgeTracker extends LightningElement {
   @api hideAddButton = false;
 
   profiles = [];
+  /** id -> worked-out relation to Me (see ageKinship.computeKinship). */
+  kinship = new Map();
   relationships = [];
   today = todayParts();
   searchTerm = "";
@@ -148,6 +152,7 @@ export default class AgeTracker extends LightningElement {
     this.isLoading = true;
     try {
       this.profiles = (await getProfiles()) || [];
+      this.kinship = computeKinship(this.profiles);
       this.error = undefined;
     } catch (e) {
       this.error = reduceErrors(e);
@@ -167,7 +172,9 @@ export default class AgeTracker extends LightningElement {
           return null;
         }
         const next = nextBirthday(birth, today);
-        const group = relationGroup(p.relationship);
+        // Linked family get their worked-out relation; others keep the stored one.
+        const rel = this.relationFor(p);
+        const group = relationGroup(rel.category);
         const isSoon = !next.isToday && next.daysUntil <= SOON_DAYS;
         const progress = birthdayProgress(birth, today);
         const cardClasses = ["person", `tone_${group}`];
@@ -181,6 +188,11 @@ export default class AgeTracker extends LightningElement {
         }
         return {
           ...p,
+          relationship: rel.category,
+          relationLabel: rel.pill,
+          relationDetail: rel.detail,
+          hasRelationDetail: Boolean(rel.detail),
+          relationTitle: rel.title,
           age,
           next,
           isSoon,
@@ -217,6 +229,7 @@ export default class AgeTracker extends LightningElement {
         (!term ||
           (p.name || "").toLowerCase().includes(term) ||
           (p.relationship || "").toLowerCase().includes(term) ||
+          (p.relationTitle || "").toLowerCase().includes(term) ||
           (p.notes || "").toLowerCase().includes(term))
     );
     const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
@@ -305,6 +318,11 @@ export default class AgeTracker extends LightningElement {
   /** Comparing needs at least two people. */
   get canCompare() {
     return this.people.length >= 2;
+  }
+
+  /** The chart needs at least one person; it explains what to link when it is empty. */
+  get chartDisabled() {
+    return !this.hasPeople;
   }
 
   get compareDisabled() {
@@ -440,11 +458,39 @@ export default class AgeTracker extends LightningElement {
     this.openCompare(event.currentTarget.dataset.id);
   }
 
+  handleFamilyChart() {
+    AgeFamilyChartModal.open({
+      size: "full",
+      label: "Family chart",
+      people: this.profiles
+    });
+  }
+
+  /**
+   * What a card shows for the relation: Telugu term in the pill with the
+   * English underneath ("Babai" / "Father’s younger brother"), or just the
+   * English when there is no Telugu term.
+   */
+  relationFor(person) {
+    const rel = relationOf(person, this.kinship.get(person.id));
+    const telugu = rel.telugu && rel.telugu !== rel.english ? rel.telugu : "";
+    return {
+      category: rel.category,
+      english: rel.english,
+      pill: telugu || rel.english,
+      detail: telugu ? rel.english : "",
+      title: telugu ? `${telugu} · ${rel.english}` : rel.english
+    };
+  }
+
   openCompare(firstId) {
     AgeCompareModal.open({
       size: "small",
       label: "Compare ages",
-      people: this.profiles,
+      people: this.profiles.map((p) => ({
+        ...p,
+        relationLabel: this.relationFor(p).title
+      })),
       firstId
     });
   }
@@ -461,7 +507,8 @@ export default class AgeTracker extends LightningElement {
       size: "small",
       label,
       record,
-      relationships: this.relationships
+      relationships: this.relationships,
+      people: this.profiles
     });
     if (saved) {
       this.toast(`${saved.name} saved`, "success");
