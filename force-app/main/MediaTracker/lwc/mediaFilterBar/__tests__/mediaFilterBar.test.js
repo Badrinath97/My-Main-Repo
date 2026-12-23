@@ -21,6 +21,12 @@ function render(props = {}) {
   return element;
 }
 
+/** Choose an option on a native select and fire its change event. */
+function pick(select, value) {
+  select.value = value;
+  select.dispatchEvent(new CustomEvent("change"));
+}
+
 describe("c-media-filter-bar", () => {
   afterEach(() => {
     while (document.body.firstChild) {
@@ -35,12 +41,10 @@ describe("c-media-filter-bar", () => {
     element.addEventListener("filterchange", handler);
 
     const typeCombo = element.shadowRoot.querySelector(
-      'lightning-combobox[data-id="type"]'
+      'select[data-id="type"]'
     );
     expect(typeCombo.value).toBe("Anime");
-    typeCombo.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "__all__" } })
-    );
+    pick(typeCombo, "__all__");
 
     expect(handler.mock.calls[0][0].detail).toEqual({ mediaType: "" });
   });
@@ -50,9 +54,7 @@ describe("c-media-filter-bar", () => {
     const handler = jest.fn();
     element.addEventListener("filterchange", handler);
 
-    element.shadowRoot
-      .querySelector('lightning-combobox[data-id="sort"]')
-      .dispatchEvent(new CustomEvent("change", { detail: { value: "title" } }));
+    pick(element.shadowRoot.querySelector('select[data-id="sort"]'), "title");
 
     expect(handler.mock.calls[0][0].detail).toEqual({
       sortBy: "title",
@@ -65,12 +67,12 @@ describe("c-media-filter-bar", () => {
     const element = render();
     const handler = jest.fn();
     element.addEventListener("filterchange", handler);
-    const search = element.shadowRoot.querySelector("lightning-input");
+    const search = element.shadowRoot.querySelector('input[data-id="search"]');
 
     search.value = "fri";
-    search.dispatchEvent(new CustomEvent("change"));
+    search.dispatchEvent(new CustomEvent("input"));
     search.value = "frieren";
-    search.dispatchEvent(new CustomEvent("change"));
+    search.dispatchEvent(new CustomEvent("input"));
     expect(handler).not.toHaveBeenCalled();
 
     jest.advanceTimersByTime(300);
@@ -83,19 +85,17 @@ describe("c-media-filter-bar", () => {
       typeOptions: [{ label: "Anime", value: "Anime" }]
     });
     expect(
-      element.shadowRoot.querySelector('lightning-combobox[data-id="type"]')
+      element.shadowRoot.querySelector('select[data-id="type"]')
     ).toBeNull();
   });
 
   it("hides language and collection filters until there are options", () => {
     const element = render();
     expect(
-      element.shadowRoot.querySelector('lightning-combobox[data-id="language"]')
+      element.shadowRoot.querySelector('select[data-id="language"]')
     ).toBeNull();
     expect(
-      element.shadowRoot.querySelector(
-        'lightning-combobox[data-id="collection"]'
-      )
+      element.shadowRoot.querySelector('select[data-id="collection"]')
     ).toBeNull();
   });
 
@@ -108,17 +108,14 @@ describe("c-media-filter-bar", () => {
     element.addEventListener("filterchange", handler);
 
     const collectionCombo = element.shadowRoot.querySelector(
-      'lightning-combobox[data-id="collection"]'
+      'select[data-id="collection"]'
     );
-    collectionCombo.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "c01" } })
+    pick(collectionCombo, "c01");
+    pick(collectionCombo, "__all__");
+    pick(
+      element.shadowRoot.querySelector('select[data-id="language"]'),
+      "Hindi"
     );
-    collectionCombo.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "__all__" } })
-    );
-    element.shadowRoot
-      .querySelector('lightning-combobox[data-id="language"]')
-      .dispatchEvent(new CustomEvent("change", { detail: { value: "Hindi" } }));
 
     expect(handler.mock.calls[0][0].detail).toEqual({
       collectionId: "c01",

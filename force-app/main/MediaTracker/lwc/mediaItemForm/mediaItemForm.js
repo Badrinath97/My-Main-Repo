@@ -47,6 +47,38 @@ const DATE_FIELDS = ["startDate", "completedDate", "airedDate"];
 
 /** Opt-in fields: shown only for types listing them in Extra_Form_Fields__c. */
 const EXTRA_FIELDS = ["airedDate"];
+/** Draft fields bound to plain inputs; shown as "" when empty. */
+const INPUT_FIELDS = [
+  "title",
+  "rating",
+  "releaseYear",
+  "genre",
+  "platform",
+  "platformUrl",
+  "airedDate",
+  "startDate",
+  "completedDate",
+  "progressCurrent",
+  "progressTotal",
+  "collectionOrder",
+  "posterUrl"
+];
+
+/** Fields that can show an inline error (keys of the validation result). */
+const VALIDATED_FIELDS = [
+  "title",
+  "mediaType",
+  "status",
+  "rating",
+  "releaseYear",
+  "platformUrl",
+  "progressCurrent",
+  "progressTotal",
+  "collectionOrder",
+  "newCollectionName",
+  "posterUrl"
+];
+
 const READ_ONLY_FIELDS = [
   "progressPercent",
   "lastModifiedDate",
@@ -59,6 +91,11 @@ const READ_ONLY_FIELDS = [
  *   const saved = await MediaItemForm.open({ size: 'medium', label, item, typeConfigs, statusOptions,
  *     defaultMediaType, languageOptions, collections, collectionTypeOptions, defaultCollectionId });
  * Resolves with the saved MediaItemData, or undefined if cancelled.
+ *
+ * Styled to match the dark tracker: only <lightning-modal-body> is used and
+ * fields are plain <input>/<select>/<textarea>, so validation is done here
+ * (see validation) rather than by reportValidity(). Errors show after the
+ * first Save attempt and then update as the user types.
  */
 export default class MediaItemForm extends LightningModal {
   /** Existing MediaItemData to edit; omit to create. */
@@ -82,6 +119,8 @@ export default class MediaItemForm extends LightningModal {
   newCollection = { name: "", collectionType: null, parentId: null };
   isSaving = false;
   error;
+  /** Set by the first Save attempt; inline errors show from then on. */
+  submitted = false;
 
   _seasonKey = 0;
 
@@ -111,9 +150,45 @@ export default class MediaItemForm extends LightningModal {
     }));
   }
 
+  /** Textareas already given their starting text (LWC can't bind a textarea value). */
+  _seededTextareas = new WeakSet();
+
+  renderedCallback() {
+    // Fill each textarea once, when it first appears (it may be shown later,
+    // e.g. after switching type); after that the user's typing drives draft.
+    this.template.querySelectorAll("textarea[data-field]").forEach((el) => {
+      if (!this._seededTextareas.has(el)) {
+        this._seededTextareas.add(el);
+        el.value = this.draft[el.dataset.field] ?? "";
+      }
+    });
+  }
+
   nextSeasonKey() {
     this._seasonKey += 1;
     return `new-${this._seasonKey}`;
+  }
+
+  // ------------------------------------------------------------ display
+
+  get isEdit() {
+    return Boolean(this.item?.id);
+  }
+
+  get heading() {
+    return this.label || (this.isEdit ? "Edit item" : "Add to your list");
+  }
+
+  get subheading() {
+    return this.isEdit
+      ? "Update its details, progress and collection."
+      : "Track something you are watching, reading or playing.";
+  }
+
+  /** Draft values for the plain inputs ("" instead of null/undefined). */
+  get v() {
+    const d = this.draft;
+    return Object.fromEntries(INPUT_FIELDS.map((f) => [f, d[f] ?? ""]));
   }
 
   get typeOptions() {
@@ -127,6 +202,181 @@ export default class MediaItemForm extends LightningModal {
     return this.statusOptions?.length
       ? this.statusOptions
       : Object.values(STATUS).map((value) => ({ label: value, value }));
+  }
+
+  get typeSelectOptions() {
+    return withSelected(this.typeOptions, this.draft.mediaType);
+  }
+
+  get statusSelectOptions() {
+    return withSelected(this.resolvedStatusOptions, this.draft.status);
+  }
+
+  get languageSelectOptions() {
+    return withSelected(this.languageComboOptions, this.languageValue);
+  }
+
+  get collectionSelectOptions() {
+    return withSelected(this.collectionComboOptions, this.collectionValue);
+  }
+
+  get newCollectionTypeOptions() {
+    return withSelected(
+      [
+        { label: "Choose a type", value: "" },
+        ...(this.collectionTypeOptions || [])
+      ],
+      this.newCollection.collectionType || ""
+    );
+  }
+
+  get newCollectionParentSelectOptions() {
+    return withSelected(
+      this.newCollectionParentOptions,
+      this.newCollectionParentValue
+    );
+  }
+
+  // --------------------------------------------------------- validation
+
+  /**
+   * Every problem in the draft, for the fields currently shown:
+   * { fields: { title: "..." }, seasons: [{ number: "..." }], movies: [{ name: "..." }] }.
+   * Hidden fields are not checked: the user could not fix them.
+   */
+  get validation() {
+    const d = this.draft;
+    const vis = this.visible;
+    const fields = {};
+
+    if (!(d.title || "").trim()) {
+      fields.title = "Enter a title.";
+    }
+    if (!d.mediaType) {
+      fields.mediaType = "Choose a type.";
+    }
+    if (!d.status) {
+      fields.status = "Choose a status.";
+    }
+    if (vis.rating && isFilled(d.rating)) {
+      const rating = Number(d.rating);
+      if (Number.isNaN(rating) || rating < 0 || rating > 10) {
+        fields.rating = "Use a number from 0 to 10.";
+      } else if (Math.round(rating * 2) !== rating * 2) {
+        fields.rating = "Use steps of 0.5, e.g. 7.5.";
+      }
+    }
+    if (vis.releaseYear && isFilled(d.releaseYear)) {
+      const year = Number(d.releaseYear);
+      if (!Number.isInteger(year) || year < 1800 || year > 2200) {
+        fields.releaseYear = "Enter a year between 1800 and 2200.";
+      }
+    }
+    if (this.showPlatformUrl && isFilled(d.platformUrl)) {
+      if (!isWebUrl(d.platformUrl)) {
+        fields.platformUrl = "Start the link with https:// (or http://).";
+      }
+    }
+    if (this.showOverallProgress) {
+      const current = negativeError(d.progressCurrent);
+      const total = negativeError(d.progressTotal);
+      if (current) {
+        fields.progressCurrent = current;
+      } else if (
+        isFilled(d.progressCurrent) &&
+        isFilled(d.progressTotal) &&
+        !total &&
+        Number(d.progressCurrent) > Number(d.progressTotal)
+      ) {
+        fields.progressCurrent = `Can't be more than the total (${d.progressTotal}).`;
+      }
+      if (total) {
+        fields.progressTotal = total;
+      }
+    }
+    if (this.showCollectionOrder) {
+      const order = negativeError(d.collectionOrder);
+      if (order) {
+        fields.collectionOrder = order;
+      }
+    }
+    if (this.showNewCollection && !(this.newCollection.name || "").trim()) {
+      fields.newCollectionName = "Name the new collection.";
+    }
+    if (vis.posterUrl && isFilled(d.posterUrl) && !isWebUrl(d.posterUrl)) {
+      fields.posterUrl = "Start the address with https:// (or http://).";
+    }
+
+    const seasons = this.tracksSeasons
+      ? d.seasons.map((s) => this.seasonErrors(s))
+      : [];
+    const movies = this.tracksMovies ? d.movies.map((m) => movieErrors(m)) : [];
+    return { fields, seasons, movies };
+  }
+
+  seasonErrors(s) {
+    const errors = {};
+    if (!isFilled(s.seasonNumber)) {
+      errors.number = "Required.";
+    } else {
+      const number = negativeError(s.seasonNumber);
+      if (number) {
+        errors.number = number;
+      }
+    }
+    const count = negativeError(s.episodeCount);
+    if (count) {
+      errors.count = count;
+    }
+    const watched = negativeError(s.episodesWatched);
+    if (watched) {
+      errors.watched = watched;
+    } else if (
+      !count &&
+      isFilled(s.episodeCount) &&
+      isFilled(s.episodesWatched) &&
+      Number(s.episodesWatched) > Number(s.episodeCount)
+    ) {
+      errors.watched = `Max ${s.episodeCount}.`;
+    }
+    if (
+      this.visible.seasonAiredDate &&
+      this.visible.seasonCompletedDate &&
+      s.airedDate &&
+      s.completedDate &&
+      s.completedDate < s.airedDate
+    ) {
+      errors.completed = "Must be on or after the aired date.";
+    }
+    return errors;
+  }
+
+  get hasErrors() {
+    const { fields, seasons, movies } = this.validation;
+    return (
+      Object.keys(fields).length > 0 ||
+      [...seasons, ...movies].some((row) => Object.keys(row).length > 0)
+    );
+  }
+
+  /**
+   * Per-field display state: { title: { cls, error, invalid } }. Errors only
+   * show once the user has tried to save.
+   */
+  get f() {
+    const fields = this.submitted ? this.validation.fields : {};
+    return Object.fromEntries(
+      VALIDATED_FIELDS.map((key) => [key, fieldState(fields[key])])
+    );
+  }
+
+  get alertMessage() {
+    if (this.error) {
+      return this.error;
+    }
+    return this.submitted && this.hasErrors
+      ? "Some fields need attention. Fix the ones marked in red, then save again."
+      : null;
   }
 
   get currentConfig() {
@@ -185,11 +435,19 @@ export default class MediaItemForm extends LightningModal {
   }
 
   get movieRows() {
-    return this.draft.movies.map((movie, index) => ({
-      ...movie,
-      index,
-      label: `Movie ${index + 1}`
-    }));
+    const errors = this.submitted ? this.validation.movies : [];
+    return this.draft.movies.map((movie, index) => {
+      const nameError = errors[index]?.name;
+      return {
+        ...movie,
+        index,
+        label: `Movie ${index + 1}`,
+        nameValue: movie.name ?? "",
+        airedValue: movie.airedDate ?? "",
+        nameError,
+        nameCls: cellClass("cell_title", nameError)
+      };
+    });
   }
 
   get movieSummary() {
@@ -204,11 +462,30 @@ export default class MediaItemForm extends LightningModal {
   }
 
   get seasonRows() {
-    return this.draft.seasons.map((season, index) => ({
-      ...season,
-      index,
-      maxWatched: season.episodeCount ?? undefined
-    }));
+    const errors = this.submitted ? this.validation.seasons : [];
+    return this.draft.seasons.map((season, index) => {
+      const e = errors[index] || {};
+      return {
+        ...season,
+        index,
+        numberValue: season.seasonNumber ?? "",
+        nameValue: season.name ?? "",
+        countValue: season.episodeCount ?? "",
+        watchedValue: season.episodesWatched ?? "",
+        airedValue: season.airedDate ?? "",
+        completedValue: season.completedDate ?? "",
+        numberError: e.number,
+        countError: e.count,
+        watchedError: e.watched,
+        completedError: e.completed,
+        numberCls: cellClass("cell_number", e.number),
+        nameCls: cellClass("cell_name"),
+        countCls: cellClass("cell_count", e.count),
+        watchedCls: cellClass("cell_count", e.watched),
+        airedCls: cellClass("cell_date"),
+        completedCls: cellClass("cell_date", e.completed)
+      };
+    });
   }
 
   get seasonSummary() {
@@ -277,10 +554,6 @@ export default class MediaItemForm extends LightningModal {
   get progressTotalLabel() {
     const unit = this.currentConfig?.progressUnit;
     return unit ? `Total ${unit.toLowerCase()}` : "Total";
-  }
-
-  get progressMax() {
-    return this.draft.progressTotal || undefined;
   }
 
   get isCompleted() {
@@ -353,9 +626,9 @@ export default class MediaItemForm extends LightningModal {
   handleChange(event) {
     const field = event.target.dataset.field;
     let value =
-      event.target.type === "toggle" || event.target.type === "checkbox"
+      event.target.type === "checkbox"
         ? event.target.checked
-        : event.detail.value;
+        : event.target.value;
     if (value === NONE) {
       value = null;
     }
@@ -363,8 +636,8 @@ export default class MediaItemForm extends LightningModal {
   }
 
   handleNewCollectionChange(event) {
-    let value = event.detail.value;
-    if (value === NONE) {
+    let value = event.target.value;
+    if (value === NONE || value === "") {
       value = null;
     }
     this.newCollection = {
@@ -396,7 +669,7 @@ export default class MediaItemForm extends LightningModal {
     const index = Number(event.target.dataset.index);
     const field = event.target.dataset.seasonField;
     const seasons = [...this.draft.seasons];
-    seasons[index] = { ...seasons[index], [field]: event.detail.value };
+    seasons[index] = { ...seasons[index], [field]: event.target.value };
     this.draft = { ...this.draft, seasons };
   }
 
@@ -422,7 +695,7 @@ export default class MediaItemForm extends LightningModal {
     const index = Number(event.target.dataset.index);
     const field = event.target.dataset.movieField;
     const value =
-      field === "watched" ? event.target.checked : event.detail.value;
+      field === "watched" ? event.target.checked : event.target.value;
     const movies = [...this.draft.movies];
     movies[index] = { ...movies[index], [field]: value };
     this.draft = { ...this.draft, movies };
@@ -440,18 +713,16 @@ export default class MediaItemForm extends LightningModal {
     this.close();
   }
 
+  /** The form submits on Save (and on Enter in a text field). */
+  handleSubmit(event) {
+    event.preventDefault();
+    this.handleSave();
+  }
+
   async handleSave() {
-    const inputs = [
-      ...this.template.querySelectorAll(
-        "[data-field], [data-season-field], [data-movie-field], [data-collection-field]"
-      )
-    ];
-    // reportValidity() on every input so all errors are shown at once
-    const allValid = inputs
-      .filter((input) => typeof input.reportValidity === "function")
-      .map((input) => input.reportValidity())
-      .every(Boolean);
-    if (!allValid) {
+    // Show every error at once; they then update live as the user types.
+    this.submitted = true;
+    if (this.hasErrors || this.isSaving) {
       return;
     }
 
@@ -528,6 +799,50 @@ export default class MediaItemForm extends LightningModal {
     }
     return payload;
   }
+}
+
+/** Options for a native <select>: selected is true or null (attribute removed). */
+function withSelected(options, value) {
+  return (options || []).map((o) => ({
+    ...o,
+    selected: o.value === value ? true : null
+  }));
+}
+
+function movieErrors(movie) {
+  return (movie.name || "").trim() ? {} : { name: "Enter the movie title." };
+}
+
+function isFilled(value) {
+  return value !== null && value !== undefined && String(value).trim() !== "";
+}
+
+function isWebUrl(value) {
+  return /^https?:\/\/\S+$/i.test(String(value).trim());
+}
+
+/** "Can't be negative." / "Enter a whole number." for a filled count, else undefined. */
+function negativeError(value) {
+  if (!isFilled(value)) {
+    return undefined;
+  }
+  const n = Number(value);
+  if (Number.isNaN(n) || !Number.isInteger(n)) {
+    return "Enter a whole number.";
+  }
+  return n < 0 ? "Can't be negative." : undefined;
+}
+
+function fieldState(error) {
+  return {
+    cls: error ? "field field_invalid" : "field",
+    error,
+    invalid: String(Boolean(error))
+  };
+}
+
+function cellClass(cell, error) {
+  return `field cell ${cell}${error ? " field_invalid" : ""}`;
 }
 
 function toNumber(value, integer) {

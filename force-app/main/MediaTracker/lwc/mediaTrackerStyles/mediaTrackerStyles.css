@@ -1,107 +1,505 @@
 /*
- * Shared Media Tracker styles. Import in a component's CSS with:
- *   @import 'c/mediaTrackerStyles';
- * Status keys come from mediaTrackerUtils.statusKey().
+ * Media Tracker - glossy matte black theme (same look as the Age Tracker).
+ * CSS-only module; import with  @import "c/mediaTrackerStyles";
+ * (jest.config.js maps it for unit tests).
+ *
+ * Layers, back to front:
+ *   .shell / .panel  matte black base with a soft sheen across the top and
+ *                    faint coloured glows in the corners
+ *   .glass           smoked glass: translucent white over the black, blurred
+ *   .gloss           buttons in partial glass: a bright reflection on the
+ *                    upper half only, tinted by the button's colour, with a
+ *                    soft glow beneath
+ *
+ * Controls are plain HTML (input, select, textarea, button) styled here:
+ * lightning-* base components draw light-theme internals that cannot be
+ * restyled on black. Status keys come from mediaTrackerUtils.statusKey().
  */
+:host {
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #f472b6;
+  --accent-rgb: 244, 114, 182;
+  --violet: #a78bfa;
+  --violet-rgb: 167, 139, 250;
+  --sky-rgb: 56, 189, 248;
+  --emerald-rgb: 52, 211, 153;
+  --amber-rgb: 251, 191, 36;
+  --danger: #fca5a5;
+  --danger-rgb: 239, 68, 68;
+
+  /* lightning-icon: light grey on black unless a control sets its own ink. */
+  --slds-c-icon-color-foreground-default: var(--ink-soft);
+
+  /*
+   * Dialogs: SLDS hooks are inherited by lightning-modal-body's internals.
+   * They turn the white dialog surface black and drop its padding (the
+   * .panel adds its own). Component (--slds-c-*) and SLDS 2 global surface
+   * (--slds-g-*) hooks are both set, so it works under either theme.
+   */
+  --slds-c-modal-content-color-background: #0b0b0d;
+  --slds-c-modal-content-text-color: #f4f4f5;
+  --slds-c-modal-content-spacing-block-start: 0;
+  --slds-c-modal-content-spacing-block-end: 0;
+  --slds-c-modal-content-spacing-inline-start: 0;
+  --slds-c-modal-content-spacing-inline-end: 0;
+  --slds-g-color-surface-container-1: #0b0b0d;
+  --slds-g-color-surface-1: #0b0b0d;
+}
+
+/* ------------------------------------------------- shell (page) & panel */
+
+/* The tracker's background: matte black with corner glows. */
+.shell {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  background:
+    radial-gradient(
+      60rem 22rem at 0% 0%,
+      rgba(var(--violet-rgb), 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 24rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.08),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 45%, #050506 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 30px 60px -30px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* The same surface inside a dialog (lightning-modal-body). */
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.75rem;
+  color: var(--ink);
+  background:
+    radial-gradient(
+      36rem 16rem at 0% 0%,
+      rgba(var(--violet-rgb), 0.14),
+      transparent 60%
+    ),
+    radial-gradient(
+      30rem 16rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.1),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 50%, #050506 100%);
+}
+
+/* Gloss: a soft reflection across the top of the black surface. */
+.shell::before,
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 12rem;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Big glossy title, white fading to grey. */
+.title-gloss {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtitle-soft {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* Small uppercase heading for a group of fields or a section. */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(var(--danger-rgb), 0.15);
+  border: 1px solid rgba(var(--danger-rgb), 0.45);
+  color: #fecaca;
+  font-size: 0.875rem;
+}
+
+/* ------------------------------------------------------------ glass panel */
+/* Smoked glass card or panel on the black. */
+.glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.02)
+  );
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* Dark glass for chips laid over posters. */
+.glass-dark {
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- fields */
+/* Plain HTML form fields in the dark theme. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.req {
+  color: var(--accent);
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+/* Help text under a field. */
+.help {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+.input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  color-scheme: dark; /* dark date pickers and number spinners */
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input::placeholder {
+  color: var(--ink-faint);
+}
+
+.input:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.input:focus {
+  outline: none;
+  border-color: rgba(var(--violet-rgb), 0.8);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(var(--violet-rgb), 0.25);
+}
+
+.input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+textarea.input {
+  height: auto;
+  min-height: 5.5rem;
+  padding: 0.7rem 0.95rem;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+/* Native select with its own chevron; options get a dark list. */
+.select {
+  position: relative;
+  display: block;
+}
+
+.select::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--ink-soft);
+  border-bottom: 2px solid var(--ink-soft);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+select.input option {
+  background: #18181b;
+  color: var(--ink);
+}
+
+/* Compact pill-shaped variant (toolbars). */
+.input_pill {
+  height: 2.375rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.error {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.field_invalid .input {
+  border-color: rgba(var(--danger-rgb), 0.75);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(var(--danger-rgb), 0.18);
+}
+
+/* Checkbox and toggle rows. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.check input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--violet);
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ ⋮ menus */
+/* A small dark-glass popover under its button. */
+.menu {
+  position: relative;
+}
+
+.menu__list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.375rem);
+  z-index: 20;
+  min-width: 10rem;
+  padding: 0.3rem;
+  border-radius: 0.75rem;
+  background: rgba(24, 24, 27, 0.94);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+  --slds-c-icon-color-foreground-default: var(--ink-soft);
+}
+
+.menu__item:hover,
+.menu__item:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.menu__item_danger {
+  color: var(--danger);
+  --slds-c-icon-color-foreground-default: var(--danger);
+}
+
+.menu__item_danger:hover,
+.menu__item_danger:focus-visible {
+  background: rgba(var(--danger-rgb), 0.18);
+}
 
 /* ---------------------------------------------------------- status pills */
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.5rem;
+  padding: 0.125rem 0.55rem;
   border-radius: 999px;
+  border: 1px solid transparent;
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.25rem;
   white-space: nowrap;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .pill_planned,
 .pill_other {
-  background: #eef1f6;
-  color: #3e4c63;
+  background: rgba(161, 161, 170, 0.22);
+  border-color: rgba(161, 161, 170, 0.45);
+  color: #e4e4e7;
 }
 
 .pill_progress {
-  background: #e3f0ff;
-  color: #0b5cab;
+  background: rgba(var(--sky-rgb), 0.22);
+  border-color: rgba(var(--sky-rgb), 0.55);
+  color: #bae6fd;
 }
 
 .pill_hold {
-  background: #fff1d6;
-  color: #8c4b02;
+  background: rgba(var(--amber-rgb), 0.2);
+  border-color: rgba(var(--amber-rgb), 0.55);
+  color: #fde68a;
 }
 
 .pill_completed {
-  background: #dcf5e6;
-  color: #1b6e3a;
+  background: rgba(var(--emerald-rgb), 0.2);
+  border-color: rgba(var(--emerald-rgb), 0.55);
+  color: #a7f3d0;
 }
 
 .pill_dropped {
-  background: #fde4e4;
-  color: #a61a1a;
+  background: rgba(var(--danger-rgb), 0.2);
+  border-color: rgba(var(--danger-rgb), 0.55);
+  color: #fecaca;
 }
 
 /* --------------------------------------------------------- progress bars */
 .track {
-  height: 6px;
+  height: 0.375rem;
   border-radius: 999px;
-  background: var(--slds-g-color-neutral-base-90, #e5e5e5);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
 .fill {
+  display: block;
   height: 100%;
   border-radius: inherit;
-  background: #1b96ff;
+  background: linear-gradient(90deg, rgba(var(--sky-rgb), 0.35), #38bdf8);
+  box-shadow: 0 0 12px rgba(var(--sky-rgb), 0.8);
   transition: width 0.3s ease;
 }
 
 .fill_planned,
 .fill_other {
-  background: #8e9bb0;
+  background: linear-gradient(90deg, rgba(161, 161, 170, 0.3), #a1a1aa);
+  box-shadow: none;
 }
 
 .fill_progress {
-  background: linear-gradient(90deg, #1b96ff, #5a7cf9);
+  background: linear-gradient(90deg, rgba(var(--sky-rgb), 0.35), #38bdf8);
+  box-shadow: 0 0 12px rgba(var(--sky-rgb), 0.8);
 }
 
 .fill_hold {
-  background: #dd7a01;
+  background: linear-gradient(90deg, rgba(var(--amber-rgb), 0.35), #fbbf24);
+  box-shadow: 0 0 12px rgba(var(--amber-rgb), 0.8);
 }
 
 .fill_completed {
-  background: linear-gradient(90deg, #2e844a, #45c65a);
+  background: linear-gradient(90deg, rgba(var(--emerald-rgb), 0.35), #34d399);
+  box-shadow: 0 0 12px rgba(var(--emerald-rgb), 0.8);
 }
 
 .fill_dropped {
-  background: #ba0517;
+  background: linear-gradient(90deg, rgba(var(--danger-rgb), 0.35), #f87171);
+  box-shadow: 0 0 12px rgba(var(--danger-rgb), 0.8);
 }
 
 /* ------------------------------------------- poster placeholder colours */
+/* Deep, glowing gradients that sit well on black. */
 .theme_0 {
-  background: linear-gradient(135deg, #5a67d8, #9f7aea);
+  background: linear-gradient(135deg, #4c1d95, #a78bfa);
 }
 
 .theme_1 {
-  background: linear-gradient(135deg, #ed64a6, #f6ad55);
+  background: linear-gradient(135deg, #831843, #f472b6);
 }
 
 .theme_2 {
-  background: linear-gradient(135deg, #38b2ac, #4299e1);
+  background: linear-gradient(135deg, #0c4a6e, #38bdf8);
 }
 
 .theme_3 {
-  background: linear-gradient(135deg, #f56565, #ed8936);
+  background: linear-gradient(135deg, #7c2d12, #fb923c);
 }
 
 .theme_4 {
-  background: linear-gradient(135deg, #48bb78, #38b2ac);
+  background: linear-gradient(135deg, #064e3b, #34d399);
 }
 
 .theme_5 {
-  background: linear-gradient(135deg, #2d3748, #667eea);
+  background: linear-gradient(135deg, #1e1b4b, #818cf8);
 }
 
 /* ---------------------------------------------------------------- rating */
@@ -110,113 +508,35 @@
   align-items: center;
   gap: 0.125rem;
   font-weight: 700;
-  color: #b7791f;
-}
-
-/* ----------------------------------------------------------------- glass */
-/* Frosted panel. Looks best over the tinted .surface in c-media-tracker. */
-.glass {
-  background: rgba(255, 255, 255, 0.62);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow:
-    0 8px 24px -14px rgba(30, 41, 99, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-/* Dark glass for chips laid over posters. */
-.glass-dark {
-  background: rgba(15, 23, 42, 0.5);
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
-  backdrop-filter: blur(8px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fff;
+  color: #fcd34d;
 }
 
 /* --------------------------------------------------------------- buttons */
 /*
- * Colour language used across the tracker:
- *   light blue  = Save
- *   light green = Add (Add, Add season, Add movie, New collection, +1)
- *   indigo      = current view / selected toggle
- *   pink        = favourite
- *   amber       = remove progress (-1)
- * Icon buttons are glossy "bubbles" that glow on hover.
+ * Colour language (dark-glass tints):
+ *   pink -> violet = primary (Add)
+ *   sky            = Save
+ *   emerald        = Add season / movie / collection, +1
+ *   violet         = current view / selected toggle, Edit
+ *   pink           = favourite
+ *   amber          = remove progress (-1)
+ *   red            = delete
+ *   clear glass    = everything else
  */
-
-/*
- * Base lightning-button components are coloured through SLDS styling hooks
- * set on their host element; the glow is a shadow on the host itself.
- */
-.btn-save,
-.btn-add {
-  display: inline-block;
-  border-radius: 999px;
-  --slds-c-button-radius-border: 999px;
-  --slds-c-button-brand-text-color: #fff;
-  --slds-c-button-brand-text-color-hover: #fff;
-  transition: box-shadow 0.2s ease;
+button {
+  font: inherit;
+  cursor: pointer;
 }
 
-.btn-save {
-  --slds-c-button-brand-color-background: #4ba3f7;
-  --slds-c-button-brand-color-border: #4ba3f7;
-  --slds-c-button-brand-color-background-hover: #2f8ff0;
-  --slds-c-button-brand-color-border-hover: #2f8ff0;
-  box-shadow: 0 4px 14px -4px rgba(75, 163, 247, 0.75);
+button:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
 }
 
-.btn-save:hover {
-  box-shadow: 0 0 18px 2px rgba(75, 163, 247, 0.55);
-}
-
-.btn-add {
-  --slds-c-button-brand-color-background: #3cc47c;
-  --slds-c-button-brand-color-border: #3cc47c;
-  --slds-c-button-brand-color-background-hover: #27ad68;
-  --slds-c-button-brand-color-border-hover: #27ad68;
-  box-shadow: 0 4px 14px -4px rgba(60, 196, 124, 0.75);
-}
-
-.btn-add:hover {
-  box-shadow: 0 0 18px 2px rgba(60, 196, 124, 0.5);
-}
-
-.btn-neutral {
-  --slds-c-button-color-background: rgba(255, 255, 255, 0.75);
-  --slds-c-button-color-background-hover: #eef2ff;
-  --slds-c-button-color-border: rgba(99, 102, 241, 0.22);
-  --slds-c-button-color-border-hover: #a5b4fc;
-  --slds-c-button-text-color: #64748b;
-  --slds-c-button-text-color-hover: #4f46e5;
-}
-
-.btn-round {
-  --slds-c-button-radius-border: 999px;
-}
-
-/* Soft glow around a base icon button (e.g. lightning-button-menu). */
-.glow-host {
-  display: inline-flex;
-  border-radius: 999px;
-  box-shadow: 0 2px 10px -2px rgba(99, 102, 241, 0.45);
-  transition: box-shadow 0.2s ease;
-}
-
-.glow-host:hover {
-  box-shadow: 0 0 14px 2px rgba(99, 102, 241, 0.45);
-}
-
-/* ----------------------------------------------- glossy icon buttons */
-/* A plain <button> holding a lightning-icon or a character such as ♥. */
+/* Round icon button (a plain <button> holding a lightning-icon or a glyph). */
 .gloss {
-  --gloss-top: #ffffff;
-  --gloss-mid: #eef2ff;
-  --gloss-bottom: #c7d2fe;
-  --gloss-edge: rgba(129, 140, 248, 0.5);
-  --gloss-ink: #4f46e5;
-  --gloss-glow: rgba(99, 102, 241, 0.5);
+  --glass-rgb: 255, 255, 255;
+  --gloss-ink: #fff;
   --slds-c-icon-color-foreground-default: var(--gloss-ink);
   position: relative;
   display: inline-flex;
@@ -226,180 +546,207 @@
   width: 2rem;
   height: 2rem;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--gloss-edge);
   border-radius: 999px;
-  background: radial-gradient(
-    120% 100% at 50% 0%,
-    var(--gloss-top) 0%,
-    var(--gloss-mid) 45%,
-    var(--gloss-bottom) 100%
-  );
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: var(--gloss-ink);
-  font: inherit;
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1;
-  cursor: pointer;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
   box-shadow:
-    0 2px 8px -2px var(--gloss-glow),
-    inset 0 -2px 4px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.2s ease,
-    filter 0.2s ease;
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
 }
 
-/* The glossy highlight across the top half. */
-.gloss::before {
-  content: "";
-  position: absolute;
-  top: 1px;
-  left: 12%;
-  right: 12%;
-  height: 46%;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.95),
-    rgba(255, 255, 255, 0.05)
-  );
-  pointer-events: none;
-}
-
-.gloss:hover {
+.gloss:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: saturate(1.15);
+  background-color: rgba(var(--glass-rgb), 0.16);
   box-shadow:
-    0 0 14px 2px var(--gloss-glow),
-    inset 0 -2px 4px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
 }
 
-.gloss:focus-visible {
-  outline: 2px solid #6366f1;
-  outline-offset: 2px;
+.gloss:active {
+  transform: translateY(0);
 }
 
 .gloss:disabled {
-  opacity: 0.4;
   cursor: default;
+  opacity: 0.45;
   transform: none;
-  filter: grayscale(0.6);
-  box-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .gloss_small {
   width: 1.75rem;
   height: 1.75rem;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
-/* Selected toggle (current view). */
-.gloss_on {
-  --gloss-top: #c7d2fe;
-  --gloss-mid: #6366f1;
-  --gloss-bottom: #4338ca;
-  --gloss-edge: #4338ca;
-  --gloss-ink: #fff;
-  --gloss-glow: rgba(99, 102, 241, 0.7);
-}
-
-/* Favourite: pink heart; solid glowing pink when on. */
-.gloss_fav {
-  --gloss-mid: #fdf2f8;
-  --gloss-bottom: #fbcfe8;
-  --gloss-edge: rgba(236, 72, 153, 0.45);
-  --gloss-ink: #db2777;
-  --gloss-glow: rgba(236, 72, 153, 0.5);
-}
-
-.gloss_fav.gloss_on {
-  --gloss-top: #fbcfe8;
-  --gloss-mid: #ec4899;
-  --gloss-bottom: #be185d;
-  --gloss-edge: #be185d;
-  --gloss-ink: #fff;
-  --gloss-glow: rgba(236, 72, 153, 0.75);
-}
-
-.gloss_plus {
-  --gloss-mid: #ecfdf3;
-  --gloss-bottom: #a7f3d0;
-  --gloss-edge: rgba(16, 185, 129, 0.5);
-  --gloss-ink: #059669;
-  --gloss-glow: rgba(16, 185, 129, 0.5);
-}
-
-.gloss_minus {
-  --gloss-mid: #fff7ed;
-  --gloss-bottom: #fed7aa;
-  --gloss-edge: rgba(249, 115, 22, 0.45);
-  --gloss-ink: #ea580c;
-  --gloss-glow: rgba(249, 115, 22, 0.45);
-}
-
-/* ---------------------------------------------- glossy text buttons */
-/*
- * Pill version of .gloss for buttons with a label, e.g.
- *   <button class="gloss gbtn gloss_save"><lightning-icon ...> Save</button>
- * Variants: (none) = neutral white glass, gloss_save = light blue,
- * gloss_add = light green, gloss_primary = indigo, gloss_danger = soft red.
- */
+/* Pill version with a label: <button class="gloss gbtn gloss_save">. */
 .gbtn {
   width: auto;
-  height: 2.25rem;
-  gap: 0.375rem;
-  padding: 0 1.125rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  height: auto;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
-.gbtn::before {
-  left: 6%;
-  right: 6%;
-}
-
-/* Filled variants use white text with a faint shadow so it stays readable. */
+/* Tinted variants: a coloured body under the same reflection. */
+.gloss_on,
+.gloss_fav,
+.gloss_plus,
+.gloss_minus,
 .gloss_save,
 .gloss_add,
+.gloss_primary,
+.gloss_danger,
+.gloss_cta {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.07) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.18);
+  border-color: rgba(var(--glass-rgb), 0.5);
+}
+
+/* Selected toggle / current view, and Edit. */
+.gloss_on,
 .gloss_primary {
-  text-shadow: 0 1px 1px rgba(15, 23, 42, 0.25);
+  --glass-rgb: var(--violet-rgb);
+}
+
+.gloss_on {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 3px rgba(var(--violet-rgb), 0.2),
+    0 8px 22px -10px rgba(var(--violet-rgb), 0.9);
+}
+
+/* Favourite: pink heart; filled and glowing when on. */
+.gloss_fav {
+  --glass-rgb: var(--accent-rgb);
+  --gloss-ink: var(--accent);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--accent-rgb), 0.08);
+  border-color: rgba(var(--accent-rgb), 0.35);
+}
+
+.gloss_fav.gloss_on {
+  --gloss-ink: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--accent-rgb), 0.55);
+  border-color: rgba(var(--accent-rgb), 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 18px -4px rgba(var(--accent-rgb), 0.9);
+}
+
+.gloss_plus,
+.gloss_add {
+  --glass-rgb: var(--emerald-rgb);
+}
+
+.gloss_plus {
+  --gloss-ink: #6ee7b7;
+}
+
+.gloss_minus {
+  --glass-rgb: var(--amber-rgb);
+  --gloss-ink: #fcd34d;
 }
 
 .gloss_save {
-  --gloss-top: #bfe3ff;
-  --gloss-mid: #5aaef8;
-  --gloss-bottom: #2f8ff0;
-  --gloss-edge: #2f8ff0;
-  --gloss-ink: #fff;
-  --gloss-glow: rgba(75, 163, 247, 0.65);
-}
-
-.gloss_add {
-  --gloss-top: #c6f6d5;
-  --gloss-mid: #4fd18b;
-  --gloss-bottom: #22ad62;
-  --gloss-edge: #22ad62;
-  --gloss-ink: #fff;
-  --gloss-glow: rgba(60, 196, 124, 0.6);
-}
-
-.gloss_primary {
-  --gloss-top: #c7d2fe;
-  --gloss-mid: #6366f1;
-  --gloss-bottom: #4338ca;
-  --gloss-edge: #4338ca;
-  --gloss-ink: #fff;
-  --gloss-glow: rgba(99, 102, 241, 0.6);
+  --glass-rgb: var(--sky-rgb);
 }
 
 .gloss_danger {
-  --gloss-mid: #fff1f2;
-  --gloss-bottom: #fecdd3;
-  --gloss-edge: rgba(225, 29, 72, 0.45);
-  --gloss-ink: #be123c;
-  --gloss-glow: rgba(225, 29, 72, 0.45);
+  --glass-rgb: var(--danger-rgb);
+  --gloss-ink: #fecaca;
+}
+
+/* The main call to action (Add): pink-to-violet tinted glass. */
+.gloss_cta {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+/* Dialog button row (dialogs draw their own buttons, see .panel). */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------------------------------------------------------------- mobile */
+@media (max-width: 48em) {
+  .shell {
+    padding: 1.125rem;
+    border-radius: 1rem;
+  }
+}
+
+@media (max-width: 30em) {
+  .panel {
+    padding: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gloss,
+  .input,
+  .fill {
+    transition: none;
+  }
+  .gloss:hover:not(:disabled) {
+    transform: none;
+  }
 }

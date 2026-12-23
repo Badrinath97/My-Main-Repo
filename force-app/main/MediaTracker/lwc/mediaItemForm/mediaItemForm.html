@@ -1,16 +1,18 @@
 <template>
-  <lightning-modal-header label={label}></lightning-modal-header>
-
   <lightning-modal-body>
-    <div class="surface">
-      <template lwc:if={error}>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <h2 class="title-gloss">{heading}</h2>
+        <p class="subtitle-soft">{subheading}</p>
+      </header>
+
+      <template lwc:if={alertMessage}>
         <div class="alert" role="alert">
           <lightning-icon
             icon-name="utility:error"
             size="x-small"
-            variant="inverse"
           ></lightning-icon>
-          <span>{error}</span>
+          <span>{alertMessage}</span>
         </div>
       </template>
 
@@ -30,11 +32,11 @@
               <lightning-icon
                 icon-name={typeIcon}
                 size="medium"
-                variant="inverse"
               ></lightning-icon>
             </div>
           </template>
           <button
+            type="button"
             class={favoriteClass}
             data-id="favorite"
             aria-pressed={favoritePressed}
@@ -46,37 +48,83 @@
           </button>
         </div>
 
-        <div class="hero-fields slds-grid slds-wrap slds-gutters_small">
-          <div class="slds-col slds-size_1-of-1">
-            <lightning-input
+        <div class="hero-fields grid">
+          <div class={f.title.cls} data-span="full">
+            <label class="label" for="title">
+              Title <span class="req" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="title"
+              class="input"
+              type="text"
               data-field="title"
-              label="Title"
+              maxlength="80"
               required
-              max-length="80"
-              value={draft.title}
-              onchange={handleChange}
-            ></lightning-input>
+              aria-invalid={f.title.invalid}
+              value={v.title}
+              oninput={handleChange}
+            />
+            <template lwc:if={f.title.error}>
+              <p class="error">{f.title.error}</p>
+            </template>
           </div>
 
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
-            <lightning-combobox
-              data-field="mediaType"
-              label="Type"
-              required
-              options={typeOptions}
-              value={draft.mediaType}
-              onchange={handleChange}
-            ></lightning-combobox>
+          <div class={f.mediaType.cls}>
+            <label class="label" for="mediaType">
+              Type <span class="req" aria-hidden="true">*</span>
+            </label>
+            <span class="select">
+              <select
+                id="mediaType"
+                class="input"
+                data-field="mediaType"
+                required
+                aria-invalid={f.mediaType.invalid}
+                onchange={handleChange}
+              >
+                <template for:each={typeSelectOptions} for:item="opt">
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    selected={opt.selected}
+                  >
+                    {opt.label}
+                  </option>
+                </template>
+              </select>
+            </span>
+            <template lwc:if={f.mediaType.error}>
+              <p class="error">{f.mediaType.error}</p>
+            </template>
           </div>
-          <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
-            <lightning-combobox
-              data-field="status"
-              label="Status"
-              required
-              options={resolvedStatusOptions}
-              value={draft.status}
-              onchange={handleChange}
-            ></lightning-combobox>
+
+          <div class={f.status.cls}>
+            <label class="label" for="status">
+              Status <span class="req" aria-hidden="true">*</span>
+            </label>
+            <span class="select">
+              <select
+                id="status"
+                class="input"
+                data-field="status"
+                required
+                aria-invalid={f.status.invalid}
+                onchange={handleChange}
+              >
+                <template for:each={statusSelectOptions} for:item="opt">
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    selected={opt.selected}
+                  >
+                    {opt.label}
+                  </option>
+                </template>
+              </select>
+            </span>
+            <template lwc:if={f.status.error}>
+              <p class="error">{f.status.error}</p>
+            </template>
           </div>
         </div>
       </section>
@@ -89,225 +137,285 @@
               <lightning-icon
                 icon-name="utility:trending"
                 size="xx-small"
-                variant="inverse"
               ></lightning-icon>
             </span>
             Progress
           </h3>
-          <div class="slds-grid slds-wrap slds-gutters_small">
-            <template lwc:if={tracksSeasons}>
-              <div class="slds-col slds-size_1-of-1">
-                <div class="seasons-header">
-                  <span class="sub-title">Seasons</span>
-                  <button
-                    class="gloss gbtn gloss_add"
-                    data-id="add-season"
-                    onclick={handleAddSeason}
-                  >
-                    <lightning-icon
-                      icon-name="utility:add"
-                      size="x-small"
-                    ></lightning-icon>
-                    Add season
-                  </button>
-                </div>
-                <template lwc:if={hasSeasons}>
-                  <template for:each={seasonRows} for:item="row">
-                    <div key={row.key} class="season-row">
-                      <lightning-input
-                        class="cell cell_number"
+
+          <template lwc:if={tracksSeasons}>
+            <div class="block">
+              <div class="seasons-header">
+                <span class="sub-title">Seasons</span>
+                <button
+                  type="button"
+                  class="gloss gbtn gloss_add gloss_small"
+                  data-id="add-season"
+                  onclick={handleAddSeason}
+                >
+                  <lightning-icon
+                    icon-name="utility:add"
+                    size="x-small"
+                  ></lightning-icon>
+                  Add season
+                </button>
+              </div>
+              <template lwc:if={hasSeasons}>
+                <template for:each={seasonRows} for:item="row">
+                  <div key={row.key} class="season-row">
+                    <label class={row.numberCls}>
+                      <span class="label">
+                        Season <span class="req" aria-hidden="true">*</span>
+                      </span>
+                      <input
+                        class="input"
                         type="number"
-                        label="Season"
                         min="0"
                         required
                         data-index={row.index}
                         data-season-field="seasonNumber"
-                        value={row.seasonNumber}
-                        onchange={handleSeasonChange}
-                      ></lightning-input>
-                      <lightning-input
-                        class="cell cell_name"
-                        label="Season name"
+                        value={row.numberValue}
+                        oninput={handleSeasonChange}
+                      />
+                      <template lwc:if={row.numberError}>
+                        <span class="error">{row.numberError}</span>
+                      </template>
+                    </label>
+                    <label class={row.nameCls}>
+                      <span class="label">Season name</span>
+                      <input
+                        class="input"
+                        type="text"
                         placeholder="Optional, e.g. Shippuden"
-                        max-length="80"
+                        maxlength="80"
                         data-index={row.index}
                         data-season-field="name"
-                        value={row.name}
-                        onchange={handleSeasonChange}
-                      ></lightning-input>
-                      <lightning-input
-                        class="cell cell_count"
+                        value={row.nameValue}
+                        oninput={handleSeasonChange}
+                      />
+                    </label>
+                    <label class={row.countCls}>
+                      <span class="label">Episodes</span>
+                      <input
+                        class="input"
                         type="number"
-                        label="Episodes"
                         min="0"
-                        field-level-help="Leave blank while the season is still airing."
+                        title="Leave blank while the season is still airing."
                         data-index={row.index}
                         data-season-field="episodeCount"
-                        value={row.episodeCount}
-                        onchange={handleSeasonChange}
-                      ></lightning-input>
-                      <lightning-input
-                        class="cell cell_count"
+                        value={row.countValue}
+                        oninput={handleSeasonChange}
+                      />
+                      <template lwc:if={row.countError}>
+                        <span class="error">{row.countError}</span>
+                      </template>
+                    </label>
+                    <label class={row.watchedCls}>
+                      <span class="label">Watched</span>
+                      <input
+                        class="input"
                         type="number"
-                        label="Watched"
                         min="0"
-                        max={row.maxWatched}
                         data-index={row.index}
                         data-season-field="episodesWatched"
-                        value={row.episodesWatched}
-                        onchange={handleSeasonChange}
-                      ></lightning-input>
-                      <template lwc:if={visible.seasonAiredDate}>
-                        <lightning-input
-                          class="cell cell_date"
+                        value={row.watchedValue}
+                        oninput={handleSeasonChange}
+                      />
+                      <template lwc:if={row.watchedError}>
+                        <span class="error">{row.watchedError}</span>
+                      </template>
+                    </label>
+                    <template lwc:if={visible.seasonAiredDate}>
+                      <label class={row.airedCls}>
+                        <span class="label">Aired</span>
+                        <input
+                          class="input"
                           type="date"
-                          label="Aired"
-                          field-level-help="Date the season started airing."
+                          title="Date the season started airing."
                           data-index={row.index}
                           data-season-field="airedDate"
-                          value={row.airedDate}
+                          value={row.airedValue}
                           onchange={handleSeasonChange}
-                        ></lightning-input>
-                      </template>
-                      <template lwc:if={visible.seasonCompletedDate}>
-                        <lightning-input
-                          class="cell cell_date"
+                        />
+                      </label>
+                    </template>
+                    <template lwc:if={visible.seasonCompletedDate}>
+                      <label class={row.completedCls}>
+                        <span class="label">Completed</span>
+                        <input
+                          class="input"
                           type="date"
-                          label="Completed"
-                          field-level-help="Date the season finished airing. Leave blank while it is still airing."
-                          min={row.airedDate}
+                          title="Date the season finished airing. Leave blank while it is still airing."
+                          min={row.airedValue}
                           data-index={row.index}
                           data-season-field="completedDate"
-                          value={row.completedDate}
+                          value={row.completedValue}
                           onchange={handleSeasonChange}
-                        ></lightning-input>
-                      </template>
-                      <button
-                        class="season-remove gloss gloss_danger"
-                        title="Remove season"
-                        aria-label="Remove season"
-                        data-index={row.index}
-                        onclick={handleRemoveSeason}
-                      >
-                        <lightning-icon
-                          icon-name="utility:delete"
-                          size="xx-small"
-                        ></lightning-icon>
-                      </button>
-                    </div>
-                  </template>
-                  <p class="hint">{seasonSummary}</p>
+                        />
+                        <template lwc:if={row.completedError}>
+                          <span class="error">{row.completedError}</span>
+                        </template>
+                      </label>
+                    </template>
+                    <button
+                      type="button"
+                      class="season-remove gloss gloss_small gloss_danger"
+                      title="Remove season"
+                      aria-label="Remove season"
+                      data-index={row.index}
+                      onclick={handleRemoveSeason}
+                    >
+                      <lightning-icon
+                        icon-name="utility:delete"
+                        size="xx-small"
+                      ></lightning-icon>
+                    </button>
+                  </div>
                 </template>
-                <template lwc:else>
-                  <p class="hint hint_empty">
-                    Add seasons to track episodes per season. Overall progress
-                    is then calculated for you.
-                  </p>
-                </template>
-              </div>
-            </template>
+                <p class="help">
+                  {seasonSummary}. Leave Episodes blank while a season is still
+                  airing.
+                </p>
+              </template>
+              <template lwc:else>
+                <p class="hint_empty">
+                  Add seasons to track episodes per season. Overall progress is
+                  then calculated for you.
+                </p>
+              </template>
+            </div>
+          </template>
 
-            <template lwc:if={tracksMovies}>
-              <div class="slds-col slds-size_1-of-1 slds-m-top_small">
-                <div class="seasons-header">
-                  <span class="sub-title">Movies</span>
-                  <button
-                    class="gloss gbtn gloss_add"
-                    data-id="add-movie"
-                    onclick={handleAddMovie}
-                  >
-                    <lightning-icon
-                      icon-name="utility:add"
-                      size="x-small"
-                    ></lightning-icon>
-                    Add movie
-                  </button>
-                </div>
-                <template lwc:if={hasMovies}>
-                  <template for:each={movieRows} for:item="row">
-                    <div key={row.key} class="movie-row">
-                      <lightning-input
-                        class="cell cell_title"
-                        label={row.label}
+          <template lwc:if={tracksMovies}>
+            <div class="block">
+              <div class="seasons-header">
+                <span class="sub-title">Movies</span>
+                <button
+                  type="button"
+                  class="gloss gbtn gloss_add gloss_small"
+                  data-id="add-movie"
+                  onclick={handleAddMovie}
+                >
+                  <lightning-icon
+                    icon-name="utility:add"
+                    size="x-small"
+                  ></lightning-icon>
+                  Add movie
+                </button>
+              </div>
+              <template lwc:if={hasMovies}>
+                <template for:each={movieRows} for:item="row">
+                  <div key={row.key} class="movie-row">
+                    <label class={row.nameCls}>
+                      <span class="label">
+                        {row.label}
+                        <span class="req" aria-hidden="true">*</span>
+                      </span>
+                      <input
+                        class="input"
+                        type="text"
                         placeholder="Movie title"
                         required
-                        max-length="80"
+                        maxlength="80"
                         data-index={row.index}
                         data-movie-field="name"
-                        value={row.name}
-                        onchange={handleMovieChange}
-                      ></lightning-input>
-                      <template lwc:if={visible.movieAiredDate}>
-                        <lightning-input
-                          class="cell cell_date"
+                        value={row.nameValue}
+                        oninput={handleMovieChange}
+                      />
+                      <template lwc:if={row.nameError}>
+                        <span class="error">{row.nameError}</span>
+                      </template>
+                    </label>
+                    <template lwc:if={visible.movieAiredDate}>
+                      <label class="field cell cell_date">
+                        <span class="label">Aired</span>
+                        <input
+                          class="input"
                           type="date"
-                          label="Aired"
-                          field-level-help="Release date of the movie."
+                          title="Release date of the movie."
                           data-index={row.index}
                           data-movie-field="airedDate"
-                          value={row.airedDate}
+                          value={row.airedValue}
                           onchange={handleMovieChange}
-                        ></lightning-input>
-                      </template>
-                      <lightning-input
-                        class="movie-watched"
+                        />
+                      </label>
+                    </template>
+                    <label class="check movie-watched">
+                      <input
                         type="checkbox"
-                        label="Watched"
                         data-index={row.index}
                         data-movie-field="watched"
                         checked={row.watched}
                         onchange={handleMovieChange}
-                      ></lightning-input>
-                      <button
-                        class="season-remove gloss gloss_danger"
-                        title="Remove movie"
-                        aria-label="Remove movie"
-                        data-index={row.index}
-                        onclick={handleRemoveMovie}
-                      >
-                        <lightning-icon
-                          icon-name="utility:delete"
-                          size="xx-small"
-                        ></lightning-icon>
-                      </button>
-                    </div>
-                  </template>
-                  <p class="hint">{movieSummary}</p>
+                      />
+                      <span>Watched</span>
+                    </label>
+                    <button
+                      type="button"
+                      class="season-remove gloss gloss_small gloss_danger"
+                      title="Remove movie"
+                      aria-label="Remove movie"
+                      data-index={row.index}
+                      onclick={handleRemoveMovie}
+                    >
+                      <lightning-icon
+                        icon-name="utility:delete"
+                        size="xx-small"
+                      ></lightning-icon>
+                    </button>
+                  </div>
                 </template>
-                <template lwc:else>
-                  <p class="hint hint_empty">
-                    Add films related to this title (e.g. Demon Slayer: Mugen
-                    Train). They are tracked separately from episodes.
-                  </p>
-                </template>
-              </div>
-            </template>
+                <p class="help">{movieSummary}</p>
+              </template>
+              <template lwc:else>
+                <p class="hint_empty">
+                  Add films related to this title (e.g. Demon Slayer: Mugen
+                  Train). They are tracked separately from episodes.
+                </p>
+              </template>
+            </div>
+          </template>
 
-            <template lwc:if={showOverallProgress}>
-              <div class="slds-col slds-size_1-of-2">
-                <lightning-input
+          <template lwc:if={showOverallProgress}>
+            <div class="grid grid_pair">
+              <div class={f.progressCurrent.cls}>
+                <label class="label" for="progressCurrent"
+                  >{progressCurrentLabel}</label
+                >
+                <input
+                  id="progressCurrent"
+                  class="input"
+                  type="number"
+                  min="0"
                   data-field="progressCurrent"
-                  type="number"
-                  label={progressCurrentLabel}
-                  min="0"
-                  max={progressMax}
-                  value={draft.progressCurrent}
-                  onchange={handleChange}
-                ></lightning-input>
+                  aria-invalid={f.progressCurrent.invalid}
+                  value={v.progressCurrent}
+                  oninput={handleChange}
+                />
+                <template lwc:if={f.progressCurrent.error}>
+                  <p class="error">{f.progressCurrent.error}</p>
+                </template>
               </div>
-              <div class="slds-col slds-size_1-of-2">
-                <lightning-input
+              <div class={f.progressTotal.cls}>
+                <label class="label" for="progressTotal"
+                  >{progressTotalLabel}</label
+                >
+                <input
+                  id="progressTotal"
+                  class="input"
+                  type="number"
+                  min="0"
                   data-field="progressTotal"
-                  type="number"
-                  label={progressTotalLabel}
-                  min="0"
-                  field-level-help="Leave blank if unknown or still releasing."
-                  value={draft.progressTotal}
-                  onchange={handleChange}
-                ></lightning-input>
+                  aria-invalid={f.progressTotal.invalid}
+                  value={v.progressTotal}
+                  oninput={handleChange}
+                />
+                <template lwc:if={f.progressTotal.error}>
+                  <p class="error">{f.progressTotal.error}</p>
+                </template>
+                <p class="help">Leave blank if unknown or still releasing.</p>
               </div>
-            </template>
-          </div>
+            </div>
+          </template>
         </section>
       </template>
 
@@ -319,119 +427,164 @@
             <lightning-icon
               icon-name="utility:info_alt"
               size="xx-small"
-              variant="inverse"
             ></lightning-icon>
           </span>
           Details
         </h3>
-        <div class="slds-grid slds-wrap slds-gutters_small">
+        <div class="grid grid_quad">
           <template lwc:if={visible.rating}>
-            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
-              <lightning-input
-                data-field="rating"
+            <div class={f.rating.cls}>
+              <label class="label" for="rating">Rating (0-10)</label>
+              <input
+                id="rating"
+                class="input"
                 type="number"
-                label="Rating (0-10)"
                 min="0"
                 max="10"
                 step="0.5"
-                value={draft.rating}
-                onchange={handleChange}
-              ></lightning-input>
+                data-field="rating"
+                aria-invalid={f.rating.invalid}
+                value={v.rating}
+                oninput={handleChange}
+              />
+              <template lwc:if={f.rating.error}>
+                <p class="error">{f.rating.error}</p>
+              </template>
             </div>
           </template>
           <template lwc:if={visible.releaseYear}>
-            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
-              <lightning-input
-                data-field="releaseYear"
+            <div class={f.releaseYear.cls}>
+              <label class="label" for="releaseYear">Release year</label>
+              <input
+                id="releaseYear"
+                class="input"
                 type="number"
-                label="Release year"
                 min="1800"
                 max="2200"
-                value={draft.releaseYear}
-                onchange={handleChange}
-              ></lightning-input>
+                data-field="releaseYear"
+                aria-invalid={f.releaseYear.invalid}
+                value={v.releaseYear}
+                oninput={handleChange}
+              />
+              <template lwc:if={f.releaseYear.error}>
+                <p class="error">{f.releaseYear.error}</p>
+              </template>
             </div>
           </template>
           <template lwc:if={visible.genre}>
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
-              <lightning-input
+            <div class="field">
+              <label class="label" for="genre">Genre</label>
+              <input
+                id="genre"
+                class="input"
+                type="text"
                 data-field="genre"
-                label="Genre"
-                value={draft.genre}
-                onchange={handleChange}
-              ></lightning-input>
+                value={v.genre}
+                oninput={handleChange}
+              />
             </div>
           </template>
           <template lwc:if={visible.platform}>
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
-              <lightning-input
-                data-field="platform"
-                label="Platform"
+            <div class="field">
+              <label class="label" for="platform">Platform</label>
+              <input
+                id="platform"
+                class="input"
+                type="text"
                 placeholder="Netflix, Kindle..."
-                value={draft.platform}
-                onchange={handleChange}
-              ></lightning-input>
+                data-field="platform"
+                value={v.platform}
+                oninput={handleChange}
+              />
             </div>
           </template>
           <template lwc:if={showPlatformUrl}>
-            <div class="slds-col slds-size_1-of-1">
-              <lightning-input
-                data-field="platformUrl"
+            <div class={f.platformUrl.cls} data-span="full">
+              <label class="label" for="platformUrl">Platform link</label>
+              <input
+                id="platformUrl"
+                class="input"
                 type="url"
-                label="Platform link"
+                maxlength="255"
                 placeholder="https://... (store, download or streaming page)"
-                field-level-help="Shown as a link on the platform name in the details window."
-                max-length="255"
-                value={draft.platformUrl}
-                onchange={handleChange}
-              ></lightning-input>
+                data-field="platformUrl"
+                aria-invalid={f.platformUrl.invalid}
+                value={v.platformUrl}
+                oninput={handleChange}
+              />
+              <template lwc:if={f.platformUrl.error}>
+                <p class="error">{f.platformUrl.error}</p>
+              </template>
+              <p class="help">
+                Shown as a link on the platform name in the details window.
+              </p>
             </div>
           </template>
 
           <template lwc:if={visible.airedDate}>
-            <div class="slds-col slds-size_1-of-2">
-              <lightning-input
-                data-field="airedDate"
+            <div class="field" data-span="half">
+              <label class="label" for="airedDate">Aired date</label>
+              <input
+                id="airedDate"
+                class="input"
                 type="date"
-                label="Aired date"
-                field-level-help="Release date. Fills in the release year when that is left blank."
-                value={draft.airedDate}
+                data-field="airedDate"
+                value={v.airedDate}
                 onchange={handleChange}
-              ></lightning-input>
+              />
+              <p class="help">
+                Release date. Fills in the release year when that is left blank.
+              </p>
             </div>
           </template>
           <template lwc:if={visible.startDate}>
-            <div class="slds-col slds-size_1-of-2">
-              <lightning-input
-                data-field="startDate"
+            <div class="field" data-span="half">
+              <label class="label" for="startDate">Started</label>
+              <input
+                id="startDate"
+                class="input"
                 type="date"
-                label="Started"
-                value={draft.startDate}
+                data-field="startDate"
+                value={v.startDate}
                 onchange={handleChange}
-              ></lightning-input>
+              />
             </div>
           </template>
           <template lwc:if={showCompletedDate}>
-            <div class="slds-col slds-size_1-of-2">
-              <lightning-input
-                data-field="completedDate"
+            <div class="field" data-span="half">
+              <label class="label" for="completedDate">Completed</label>
+              <input
+                id="completedDate"
+                class="input"
                 type="date"
-                label="Completed"
-                value={draft.completedDate}
+                data-field="completedDate"
+                value={v.completedDate}
                 onchange={handleChange}
-              ></lightning-input>
+              />
             </div>
           </template>
 
           <template lwc:if={visible.language}>
-            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
-              <lightning-combobox
-                data-field="language"
-                label="Language"
-                options={languageComboOptions}
-                value={languageValue}
-                onchange={handleChange}
-              ></lightning-combobox>
+            <div class="field" data-span="half">
+              <label class="label" for="language">Language</label>
+              <span class="select">
+                <select
+                  id="language"
+                  class="input"
+                  data-field="language"
+                  onchange={handleChange}
+                >
+                  <template for:each={languageSelectOptions} for:item="opt">
+                    <option
+                      key={opt.value}
+                      value={opt.value}
+                      selected={opt.selected}
+                    >
+                      {opt.label}
+                    </option>
+                  </template>
+                </select>
+              </span>
             </div>
           </template>
         </div>
@@ -445,66 +598,133 @@
               <lightning-icon
                 icon-name="utility:layers"
                 size="xx-small"
-                variant="inverse"
               ></lightning-icon>
             </span>
             Collection
           </h3>
-          <div class="slds-grid slds-wrap slds-gutters_small">
-            <div class="slds-col slds-size_2-of-3 slds-medium-size_1-of-2">
-              <lightning-combobox
-                data-field="collectionId"
-                label="Collection"
-                field-level-help="Franchise, universe or series, e.g. Marvel Cinematic Universe."
-                options={collectionComboOptions}
-                value={collectionValue}
-                onchange={handleChange}
-              ></lightning-combobox>
+          <div class="grid grid_collection">
+            <div class="field">
+              <label class="label" for="collectionId">Collection</label>
+              <span class="select">
+                <select
+                  id="collectionId"
+                  class="input"
+                  data-field="collectionId"
+                  onchange={handleChange}
+                >
+                  <template for:each={collectionSelectOptions} for:item="opt">
+                    <option
+                      key={opt.value}
+                      value={opt.value}
+                      selected={opt.selected}
+                    >
+                      {opt.label}
+                    </option>
+                  </template>
+                </select>
+              </span>
+              <p class="help">
+                Franchise, universe or series, e.g. Marvel Cinematic Universe.
+              </p>
             </div>
             <template lwc:if={showCollectionOrder}>
-              <div class="slds-col slds-size_1-of-3 slds-medium-size_1-of-6">
-                <lightning-input
-                  data-field="collectionOrder"
+              <div class={f.collectionOrder.cls}>
+                <label class="label" for="collectionOrder">Order</label>
+                <input
+                  id="collectionOrder"
+                  class="input"
                   type="number"
-                  label="Order"
                   min="0"
-                  field-level-help="Position in the collection (release or watch order)."
-                  value={draft.collectionOrder}
-                  onchange={handleChange}
-                ></lightning-input>
-              </div>
-            </template>
-            <template lwc:if={showNewCollection}>
-              <div class="slds-col slds-size_1-of-1">
-                <div class="new-collection">
-                  <lightning-input
-                    data-collection-field="name"
-                    label="New collection name"
-                    placeholder="Marvel Cinematic Universe"
-                    required
-                    max-length="80"
-                    value={newCollection.name}
-                    onchange={handleNewCollectionChange}
-                  ></lightning-input>
-                  <lightning-combobox
-                    data-collection-field="collectionType"
-                    label="Collection type"
-                    placeholder="Choose a type"
-                    options={collectionTypeOptions}
-                    value={newCollection.collectionType}
-                    onchange={handleNewCollectionChange}
-                  ></lightning-combobox>
-                  <lightning-combobox
-                    data-collection-field="parentId"
-                    label="Part of"
-                    options={newCollectionParentOptions}
-                    value={newCollectionParentValue}
-                    onchange={handleNewCollectionChange}
-                  ></lightning-combobox>
-                </div>
+                  data-field="collectionOrder"
+                  aria-invalid={f.collectionOrder.invalid}
+                  value={v.collectionOrder}
+                  oninput={handleChange}
+                />
+                <template lwc:if={f.collectionOrder.error}>
+                  <p class="error">{f.collectionOrder.error}</p>
+                </template>
+                <p class="help">
+                  Position in the collection (release or watch order).
+                </p>
               </div>
             </template>
           </div>
+
+          <template lwc:if={showNewCollection}>
+            <div class="new-collection">
+              <div class={f.newCollectionName.cls}>
+                <label class="label" for="newCollectionName">
+                  New collection name
+                  <span class="req" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="newCollectionName"
+                  class="input"
+                  type="text"
+                  maxlength="80"
+                  required
+                  placeholder="Marvel Cinematic Universe"
+                  data-collection-field="name"
+                  aria-invalid={f.newCollectionName.invalid}
+                  value={newCollection.name}
+                  oninput={handleNewCollectionChange}
+                />
+                <template lwc:if={f.newCollectionName.error}>
+                  <p class="error">{f.newCollectionName.error}</p>
+                </template>
+              </div>
+              <div class="field">
+                <label class="label" for="newCollectionType"
+                  >Collection type</label
+                >
+                <span class="select">
+                  <select
+                    id="newCollectionType"
+                    class="input"
+                    data-collection-field="collectionType"
+                    onchange={handleNewCollectionChange}
+                  >
+                    <template
+                      for:each={newCollectionTypeOptions}
+                      for:item="opt"
+                    >
+                      <option
+                        key={opt.value}
+                        value={opt.value}
+                        selected={opt.selected}
+                      >
+                        {opt.label}
+                      </option>
+                    </template>
+                  </select>
+                </span>
+              </div>
+              <div class="field">
+                <label class="label" for="newCollectionParent">Part of</label>
+                <span class="select">
+                  <select
+                    id="newCollectionParent"
+                    class="input"
+                    data-collection-field="parentId"
+                    onchange={handleNewCollectionChange}
+                  >
+                    <template
+                      for:each={newCollectionParentSelectOptions}
+                      for:item="opt"
+                    >
+                      <option
+                        key={opt.value}
+                        value={opt.value}
+                        selected={opt.selected}
+                      >
+                        {opt.label}
+                      </option>
+                    </template>
+                  </select>
+                </span>
+              </div>
+            </div>
+          </template>
         </section>
       </template>
 
@@ -516,24 +736,29 @@
               <lightning-icon
                 icon-name="utility:image"
                 size="xx-small"
-                variant="inverse"
               ></lightning-icon>
             </span>
             Poster &amp; notes
           </h3>
-          <div class="slds-grid slds-wrap slds-gutters_small">
+          <div class="grid">
             <template lwc:if={visible.posterUrl}>
-              <div class="slds-col slds-size_1-of-1">
-                <lightning-input
-                  data-field="posterUrl"
+              <div class={f.posterUrl.cls} data-span="full">
+                <label class="label" for="posterUrl">Poster image URL</label>
+                <input
+                  id="posterUrl"
+                  class="input"
                   type="url"
-                  label="Poster image URL"
                   placeholder="https://... (right-click an image, Copy image address)"
-                  value={draft.posterUrl}
-                  onchange={handleChange}
-                ></lightning-input>
+                  data-field="posterUrl"
+                  aria-invalid={f.posterUrl.invalid}
+                  value={v.posterUrl}
+                  oninput={handleChange}
+                />
+                <template lwc:if={f.posterUrl.error}>
+                  <p class="error">{f.posterUrl.error}</p>
+                </template>
                 <template lwc:if={posterLoadFailed}>
-                  <p class="hint hint_warning" role="status">
+                  <p class="hint_warning" role="status">
                     This image can't be shown. Check the link, and add its site
                     to Setup &gt; Trusted URLs (img-src).
                   </p>
@@ -541,43 +766,44 @@
               </div>
             </template>
             <template lwc:if={visible.notes}>
-              <div class="slds-col slds-size_1-of-1">
-                <lightning-textarea
+              <div class="field" data-span="full">
+                <label class="label" for="notes">Notes</label>
+                <textarea
+                  id="notes"
+                  class="input"
+                  rows="4"
                   data-field="notes"
-                  label="Notes"
-                  value={draft.notes}
-                  onchange={handleChange}
-                ></lightning-textarea>
+                  oninput={handleChange}
+                ></textarea>
               </div>
             </template>
           </div>
         </section>
       </template>
-    </div>
-  </lightning-modal-body>
 
-  <lightning-modal-footer>
-    <div class="footer-actions">
-      <button
-        class="gloss gbtn"
-        data-id="cancel"
-        onclick={handleCancel}
-        disabled={isSaving}
-      >
-        Cancel
-      </button>
-      <button
-        class="gloss gbtn gloss_save"
-        data-id="save"
-        onclick={handleSave}
-        disabled={isSaving}
-      >
-        <lightning-icon
-          icon-name="utility:check"
-          size="x-small"
-        ></lightning-icon>
-        {saveLabel}
-      </button>
-    </div>
-  </lightning-modal-footer>
+      <footer class="actions">
+        <button
+          type="button"
+          class="gloss gbtn"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="gloss gbtn gloss_save"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
 </template>

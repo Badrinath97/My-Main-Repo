@@ -194,7 +194,7 @@ describe("c-media-tracker", () => {
     expect(cards).toHaveLength(2);
     expect(cards[0].typeConfig.value).toBe("Anime");
     expect(
-      element.shadowRoot.querySelector('p[slot="footer"]').textContent
+      element.shadowRoot.querySelector('p[data-id="footer"]').textContent
     ).toBe("Showing 2 of 5");
     expect(getMediaItems.mock.calls[0][0].filter).toMatchObject({
       pageOffset: 0,
@@ -488,7 +488,7 @@ describe("c-media-tracker", () => {
     expect(cards).toHaveLength(1);
     expect(cards[0].item.id).toBe("a02");
     expect(
-      element.shadowRoot.querySelector('p[slot="footer"]').textContent
+      element.shadowRoot.querySelector('p[data-id="footer"]').textContent
     ).toBe("Showing 1 of 4");
   });
 

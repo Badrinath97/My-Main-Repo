@@ -23,6 +23,8 @@ export default class MediaCard extends LightningElement {
   @api variant = "grid";
 
   posterFailed = false;
+  /** True while the ⋮ menu is showing. */
+  menuOpen = false;
 
   get isGrid() {
     return this.variant !== "list";
@@ -33,7 +35,9 @@ export default class MediaCard extends LightningElement {
   }
 
   get containerClass() {
-    return `card card_${this.isGrid ? "grid" : "list"} card_${statusKey(this.item?.status)}`;
+    return `card card_${this.isGrid ? "grid" : "list"} card_${statusKey(this.item?.status)}${
+      this.menuOpen ? " card_menu" : ""
+    }`;
   }
 
   get showPoster() {
@@ -200,8 +204,39 @@ export default class MediaCard extends LightningElement {
     this.fire("favorite");
   }
 
-  handleMenuSelect(event) {
-    this.fire(event.detail.value); // 'open' | 'edit' | 'delete'
+  // ---------------------------------------------------------- ⋮ menu
+
+  get menuExpanded() {
+    return String(this.menuOpen);
+  }
+
+  get menuLabel() {
+    return `Actions for ${this.item?.title}`;
+  }
+
+  handleMenuToggle() {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  handleMenuItem(event) {
+    const action = event.currentTarget.dataset.value; // 'open' | 'edit' | 'delete'
+    this.menuOpen = false;
+    this.fire(action);
+  }
+
+  /** Closes the menu once focus moves outside it (click elsewhere, Tab away). */
+  handleMenuFocusOut(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      this.menuOpen = false;
+    }
+  }
+
+  handleMenuKeydown(event) {
+    if (event.key === "Escape" && this.menuOpen) {
+      event.stopPropagation();
+      this.menuOpen = false;
+      this.template.querySelector('button[data-id="menu"]')?.focus();
+    }
   }
 
   handleCollection() {

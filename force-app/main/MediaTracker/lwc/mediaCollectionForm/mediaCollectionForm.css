@@ -1,8 +1,64 @@
 @import "c/mediaTrackerStyles";
 
-/* Footer buttons: Cancel and Save side by side, on the right. */
-.footer-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.625rem;
+/* Dark glossy collection form; the shared theme supplies the panel, glass,
+   fields and buttons. */
+
+.head {
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.alert {
+  margin-bottom: 1rem;
+}
+
+.section {
+  position: relative;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border-radius: 1.125rem;
+}
+
+.section:focus-within {
+  z-index: 2;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1rem;
+}
+
+.grid > .help {
+  margin-top: -0.5rem;
+}
+
+[data-span="full"] {
+  grid-column: 1 / -1;
+}
+
+.field {
+  min-width: 0;
+}
+
+.actions {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 30em) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section {
+    padding: 1rem;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .actions .gbtn {
+    width: 100%;
+    justify-content: center;
+  }
 }

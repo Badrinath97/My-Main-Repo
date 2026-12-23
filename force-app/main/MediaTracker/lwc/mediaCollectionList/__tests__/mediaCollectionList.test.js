@@ -68,6 +68,16 @@ const rowNames = (element) =>
 const toggle = (element, id) =>
   element.shadowRoot.querySelector(`button[data-toggle="${id}"]`);
 
+/** Opens a row's ⋮ menu and clicks one of its items. */
+async function choose(element, id, value) {
+  element.shadowRoot.querySelector(`button[data-menu="${id}"]`).click();
+  await Promise.resolve();
+  element.shadowRoot
+    .querySelector(`.menu__item[data-id="${id}"][data-value="${value}"]`)
+    .click();
+  await Promise.resolve();
+}
+
 describe("c-media-collection-list", () => {
   afterEach(() => {
     while (document.body.firstChild) {
@@ -167,15 +177,8 @@ describe("c-media-collection-list", () => {
     const child = element.shadowRoot.querySelector('button[data-id="c02"]');
     expect(child.closest("li").className).toContain("row_active");
     child.click();
-    const menu = element.shadowRoot.querySelector(
-      'lightning-button-menu[data-id="c01"]'
-    );
-    menu.dispatchEvent(
-      new CustomEvent("select", { detail: { value: "edit" } })
-    );
-    menu.dispatchEvent(
-      new CustomEvent("select", { detail: { value: "delete" } })
-    );
+    await choose(element, "c01", "edit");
+    await choose(element, "c01", "delete");
     element.shadowRoot
       .querySelector('button[data-id="new-collection"]')
       .click();
@@ -184,6 +187,72 @@ describe("c-media-collection-list", () => {
     expect(handlers.edit.mock.calls[0][0].detail).toEqual({ id: "c01" });
     expect(handlers.delete.mock.calls[0][0].detail).toEqual({ id: "c01" });
     expect(handlers.new).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens one row menu at a time and closes it on outside click or Escape", async () => {
+    const element = render();
+    const root = element.shadowRoot;
+    const menuButton = (id) => root.querySelector(`button[data-menu="${id}"]`);
+    const lists = () => root.querySelectorAll(".menu__list");
+
+    expect(lists()).toHaveLength(0);
+    expect(menuButton("c01").getAttribute("aria-haspopup")).toBe("menu");
+
+    menuButton("c01").click();
+    await Promise.resolve();
+    expect(lists()).toHaveLength(1);
+    expect(menuButton("c01").getAttribute("aria-expanded")).toBe("true");
+    expect(menuButton("c01").closest("li").className).toContain("row_menu");
+    const items = root.querySelectorAll(".menu__item");
+    expect(Array.from(items, (b) => b.dataset.value)).toEqual([
+      "edit",
+      "delete"
+    ]);
+    expect(items[1].className).toContain("menu__item_danger");
+
+    // Opening another row's menu closes the first.
+    menuButton("c04").click();
+    await Promise.resolve();
+    expect(lists()).toHaveLength(1);
+    expect(menuButton("c01").getAttribute("aria-expanded")).toBe("false");
+    expect(menuButton("c04").getAttribute("aria-expanded")).toBe("true");
+
+    // The same button toggles it shut.
+    menuButton("c04").click();
+    await Promise.resolve();
+    expect(lists()).toHaveLength(0);
+
+    // A click anywhere else closes it.
+    menuButton("c01").click();
+    await Promise.resolve();
+    document.body.click();
+    await Promise.resolve();
+    expect(lists()).toHaveLength(0);
+
+    // Escape closes it too.
+    menuButton("c01").click();
+    await Promise.resolve();
+    root
+      .querySelector(".menu")
+      .dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+      );
+    await Promise.resolve();
+    expect(lists()).toHaveLength(0);
+  });
+
+  it("closes the menu after an action and stops listening once removed", async () => {
+    const element = render();
+    const edit = jest.fn();
+    element.addEventListener("edit", edit);
+    await choose(element, "c04", "edit");
+    expect(edit.mock.calls[0][0].detail).toEqual({ id: "c04" });
+    expect(element.shadowRoot.querySelector(".menu__list")).toBeNull();
+
+    const remove = jest.spyOn(document, "removeEventListener");
+    document.body.removeChild(element);
+    expect(remove).toHaveBeenCalledWith("click", expect.any(Function));
+    remove.mockRestore();
   });
 
   it("hides the expand/collapse buttons when nothing is nested", () => {

@@ -1,18 +1,38 @@
 <template>
-  <lightning-card title={cardTitle} icon-name="standard:video">
-    <template lwc:if={showAddButton}>
-      <button
-        class="gloss gbtn gloss_add"
-        slot="actions"
-        data-id="add"
-        onclick={handleAdd}
-      >
-        <lightning-icon icon-name="utility:add" size="x-small"></lightning-icon>
-        Add
-      </button>
-    </template>
+  <!--
+    Dark "glossy matte black" theme (as in the Age Tracker): the page is a
+    plain article instead of lightning-card so the black shell and glass
+    styles in c/mediaTrackerStyles apply fully.
+  -->
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={cardTitle}>
+          <h2 class="title-gloss">{cardTitle}</h2>
+        </template>
+        <p class="header__sub subtitle-soft" data-id="subtitle">
+          <span class="live-dot" aria-hidden="true"></span>
+          {headerSubtitle}
+        </p>
+      </div>
+      <template lwc:if={showAddButton}>
+        <div class="header__actions">
+          <button
+            class="gloss gbtn gloss_cta"
+            data-id="add"
+            onclick={handleAdd}
+          >
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+            ></lightning-icon>
+            Add
+          </button>
+        </div>
+      </template>
+    </header>
 
-    <div class="surface">
+    <div class="body">
       <template lwc:if={showStats}>
         <c-media-stats
           stats={stats}
@@ -36,12 +56,7 @@
       ></c-media-filter-bar>
 
       <template lwc:if={error}>
-        <div
-          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-          role="alert"
-        >
-          {error}
-        </div>
+        <div class="alert alert_page" role="alert">{error}</div>
       </template>
 
       <template lwc:if={isCollectionsView}>
@@ -85,7 +100,7 @@
             <template lwc:if={hasMore}>
               <!-- Loads the next page when scrolled into view (infinite scroll). -->
               <div class="scroll-sentinel" data-id="scroll-sentinel"></div>
-              <div class="slds-align_absolute-center slds-m-top_medium more">
+              <div class="more">
                 <template lwc:if={isAppending}>
                   <div class="more_loading" role="status">
                     <lightning-spinner
@@ -113,12 +128,9 @@
             </template>
           </template>
           <template lwc:elseif={showEmptyState}>
-            <div class="empty slds-text-align_center slds-text-color_weak">
-              <lightning-icon
-                icon-name="utility:video"
-                size="large"
-                class="slds-m-bottom_small"
-              ></lightning-icon>
+            <div class="empty">
+              <div class="empty__icon" aria-hidden="true">🎬</div>
+              <p class="empty__title">{emptyTitle}</p>
               <p>{emptyMessage}</p>
             </div>
           </template>
@@ -127,9 +139,7 @@
     </div>
 
     <template lwc:if={showFooter}>
-      <p slot="footer" class="slds-text-body_small slds-text-color_weak">
-        {footerText}
-      </p>
+      <p class="footer" data-id="footer">{footerText}</p>
     </template>
-  </lightning-card>
+  </article>
 </template>

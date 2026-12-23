@@ -1,32 +1,45 @@
 @import "c/mediaTrackerStyles";
 
-/* Tinted backdrop so the frosted (glass) tiles, toolbar and cards stand out. */
-.surface {
-  margin: 0 0.75rem;
-  padding: 1rem;
-  border-radius: 1.25rem;
-  background:
-    radial-gradient(
-      640px circle at 0% 0%,
-      rgba(129, 140, 248, 0.3),
-      transparent 70%
-    ),
-    radial-gradient(
-      560px circle at 100% 0%,
-      rgba(244, 114, 182, 0.24),
-      transparent 70%
-    ),
-    radial-gradient(
-      640px circle at 100% 100%,
-      rgba(45, 212, 191, 0.2),
-      transparent 70%
-    ),
-    radial-gradient(
-      640px circle at 0% 100%,
-      rgba(96, 165, 250, 0.24),
-      transparent 70%
-    ),
-    linear-gradient(180deg, #f5f6ff, #f7f5fb);
+/*
+ * Page layout on the matte black .shell (see c/mediaTrackerStyles).
+ * Header, empty state and footer follow the Age Tracker.
+ */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.header__text {
+  min-width: 0;
+}
+
+.header__sub {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Small glowing dot, as on the Age Tracker header. */
+.live-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.9);
+}
+
+.header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.alert_page {
+  margin-bottom: 1rem;
 }
 
 .content {
@@ -35,11 +48,7 @@
 
 .items {
   display: grid;
-  gap: 0.75rem;
-}
-
-.items {
-  gap: 1rem;
+  gap: 1.125rem;
 }
 
 /* Poster cards: narrower columns suit the tall 2:3 posters. */
@@ -51,8 +60,26 @@
   grid-template-columns: 1fr;
 }
 
+/* ---------------------------------------------------------------- empty */
 .empty {
-  padding: 2rem 1rem;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.empty__icon {
+  font-size: 2.75rem;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 0 16px rgba(var(--accent-rgb), 0.6));
+}
+
+.empty__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.35rem;
 }
 
 /* Infinite scroll: invisible marker after the last card, and a small spinner while the next page loads. */
@@ -61,11 +88,31 @@
 }
 
 .more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.5rem;
+  margin-top: 1.25rem;
 }
 
 .more_loading {
   position: relative;
   width: 2.5rem;
   height: 2.5rem;
+}
+
+.footer {
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  text-align: right;
+}
+
+@media (max-width: 48em) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

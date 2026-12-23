@@ -288,6 +288,19 @@ export default class MediaTracker extends NavigationMixin(LightningElement) {
     );
   }
 
+  get emptyTitle() {
+    return this.hasActiveFilters ? "No matches" : "Nothing here yet";
+  }
+
+  /** Header line under the title, e.g. "35 titles across movies, series, anime and more". */
+  get headerSubtitle() {
+    const total = this.stats?.total;
+    if (total === undefined || total === null) {
+      return "Movies, series, anime, books and games in one place";
+    }
+    return `${total} title${total === 1 ? "" : "s"} across movies, series, anime and more`;
+  }
+
   get emptyMessage() {
     return this.hasActiveFilters
       ? "Nothing matches these filters."

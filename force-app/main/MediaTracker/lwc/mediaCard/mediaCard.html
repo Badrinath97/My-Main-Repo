@@ -64,29 +64,63 @@
         >
           &#9829;
         </button>
-        <lightning-button-menu
-          class="btn-neutral btn-round glow-host"
-          icon-size="small"
-          menu-alignment="right"
-          alternative-text="More actions"
-          onselect={handleMenuSelect}
+        <div
+          class="menu"
+          onfocusout={handleMenuFocusOut}
+          onkeydown={handleMenuKeydown}
         >
-          <lightning-menu-item
-            value="open"
-            label="View details"
-            prefix-icon-name="utility:preview"
-          ></lightning-menu-item>
-          <lightning-menu-item
-            value="edit"
-            label="Edit"
-            prefix-icon-name="utility:edit"
-          ></lightning-menu-item>
-          <lightning-menu-item
-            value="delete"
-            label="Delete"
-            prefix-icon-name="utility:delete"
-          ></lightning-menu-item>
-        </lightning-button-menu>
+          <button
+            class="gloss gloss_small menu__button"
+            data-id="menu"
+            aria-haspopup="menu"
+            aria-expanded={menuExpanded}
+            aria-label={menuLabel}
+            title={menuLabel}
+            onclick={handleMenuToggle}
+          >
+            <span class="menu__glyph" aria-hidden="true">&#8942;</span>
+          </button>
+          <template lwc:if={menuOpen}>
+            <div class="menu__list" role="menu">
+              <button
+                class="menu__item"
+                role="menuitem"
+                data-value="open"
+                onclick={handleMenuItem}
+              >
+                <lightning-icon
+                  icon-name="utility:preview"
+                  size="x-small"
+                ></lightning-icon>
+                View details
+              </button>
+              <button
+                class="menu__item"
+                role="menuitem"
+                data-value="edit"
+                onclick={handleMenuItem}
+              >
+                <lightning-icon
+                  icon-name="utility:edit"
+                  size="x-small"
+                ></lightning-icon>
+                Edit
+              </button>
+              <button
+                class="menu__item menu__item_danger"
+                role="menuitem"
+                data-value="delete"
+                onclick={handleMenuItem}
+              >
+                <lightning-icon
+                  icon-name="utility:delete"
+                  size="x-small"
+                ></lightning-icon>
+                Delete
+              </button>
+            </div>
+          </template>
+        </div>
       </div>
 
       <template lwc:if={subtitle}>
@@ -95,7 +129,7 @@
 
       <template lwc:if={hasCollection}>
         <button
-          class="slds-button collection slds-truncate"
+          class="collection slds-truncate"
           title={collectionTitle}
           onclick={handleCollection}
         >

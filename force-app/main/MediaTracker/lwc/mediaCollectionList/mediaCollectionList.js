@@ -20,6 +20,21 @@ export default class MediaCollectionList extends LightningElement {
   expandedIds = new Set();
   /** Ids whose poster failed to load; they show the placeholder instead. */
   failedPosterIds = new Set();
+  /** Id of the collection whose ⋮ menu is open, or null. */
+  openMenuId = null;
+
+  /** Any click outside a menu button closes the open menu. */
+  handleDocumentClick = () => {
+    this.openMenuId = null;
+  };
+
+  connectedCallback() {
+    document.addEventListener("click", this.handleDocumentClick);
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener("click", this.handleDocumentClick);
+  }
 
   get hasCollections() {
     return (this.collections || []).length > 0;
@@ -70,6 +85,7 @@ export default class MediaCollectionList extends LightningElement {
         const children = childCounts[c.id] || 0;
         const expanded = this.expandedIds.has(c.id);
         const name = c.name;
+        const menuOpen = this.openMenuId === c.id;
         return {
           ...c,
           typeLabel: typeLabels[c.collectionType] || c.collectionType,
@@ -87,7 +103,16 @@ export default class MediaCollectionList extends LightningElement {
           fillStyle: `width: ${percent}%`,
           fillClass:
             percent === 100 ? "fill fill_completed" : "fill fill_progress",
-          rowClass: c.id === this.activeCollectionId ? "row row_active" : "row",
+          menuOpen,
+          menuExpanded: String(menuOpen),
+          menuLabel: `Actions for ${name}`,
+          rowClass: [
+            "row",
+            c.id === this.activeCollectionId ? "row_active" : "",
+            menuOpen ? "row_menu" : ""
+          ]
+            .filter(Boolean)
+            .join(" "),
           // Indent sub-collections so the hierarchy is visible.
           rowStyle: `padding-left: ${0.75 + (c.depth || 0) * 1.5}rem`
         };
@@ -127,8 +152,29 @@ export default class MediaCollectionList extends LightningElement {
     this.fire("select", event.currentTarget.dataset.id);
   }
 
-  handleMenu(event) {
-    this.fire(event.detail.value, event.currentTarget.dataset.id); // 'edit' | 'delete'
+  // ------------------------------------------------------------- ⋮ menu
+
+  handleMenuToggle(event) {
+    // Keep the document listener from closing the menu we are opening.
+    event.stopPropagation();
+    const id = event.currentTarget.dataset.menu;
+    this.openMenuId = this.openMenuId === id ? null : id;
+  }
+
+  handleMenuItem(event) {
+    event.stopPropagation();
+    const { value, id } = event.currentTarget.dataset; // 'edit' | 'delete'
+    this.openMenuId = null;
+    this.fire(value, id);
+  }
+
+  handleMenuKeydown(event) {
+    if (event.key === "Escape" && this.openMenuId) {
+      event.stopPropagation();
+      const id = this.openMenuId;
+      this.openMenuId = null;
+      this.template.querySelector(`button[data-menu="${id}"]`)?.focus();
+    }
   }
 
   handleNew() {

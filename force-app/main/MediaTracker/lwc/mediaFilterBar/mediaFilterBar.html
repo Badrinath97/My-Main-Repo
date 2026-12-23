@@ -1,71 +1,105 @@
 <template>
   <div class="bar glass">
-    <lightning-input
-      class="search"
-      type="search"
-      label="Search"
-      variant="label-hidden"
-      placeholder="Search title, genre or platform..."
-      value={filter.searchTerm}
-      onchange={handleSearch}
-    ></lightning-input>
+    <!-- Native controls: base components draw light-theme internals. -->
+    <label class="search">
+      <lightning-icon
+        class="search__icon"
+        icon-name="utility:search"
+        size="x-small"
+        aria-hidden="true"
+      ></lightning-icon>
+      <input
+        class="input input_pill search__input"
+        type="search"
+        data-id="search"
+        aria-label="Search"
+        placeholder="Search title, genre or platform..."
+        value={searchValue}
+        oninput={handleSearch}
+      />
+    </label>
 
     <template lwc:if={showTypeFilter}>
-      <lightning-combobox
-        class="combo"
-        label="Media type"
-        data-id="type"
-        variant="label-hidden"
-        options={typeComboOptions}
-        value={typeValue}
-        onchange={handleType}
-      ></lightning-combobox>
+      <span class="select combo">
+        <select
+          class="input input_pill"
+          data-id="type"
+          aria-label="Media type"
+          onchange={handleType}
+        >
+          <template for:each={typeOptionList} for:item="opt">
+            <option key={opt.value} value={opt.value} selected={opt.selected}>
+              {opt.label}
+            </option>
+          </template>
+        </select>
+      </span>
     </template>
 
-    <lightning-combobox
-      class="combo"
-      label="Status"
-      data-id="status"
-      variant="label-hidden"
-      options={statusComboOptions}
-      value={statusValue}
-      onchange={handleStatus}
-    ></lightning-combobox>
+    <span class="select combo">
+      <select
+        class="input input_pill"
+        data-id="status"
+        aria-label="Status"
+        onchange={handleStatus}
+      >
+        <template for:each={statusOptionList} for:item="opt">
+          <option key={opt.value} value={opt.value} selected={opt.selected}>
+            {opt.label}
+          </option>
+        </template>
+      </select>
+    </span>
 
     <template lwc:if={showLanguageFilter}>
-      <lightning-combobox
-        class="combo"
-        label="Language"
-        data-id="language"
-        variant="label-hidden"
-        options={languageComboOptions}
-        value={languageValue}
-        onchange={handleLanguage}
-      ></lightning-combobox>
+      <span class="select combo">
+        <select
+          class="input input_pill"
+          data-id="language"
+          aria-label="Language"
+          onchange={handleLanguage}
+        >
+          <template for:each={languageOptionList} for:item="opt">
+            <option key={opt.value} value={opt.value} selected={opt.selected}>
+              {opt.label}
+            </option>
+          </template>
+        </select>
+      </span>
     </template>
 
     <template lwc:if={showCollectionFilter}>
-      <lightning-combobox
-        class="combo combo_wide"
-        label="Collection"
-        data-id="collection"
-        variant="label-hidden"
-        options={collectionComboOptions}
-        value={collectionValue}
-        onchange={handleCollection}
-      ></lightning-combobox>
+      <span class="select combo combo_wide">
+        <select
+          class="input input_pill"
+          data-id="collection"
+          aria-label="Collection"
+          onchange={handleCollection}
+        >
+          <template for:each={collectionOptionList} for:item="opt">
+            <option key={opt.value} value={opt.value} selected={opt.selected}>
+              {opt.label}
+            </option>
+          </template>
+        </select>
+      </span>
     </template>
 
     <div class="sort">
-      <lightning-combobox
-        class="combo"
-        label="Sort by"
-        data-id="sort"
-        variant="label-hidden"
-        options={sortOptions}
-        value={filter.sortBy}
-        onchange={handleSort}
-      ></lightning-combobox>
+      <span class="select combo">
+        <select
+          class="input input_pill"
+          data-id="sort"
+          aria-label="Sort by"
+          onchange={handleSort}
+        >
+          <template for:each={sortOptionList} for:item="opt">
+            <option key={opt.value} value={opt.value} selected={opt.selected}>
+              {opt.label}
+            </option>
+          </template>
+        </select>
+      </span>
       <button
         class="gloss"
         data-id="direction"
@@ -80,7 +114,7 @@
       </button>
     </div>
 
-    <div class="actions">
+    <div class="toggles">
       <button
         class={favoritesClass}
         data-id="favorites"
@@ -91,7 +125,7 @@
       >
         &#9829;
       </button>
-      <div class="views" role="group" aria-label="View">
+      <div class="views segmented" role="group" aria-label="View">
         <button
           class={gridClass}
           title="Grid view"

@@ -104,6 +104,30 @@ export default class MediaFilterBar extends LightningElement {
     return this.filter?.status || ALL;
   }
 
+  get searchValue() {
+    return this.filter?.searchTerm || "";
+  }
+
+  get typeOptionList() {
+    return withSelected(this.typeComboOptions, this.typeValue);
+  }
+
+  get statusOptionList() {
+    return withSelected(this.statusComboOptions, this.statusValue);
+  }
+
+  get languageOptionList() {
+    return withSelected(this.languageComboOptions, this.languageValue);
+  }
+
+  get collectionOptionList() {
+    return withSelected(this.collectionComboOptions, this.collectionValue);
+  }
+
+  get sortOptionList() {
+    return withSelected(this.sortOptions, this.filter?.sortBy);
+  }
+
   get favoritesOnly() {
     return this.filter?.favoritesOnly === true;
   }
@@ -131,19 +155,19 @@ export default class MediaFilterBar extends LightningElement {
   }
 
   handleType(event) {
-    this.notify({ mediaType: fromCombo(event.detail.value) });
+    this.notify({ mediaType: fromCombo(event.target.value) });
   }
 
   handleStatus(event) {
-    this.notify({ status: fromCombo(event.detail.value) });
+    this.notify({ status: fromCombo(event.target.value) });
   }
 
   handleLanguage(event) {
-    this.notify({ language: fromCombo(event.detail.value) });
+    this.notify({ language: fromCombo(event.target.value) });
   }
 
   handleCollection(event) {
-    const collectionId = fromCombo(event.detail.value);
+    const collectionId = fromCombo(event.target.value);
     // Picking a collection shows it in order; clearing keeps the current sort.
     this.notify(
       collectionId
@@ -153,7 +177,7 @@ export default class MediaFilterBar extends LightningElement {
   }
 
   handleSort(event) {
-    const sortBy = event.detail.value;
+    const sortBy = event.target.value;
     this.notify({ sortBy, sortDirection: defaultDirectionFor(sortBy) });
   }
 
@@ -190,6 +214,14 @@ export default class MediaFilterBar extends LightningElement {
 
 function glossClass(selected) {
   return selected ? "gloss gloss_on" : "gloss";
+}
+
+/** Native <option>s need their own selected flag. */
+function withSelected(options, value) {
+  return (options || []).map((opt) => ({
+    ...opt,
+    selected: opt.value === value
+  }));
 }
 
 function fromCombo(value) {

@@ -32,6 +32,14 @@ function buildItem(overrides = {}) {
   };
 }
 
+/** Opens the ⋮ menu and clicks one of its items. */
+async function choose(root, value) {
+  root.querySelector('button[data-id="menu"]').click();
+  await Promise.resolve();
+  root.querySelector(`.menu__item[data-value="${value}"]`).click();
+  await Promise.resolve();
+}
+
 function render(item, typeConfig) {
   const element = createElement("c-media-card", { is: MediaCard });
   element.item = item;
@@ -78,7 +86,7 @@ describe("c-media-card", () => {
     expect(plus.disabled).toBe(true);
   });
 
-  it("emits progress, favorite, edit and delete intents with the item id", () => {
+  it("emits progress, favorite, edit and delete intents with the item id", async () => {
     const element = render(buildItem(), ANIME_CONFIG);
     const handlers = {
       progress: jest.fn(),
@@ -93,13 +101,8 @@ describe("c-media-card", () => {
 
     root.querySelectorAll(".progress-row button")[1].click();
     root.querySelector('button[data-id="favorite"]').click();
-    const menu = root.querySelector("lightning-button-menu");
-    menu.dispatchEvent(
-      new CustomEvent("select", { detail: { value: "edit" } })
-    );
-    menu.dispatchEvent(
-      new CustomEvent("select", { detail: { value: "delete" } })
-    );
+    await choose(root, "edit");
+    await choose(root, "delete");
 
     expect(handlers.progress.mock.calls[0][0].detail).toEqual({
       id: "a00000000000001",
@@ -112,7 +115,7 @@ describe("c-media-card", () => {
     expect(handlers.delete).toHaveBeenCalledTimes(1);
   });
 
-  it("opens details from the poster, the title, the keyboard and the menu", () => {
+  it("opens details from the poster, the title, the keyboard and the menu", async () => {
     const element = render(buildItem(), ANIME_CONFIG);
     const handler = jest.fn();
     element.addEventListener("open", handler);
@@ -126,12 +129,81 @@ describe("c-media-card", () => {
     root
       .querySelector(".media")
       .dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
-    root
-      .querySelector("lightning-button-menu")
-      .dispatchEvent(new CustomEvent("select", { detail: { value: "open" } }));
+    await choose(root, "open");
 
     expect(handler).toHaveBeenCalledTimes(4);
     expect(handler.mock.calls[0][0].detail).toEqual({ id: "a00000000000001" });
+  });
+
+  it("opens the actions menu, fires the chosen action and closes", async () => {
+    const element = render(buildItem(), ANIME_CONFIG);
+    const handlers = { open: jest.fn(), edit: jest.fn(), delete: jest.fn() };
+    Object.entries(handlers).forEach(([name, fn]) =>
+      element.addEventListener(name, fn)
+    );
+    const root = element.shadowRoot;
+    const trigger = root.querySelector('button[data-id="menu"]');
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(root.querySelector(".menu__list")).toBeNull();
+
+    trigger.click();
+    await Promise.resolve();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(root.querySelector(".card").className).toContain("card_menu");
+    const items = root.querySelectorAll(".menu__item");
+    expect(Array.from(items, (b) => b.dataset.value)).toEqual([
+      "open",
+      "edit",
+      "delete"
+    ]);
+    expect(items[2].className).toContain("menu__item_danger");
+
+    items[1].click();
+    await Promise.resolve();
+    expect(handlers.edit.mock.calls[0][0].detail).toEqual({
+      id: "a00000000000001"
+    });
+    expect(root.querySelector(".menu__list")).toBeNull();
+    expect(root.querySelector(".card").className).not.toContain("card_menu");
+
+    await choose(root, "delete");
+    await choose(root, "open");
+    expect(handlers.delete.mock.calls[0][0].detail).toEqual({
+      id: "a00000000000001"
+    });
+    expect(handlers.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the menu on Escape and when focus leaves it", async () => {
+    const element = render(buildItem(), ANIME_CONFIG);
+    const root = element.shadowRoot;
+    const trigger = root.querySelector('button[data-id="menu"]');
+
+    trigger.click();
+    await Promise.resolve();
+    root
+      .querySelector(".menu")
+      .dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+      );
+    await Promise.resolve();
+    expect(root.querySelector(".menu__list")).toBeNull();
+
+    trigger.click();
+    await Promise.resolve();
+    const inside = root.querySelector(".menu__item");
+    root
+      .querySelector(".menu")
+      .dispatchEvent(new FocusEvent("focusout", { relatedTarget: inside }));
+    await Promise.resolve();
+    expect(root.querySelector(".menu__list")).not.toBeNull();
+
+    root
+      .querySelector(".menu")
+      .dispatchEvent(new FocusEvent("focusout", { relatedTarget: null }));
+    await Promise.resolve();
+    expect(root.querySelector(".menu__list")).toBeNull();
   });
 
   it("moves status and rating into the body in the list view", () => {

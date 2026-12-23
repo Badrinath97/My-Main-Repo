@@ -1,13 +1,24 @@
 @import "c/mediaTrackerStyles";
 
-.footer {
-  display: flex;
-  align-items: center;
+/* Record actions on the left, Close/Edit on the right. */
+.actions_split {
   justify-content: space-between;
 }
 
-.footer-group {
+.group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
+}
+
+@media (max-width: 30em) {
+  .actions_split {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .group {
+    justify-content: flex-end;
+  }
 }

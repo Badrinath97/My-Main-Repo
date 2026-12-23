@@ -1,5 +1,9 @@
 @import "c/mediaTrackerStyles";
 
+.toolbar p {
+  color: var(--ink-soft);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -27,26 +31,55 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid rgba(99, 102, 241, 0.12);
-  transition: background 0.15s ease;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  transition:
+    background 0.15s ease,
+    box-shadow 0.2s ease;
 }
 
 .row:last-child {
   border-bottom: none;
 }
 
+.row:first-child {
+  border-radius: 1rem 1rem 0 0;
+}
+
+.row:last-child {
+  border-radius: 0 0 1rem 1rem;
+}
+
+.row:only-child {
+  border-radius: 1rem;
+}
+
+/* Lighter glass under the pointer. */
 .row:hover {
-  background: rgba(255, 255, 255, 0.55);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.07),
+    rgba(255, 255, 255, 0.03)
+  );
 }
 
 /* Keep a row with an open menu above the rows below it. */
-.row:focus-within {
+.row:focus-within,
+.row_menu {
   z-index: 5;
 }
 
+/* Selected collection: violet tint with a glowing left edge. */
 .row_active {
-  background: rgba(99, 102, 241, 0.1);
-  box-shadow: inset 3px 0 0 #6366f1;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--violet-rgb), 0.16),
+    rgba(var(--violet-rgb), 0.03) 60%,
+    transparent
+  );
+  box-shadow:
+    inset 3px 0 0 #a78bfa,
+    inset 12px 0 18px -12px rgba(var(--violet-rgb), 0.8);
 }
 
 .toggle-spacer {
@@ -60,7 +93,8 @@
   height: 3.75rem;
   border-radius: 0.375rem;
   object-fit: cover;
-  box-shadow: 0 4px 10px -4px rgba(30, 41, 99, 0.45);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.9);
 }
 
 .thumb_placeholder {
@@ -83,14 +117,18 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 700;
-  color: #3730a3;
+  color: #ede9fe;
   text-align: left;
   cursor: pointer;
 }
 
+.row_active .name {
+  color: #c4b5fd;
+}
+
 .name:hover,
 .name:focus-visible {
-  color: #4f46e5;
+  color: #c4b5fd;
   text-decoration: underline;
 }
 
@@ -100,18 +138,27 @@
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.25rem;
-  color: #64748b;
+  color: var(--ink-soft);
 }
 
+/* Dark-glass chip, as in the Age Tracker. */
 .chip {
-  padding: 0 0.5rem;
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  padding: 0 0.55rem;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.1),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.25rem;
-  color: #4338ca;
+  color: var(--ink);
 }
 
 .progress {
@@ -129,12 +176,18 @@
   min-width: 2.25rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--ink-soft);
   text-align: right;
+}
+
+.menu__glyph {
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .empty {
   padding: 2rem 1rem;
+  color: var(--ink-soft);
 }
 
 /* Narrow screens: drop the progress bar so names keep their room. */

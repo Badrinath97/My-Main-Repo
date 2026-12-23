@@ -13,6 +13,9 @@ const NONE = "__none__";
  * Create / edit a collection. Usage:
  *   const saved = await MediaCollectionForm.open({ size: 'small', label, collection, collections, typeOptions });
  * Resolves with the saved MediaCollectionData, or undefined if cancelled.
+ *
+ * Dark glossy layout like the item form: only <lightning-modal-body>, plain
+ * inputs, and validation done here (errors show after the first Save).
  */
 export default class MediaCollectionForm extends LightningModal {
   /** Existing MediaCollectionData to edit; omit to create. */
@@ -27,11 +30,99 @@ export default class MediaCollectionForm extends LightningModal {
   draft = {};
   isSaving = false;
   error;
+  /** Set by the first Save attempt; inline errors show from then on. */
+  submitted = false;
 
   connectedCallback() {
     this.draft = this.collection
       ? { ...this.collection }
       : { name: "", parentId: this.defaultParentId || null };
+  }
+
+  get isEdit() {
+    return Boolean(this.collection?.id);
+  }
+
+  get heading() {
+    return this.label || (this.isEdit ? "Edit collection" : "New collection");
+  }
+
+  get subheading() {
+    return "Group a franchise, universe or saga, e.g. Marvel Cinematic Universe.";
+  }
+
+  /** Draft values for the plain inputs ("" instead of null/undefined). */
+  get v() {
+    const d = this.draft;
+    return {
+      name: d.name ?? "",
+      posterUrl: d.posterUrl ?? ""
+    };
+  }
+
+  get typeSelectOptions() {
+    return withSelected(
+      [{ label: "Choose a type", value: "" }, ...(this.typeOptions || [])],
+      this.draft.collectionType || ""
+    );
+  }
+
+  get parentSelectOptions() {
+    return withSelected(this.parentOptions, this.parentValue);
+  }
+
+  /** { name: "...", posterUrl: "..." } for every problem in the draft. */
+  get validation() {
+    const errors = {};
+    if (!(this.draft.name || "").trim()) {
+      errors.name = "Enter a collection name.";
+    }
+    const poster = (this.draft.posterUrl || "").trim();
+    if (poster && !/^https?:\/\/\S+$/i.test(poster)) {
+      errors.posterUrl = "Start the address with https:// (or http://).";
+    }
+    return errors;
+  }
+
+  get hasErrors() {
+    return Object.keys(this.validation).length > 0;
+  }
+
+  get f() {
+    const errors = this.submitted ? this.validation : {};
+    return Object.fromEntries(
+      ["name", "posterUrl"].map((key) => [
+        key,
+        {
+          cls: errors[key] ? "field field_invalid" : "field",
+          error: errors[key],
+          invalid: String(Boolean(errors[key]))
+        }
+      ])
+    );
+  }
+
+  get alertMessage() {
+    if (this.error) {
+      return this.error;
+    }
+    return this.submitted && this.hasErrors
+      ? "Some fields need attention. Fix the ones marked in red, then save again."
+      : null;
+  }
+
+  /** Textareas already given their starting text (LWC can't bind a textarea value). */
+  _seededTextareas = new WeakSet();
+
+  renderedCallback() {
+    // Fill each textarea once, when it first appears (it may be shown later,
+    // e.g. after switching type); after that the user's typing drives draft.
+    this.template.querySelectorAll("textarea[data-field]").forEach((el) => {
+      if (!this._seededTextareas.has(el)) {
+        this._seededTextareas.add(el);
+        el.value = this.draft[el.dataset.field] ?? "";
+      }
+    });
   }
 
   /** Every collection except this one and its own sub-collections. */
@@ -57,8 +148,8 @@ export default class MediaCollectionForm extends LightningModal {
 
   handleChange(event) {
     const field = event.target.dataset.field;
-    let value = event.detail.value;
-    if (value === NONE) {
+    let value = event.target.value;
+    if (value === NONE || (value === "" && field === "collectionType")) {
       value = null;
     }
     this.draft = { ...this.draft, [field]: value };
@@ -68,12 +159,15 @@ export default class MediaCollectionForm extends LightningModal {
     this.close();
   }
 
+  /** The form submits on Save (and on Enter in a text field). */
+  handleSubmit(event) {
+    event.preventDefault();
+    this.handleSave();
+  }
+
   async handleSave() {
-    const valid = [...this.template.querySelectorAll("[data-field]")]
-      .filter((input) => typeof input.reportValidity === "function")
-      .map((input) => input.reportValidity())
-      .every(Boolean);
-    if (!valid) {
+    this.submitted = true;
+    if (this.hasErrors || this.isSaving) {
       return;
     }
     this.isSaving = true;
@@ -101,4 +195,12 @@ export default class MediaCollectionForm extends LightningModal {
       this.disableClose = false;
     }
   }
+}
+
+/** Options for a native <select>: selected is true or null (attribute removed). */
+function withSelected(options, value) {
+  return (options || []).map((o) => ({
+    ...o,
+    selected: o.value === value ? true : null
+  }));
 }
