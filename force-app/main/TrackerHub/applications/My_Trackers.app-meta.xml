@@ -5,7 +5,7 @@
         <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
     </brand>
     <description
-  >One place for all personal trackers: expenses, media, ages, savings and certifications.</description>
+  >One place for all personal trackers: expenses, media, ages, savings, certifications and leaves.</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
     <label>My Trackers</label>
@@ -15,5 +15,6 @@
     <tabs>Age_Tracker</tabs>
     <tabs>Savings_Tracker</tabs>
     <tabs>Certification_Tracker</tabs>
+    <tabs>Leave_Tracker</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

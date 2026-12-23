@@ -1,0 +1,366 @@
+<template>
+  <!--
+    Dark "glossy matte black" theme, as in the Age Tracker. Controls are
+    plain HTML (not lightning-* base components) so the glass styles in
+    leaveTracker.css apply fully.
+  -->
+  <article class="shell" onkeydown={handleKeydown}>
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={hasTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub" data-id="today">
+          <span class="live-dot" aria-hidden="true"></span>
+          Balances as of <strong>{todayLabel}</strong> · updates every day
+        </p>
+      </div>
+      <div class="header__actions">
+        <button
+          class="glass glass_policy"
+          data-id="policies"
+          aria-pressed={policiesPressed}
+          onclick={handlePolicies}
+        >
+          <span class="glass__glyph" aria-hidden="true">📜</span>
+          {policiesButtonLabel}
+        </button>
+        <template lwc:if={showAddButton}>
+          <button class="glass glass_primary" data-id="add" onclick={handleAdd}>
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add leave
+          </button>
+        </template>
+      </div>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+
+    <!-- The policies, explained. -->
+    <template lwc:if={showPolicies}>
+      <section
+        class="policies"
+        data-id="policy-panel"
+        aria-label="Leave policies"
+      >
+        <template for:each={policyCards} for:item="p">
+          <div key={p.key} class={p.cardClass}>
+            <header class="policy__head">
+              <div>
+                <h3 class="policy__name">{p.name}</h3>
+                <p class="policy__when">{p.when}</p>
+              </div>
+              <template lwc:if={p.isCurrent}>
+                <span class="pill pill_current">In force</span>
+              </template>
+            </header>
+            <ul class="policy__rows">
+              <template for:each={p.rows} for:item="r">
+                <li key={r.key} class={r.tone}>
+                  <span class="policy__dot" aria-hidden="true"></span>
+                  <span class="policy__type">{r.label}</span>
+                  <span class="policy__per">{r.perCredit}</span>
+                  <span class="policy__year"
+                    >{r.perYear}<small>/yr</small></span
+                  >
+                </li>
+              </template>
+            </ul>
+            <footer class="policy__foot">
+              <span>{p.cycle}</span>
+              <span>{p.cadence}</span>
+              <strong>{p.total}</strong>
+            </footer>
+          </div>
+        </template>
+      </section>
+    </template>
+
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={hasCycles}>
+      <!-- Leave years: pick one to see its balances and leaves. -->
+      <section class="years" aria-label="Leave years">
+        <h3 class="section-title">Leave years</h3>
+        <div class="years__list" role="group" aria-label="Choose a leave year">
+          <template for:each={cycleTiles} for:item="y">
+            <button
+              key={y.key}
+              class={y.tileClass}
+              data-key={y.key}
+              aria-pressed={y.pressed}
+              title={y.title}
+              onclick={handleYear}
+            >
+              <span class="year__top">
+                <span class="year__label">{y.label}</span>
+                <span class={y.badgeClass}>{y.badge}</span>
+              </span>
+              <span class="year__range">{y.range}</span>
+              <span class="bar bar_thin" aria-hidden="true">
+                <span class="bar__fill" style={y.barStyle}></span>
+              </span>
+              <span class="year__used">{y.usedText}</span>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <!-- The chosen year. -->
+      <section class="overview" data-id="overview" aria-label={yearHeading}>
+        <header class="overview__head">
+          <div>
+            <h3 class="overview__title" data-id="year-title">{yearHeading}</h3>
+            <p class="overview__sub">{yearRange} · {yearPolicy}</p>
+          </div>
+          <span class={yearStatusClass} data-id="year-status"
+            >{yearStatus}</span
+          >
+        </header>
+
+        <div class="stats">
+          <template for:each={stats} for:item="s">
+            <div key={s.key} class={s.tone} data-stat={s.key}>
+              <span class="stat__label">{s.label}</span>
+              <span class="stat__value">{s.value}</span>
+              <span class="stat__hint">{s.hint}</span>
+            </div>
+          </template>
+        </div>
+
+        <ul class="balances">
+          <template for:each={balanceCards} for:item="b">
+            <li key={b.key} class={b.cardClass} data-type={b.key}>
+              <header class="balance__head">
+                <span class="badge" aria-hidden="true">{b.icon}</span>
+                <div class="balance__who">
+                  <h4 class="balance__name">{b.label}</h4>
+                  <span class="tag">{b.short} · {b.yearLabel}</span>
+                </div>
+              </header>
+              <div class="figure">
+                <span class="figure__main">
+                  <span class="figure__value" data-id="balance-value"
+                    >{b.value}</span
+                  >
+                  <span class="figure__unit">{b.unit}</span>
+                </span>
+                <span class="figure__rest">
+                  <span>{b.creditedLabel}</span>
+                  <span>{b.takenLabel}</span>
+                  <template lwc:if={b.hasBooked}>
+                    <span>{b.bookedLabel}</span>
+                  </template>
+                </span>
+              </div>
+              <div class="bar" role="progressbar" aria-label={b.barLabel}>
+                <span class="bar__fill" style={b.barStyle}></span>
+              </div>
+              <template lwc:if={b.overLabel}>
+                <p class="over">⚠️ {b.overLabel}</p>
+              </template>
+              <template lwc:if={b.hasNext}>
+                <footer class="meta">
+                  <span>Next credit</span>
+                  <span>{b.next}</span>
+                </footer>
+              </template>
+            </li>
+          </template>
+        </ul>
+
+        <h4 class="section-title">Credits</h4>
+        <div class="credits">
+          <template for:each={creditTiles} for:item="c">
+            <div key={c.key} class={c.tileClass}>
+              <span class="credit__top">
+                <span class="credit__label">{c.label}</span>
+                <span class="credit__status">{c.status}</span>
+              </span>
+              <span class="credit__date">{c.date}</span>
+              <span class="credit__period">{c.period}</span>
+              <span class="amounts">
+                <template for:each={c.amounts} for:item="a">
+                  <span key={a.key} class={a.chipClass} title={a.title}
+                    >{a.text}</span
+                  >
+                </template>
+              </span>
+              <template lwc:if={c.usedLabel}>
+                <span class="credit__used">{c.usedLabel}</span>
+              </template>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- The leaves of the chosen year. -->
+      <section class="leaves-section" aria-label={leavesHeading}>
+        <div class="toolbar">
+          <h3 class="section-title section-title_inline">{leavesHeading}</h3>
+          <template lwc:if={hasYearLeaves}>
+            <div class="toolbar__right">
+              <span class="toolbar__count" data-id="count">{countLabel}</span>
+              <label class="search">
+                <lightning-icon
+                  icon-name="utility:search"
+                  size="x-small"
+                  variant="inverse"
+                  class="search__icon"
+                ></lightning-icon>
+                <span class="assistive">Search</span>
+                <input
+                  class="search__input"
+                  type="search"
+                  placeholder="Search notes, type or date"
+                  value={searchTerm}
+                  oninput={handleSearch}
+                  data-id="search"
+                />
+              </label>
+            </div>
+          </template>
+        </div>
+
+        <template lwc:if={hasYearLeaves}>
+          <div class="chips" role="group" aria-label="Filter by leave type">
+            <template for:each={typeChips} for:item="c">
+              <button
+                key={c.key}
+                class={c.chipClass}
+                data-value={c.value}
+                aria-pressed={c.pressed}
+                onclick={handleChip}
+              >
+                <span class="chip__dot" aria-hidden="true"></span>
+                {c.label}
+                <span class="chip__count">{c.count}</span>
+              </button>
+            </template>
+          </div>
+        </template>
+
+        <template lwc:if={hasVisibleLeaves}>
+          <ul class="leaves">
+            <template for:each={visibleLeaves} for:item="l">
+              <li key={l.id} class={l.cardClass} data-id={l.id}>
+                <span class="cal" aria-hidden="true">
+                  <span class="cal__month">{l.monthLabel}</span>
+                  <span class="cal__day">{l.dayNumber}</span>
+                  <span class="cal__weekday">{l.weekday}</span>
+                </span>
+                <div class="leave__body">
+                  <h4 class="leave__title">{l.title}</h4>
+                  <span class="leave__tags">
+                    <span class="tag">{l.icon} {l.typeLabel}</span>
+                    <span class={l.statusClass}>{l.status}</span>
+                  </span>
+                  <template lwc:if={l.notes}>
+                    <p class="notes">{l.notes}</p>
+                  </template>
+                </div>
+                <span class="count">
+                  <span class="count__value" data-id="leave-days"
+                    >{l.daysValue}</span
+                  >
+                  <span class="count__unit">{l.daysUnit}</span>
+                </span>
+                <div class="menu">
+                  <button
+                    class="glass glass_icon"
+                    data-id={l.id}
+                    data-action="menu"
+                    aria-haspopup="true"
+                    aria-expanded={l.menuExpanded}
+                    aria-label={l.menuLabel}
+                    title={l.menuLabel}
+                    onclick={handleMenuToggle}
+                  >
+                    <lightning-icon
+                      icon-name="utility:threedots_vertical"
+                      size="xx-small"
+                      variant="inverse"
+                    ></lightning-icon>
+                  </button>
+                  <template lwc:if={l.menuOpen}>
+                    <div class="menu__list" role="menu">
+                      <button
+                        class="menu__item"
+                        role="menuitem"
+                        data-id={l.id}
+                        data-action="edit"
+                        onclick={handleEdit}
+                      >
+                        <lightning-icon
+                          icon-name="utility:edit"
+                          size="xx-small"
+                          variant="inverse"
+                        ></lightning-icon>
+                        Edit
+                      </button>
+                      <button
+                        class="menu__item menu__item_danger"
+                        role="menuitem"
+                        data-id={l.id}
+                        data-action="delete"
+                        onclick={handleDelete}
+                      >
+                        <lightning-icon
+                          icon-name="utility:delete"
+                          size="xx-small"
+                          variant="inverse"
+                        ></lightning-icon>
+                        Delete
+                      </button>
+                    </div>
+                  </template>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </template>
+        <template lwc:elseif={hasYearLeaves}>
+          <div class="empty" data-id="no-match">
+            <p class="empty__title">No leave matches</p>
+            <p>Try another word or leave type.</p>
+            <button class="glass" onclick={handleClearFilters}>
+              Clear filters
+            </button>
+          </div>
+        </template>
+        <template lwc:else>
+          <div class="empty" data-id="empty">
+            <p class="empty__icon" aria-hidden="true">🏖️</p>
+            <p class="empty__title">No leaves in {yearHeading}</p>
+            <p>
+              Add the leaves you took or have booked. Balances, what is left and
+              what lapsed are worked out from your leave policy.
+            </p>
+            <template lwc:if={showAddButton}>
+              <button class="glass glass_primary" onclick={handleAdd}>
+                <lightning-icon
+                  icon-name="utility:add"
+                  size="x-small"
+                  variant="inverse"
+                ></lightning-icon>
+                Add leave
+              </button>
+            </template>
+          </div>
+        </template>
+      </section>
+    </template>
+  </article>
+</template>

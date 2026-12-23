@@ -18,6 +18,8 @@ module.exports = {
     "^c/savingsTrackerStyles$":
       "<rootDir>/force-app/main/SavingsTracker/lwc/savingsTrackerStyles/savingsTrackerStyles.css",
     "^c/ageTrackerDialogStyles$":
-      "<rootDir>/force-app/main/AgeTracker/lwc/ageTrackerDialogStyles/ageTrackerDialogStyles.css"
+      "<rootDir>/force-app/main/AgeTracker/lwc/ageTrackerDialogStyles/ageTrackerDialogStyles.css",
+    "^c/leaveTrackerDialogStyles$":
+      "<rootDir>/force-app/main/LeaveTracker/lwc/leaveTrackerDialogStyles/leaveTrackerDialogStyles.css"
   }
 };

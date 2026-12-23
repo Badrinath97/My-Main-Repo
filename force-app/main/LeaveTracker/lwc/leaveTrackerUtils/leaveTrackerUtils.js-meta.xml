@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description
+  >Leave policies (quarterly until Mar 2026, half-yearly from Apr 2026), leave years, balances and date maths for the Leave Tracker.</description>
+</LightningComponentBundle>

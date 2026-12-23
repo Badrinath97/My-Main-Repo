@@ -1,0 +1,196 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole dialog can carry the dark glass theme (see leaveEntryForm.js).
+  -->
+  <lightning-modal-body>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class={badgeClass} aria-hidden="true">{badgeIcon}</span>
+        <div>
+          <h2 class="head__title">{heading}</h2>
+          <p class="head__sub" data-id="subheading">{subheading}</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <!-- Dates first: they decide the policy and so the leave types. -->
+      <div class="grid">
+        <div class="field">
+          <label class="label" for="startDate">
+            From <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="startDate"
+            class="input input_date"
+            data-field="startDate"
+            type="date"
+            min={minDate}
+            value={draft.startDate}
+            onchange={handleInput}
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="endDate">
+            To <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="endDate"
+            class="input input_date"
+            data-field="endDate"
+            type="date"
+            min={draft.startDate}
+            value={draft.endDate}
+            onchange={handleInput}
+          />
+        </div>
+      </div>
+
+      <template lwc:if={hasTypes}>
+        <div class="field">
+          <span class="label" id="type-label">
+            Leave type <span class="req" aria-hidden="true">*</span>
+          </span>
+          <div class="types" role="group" aria-labelledby="type-label">
+            <template for:each={typeButtons} for:item="t">
+              <button
+                key={t.value}
+                type="button"
+                class={t.buttonClass}
+                data-value={t.value}
+                aria-pressed={t.pressed}
+                onclick={handleType}
+              >
+                <span class="type__dot" aria-hidden="true"></span>
+                <span class="type__text">
+                  <span class="type__label">{t.label}</span>
+                  <span class="type__left">{t.left}</span>
+                </span>
+              </button>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <div class="field">
+        <div class="days__head">
+          <label class="label" for="days">
+            Days <span class="req" aria-hidden="true">*</span>
+          </label>
+          <template lwc:if={isSingleDay}>
+            <label class="check">
+              <input
+                class="check__box"
+                type="checkbox"
+                data-id="half-day"
+                checked={halfDayChecked}
+                onchange={handleHalfDay}
+              />
+              Half day
+            </label>
+          </template>
+        </div>
+        <div class="days__row">
+          <input
+            id="days"
+            class="input input_days"
+            data-field="days"
+            type="number"
+            step="0.5"
+            min="0.5"
+            inputmode="decimal"
+            value={draft.days}
+            oninput={handleInput}
+          />
+          <span class="hint" data-id="days-hint">{daysHint}</span>
+          <template lwc:if={showResetDays}>
+            <button
+              type="button"
+              class="link"
+              data-id="reset-days"
+              onclick={handleResetDays}
+            >
+              Use working days
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="notes">
+          Notes <span class="optional">(optional)</span>
+        </label>
+        <input
+          id="notes"
+          class="input"
+          data-field="notes"
+          type="text"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="e.g. Trip home, fever, festival"
+          value={draft.notes}
+          oninput={handleInput}
+        />
+      </div>
+
+      <template lwc:if={showBlocker}>
+        <p class="error error_block" role="alert" data-id="blocker">
+          {blocker}
+        </p>
+      </template>
+
+      <!-- Balance before and after this leave. -->
+      <template lwc:if={preview}>
+        <div class={preview.cardClass} data-id="preview">
+          <span class="preview__label">This leave</span>
+          <span class="preview__title">{preview.title}</span>
+          <span class="preview__range">{preview.range}</span>
+          <div class="preview__balance">
+            <span class="preview__num">
+              <span class="preview__value">{preview.before}</span>
+              <span class="preview__unit">left now</span>
+            </span>
+            <span class="preview__arrow" aria-hidden="true">→</span>
+            <span class="preview__num">
+              <span class="preview__value preview__value_after" data-id="after"
+                >{preview.after}</span
+              >
+              <span class="preview__unit">left after</span>
+            </span>
+          </div>
+          <template lwc:if={preview.warning}>
+            <p class="preview__warning">⚠️ {preview.warning}</p>
+          </template>
+        </div>
+      </template>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
+</template>
