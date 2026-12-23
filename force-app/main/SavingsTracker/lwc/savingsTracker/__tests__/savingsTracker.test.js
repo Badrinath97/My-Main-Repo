@@ -154,7 +154,7 @@ describe("c-savings-tracker", () => {
     expect(text(el, "goal")).toBe("of your ₹10,000 goal");
     expect(text(el, "percent")).toBe("45%");
     // Day 21 of 31: ₹6,774 expected by now, so ₹4,500 is behind.
-    expect(text(el, "status")).toBe("A little behind");
+    expect(text(el, "status")).toContain("A little behind");
     // ₹5,500 left over the 11 days from today.
     expect(text(el, "pace")).toContain("₹5,500 to go · 11 days left.");
     expect(text(el, "pace")).toContain("about ₹500 a day (₹3,500 a week)");
@@ -212,7 +212,7 @@ describe("c-savings-tracker", () => {
     q(el, "prev").click();
     await flush();
     expect(text(el, "month-label")).toBe("November 2026");
-    expect(text(el, "status")).toBe("Goal reached");
+    expect(text(el, "status")).toContain("Goal reached");
     expect(text(el, "pace")).toContain("₹1,000 more than you planned");
     // One deposit: no summary line repeating it.
     expect(q(el, "month-notes")).toBeNull();

@@ -34,12 +34,12 @@ const RING_LENGTH = 2 * Math.PI * 52; // circumference of the r=52 ring
 const MAX_MONTHS_AHEAD = 12; // how far ahead goals can be planned
 
 const STATUS = {
-  reached: { label: "Goal reached", icon: "utility:success" },
-  ontrack: { label: "On track", icon: "utility:trending" },
-  behind: { label: "A little behind", icon: "utility:clock" },
-  missed: { label: "Goal missed", icon: "utility:warning" },
-  upcoming: { label: "Planned", icon: "utility:event" },
-  none: { label: "No goal yet", icon: "utility:target" }
+  reached: { label: "Goal reached", glyph: "🎉" },
+  ontrack: { label: "On track", glyph: "📈" },
+  behind: { label: "A little behind", glyph: "⏳" },
+  missed: { label: "Goal missed", glyph: "⚠️" },
+  upcoming: { label: "Planned", glyph: "🗓️" },
+  none: { label: "No goal yet", glyph: "🎯" }
 };
 
 /**
@@ -133,6 +133,16 @@ export default class SavingsTracker extends LightningElement {
         remarks: null
       }
     );
+  }
+
+  get hasTitle() {
+    return !!this.cardTitle;
+  }
+
+  get addTitle() {
+    return this.isFutureMonth
+      ? "Deposits can be added once the month begins"
+      : "Record money you put aside";
   }
 
   get viewWhen() {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description
+  >Shared dark glass styles (CSS only) for the Savings Jar and its dialogs, matching the Age Tracker's glossy matte black theme.</description>
+</LightningComponentBundle>

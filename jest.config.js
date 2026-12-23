@@ -11,6 +11,8 @@ module.exports = {
       "<rootDir>/force-app/main/MediaTracker/lwc/mediaTrackerStyles/mediaTrackerStyles.css",
     "^c/expenseTrackerStyles$":
       "<rootDir>/force-app/main/ExpenseTracker/lwc/expenseTrackerStyles/expenseTrackerStyles.css",
+    "^c/savingsTrackerStyles$":
+      "<rootDir>/force-app/main/SavingsTracker/lwc/savingsTrackerStyles/savingsTrackerStyles.css",
     "^c/ageTrackerDialogStyles$":
       "<rootDir>/force-app/main/AgeTracker/lwc/ageTrackerDialogStyles/ageTrackerDialogStyles.css"
   }

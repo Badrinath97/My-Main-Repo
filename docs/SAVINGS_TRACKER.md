@@ -22,9 +22,16 @@ force-app/main/SavingsTracker/
   lwc/savingsDepositForm/        add / edit deposit modal (note steppers)
   lwc/savingsGoalForm/           set / change / remove goal modal
   lwc/savingsTrackerUtils/       money, notes and month maths (pure functions, unit tested)
+  lwc/savingsTrackerStyles/      shared dark glass theme (CSS only), imported by the tracker and both dialogs
   applications, tabs, flexipages, layouts, permissionsets
 manifest/savingsTracker.xml      package.xml for just this tracker
 ```
+
+## Look and feel
+
+The Savings Jar uses the same glossy matte black theme as the Age Tracker. It has a black shell with a soft gloss and faint corner glows, smoked-glass cards, and "partial glass" buttons. Its accent is money green, where the Age Tracker uses pink, and violet marks goals.
+
+The theme lives in `savingsTrackerStyles`. To retint everything, change `--accent` / `--accent-rgb` there. The tracker and both dialogs use plain HTML controls instead of `lightning-*` base components, because the base components draw light-theme internals that cannot be restyled. The dialogs therefore check their own input: the date is required and not in the future, note counts are whole numbers, and the goal is an amount above zero.
 
 ## Architecture
 

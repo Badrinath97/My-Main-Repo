@@ -27,6 +27,12 @@ import {
  * you are about to save. "Split an amount into notes" is a tucked-away
  * shortcut for round amounts. The total always comes from the notes, so
  * the rupees can never disagree with what is in the jar.
+ *
+ * Styled to match the dark Age Tracker dialogs: only <lightning-modal-body>
+ * is used, and the title, fields and buttons are plain HTML so the shared
+ * glass theme (c/savingsTrackerStyles) applies. Plain inputs mean the
+ * checks are done here: the date is required and not in the future, and
+ * note counts must be whole numbers.
  */
 export default class SavingsDepositForm extends LightningModal {
   /** SavingsDepositData to edit; omit to create. */
@@ -41,6 +47,8 @@ export default class SavingsDepositForm extends LightningModal {
   splitAmount = "";
   showSplit = false;
   isSaving = false;
+  /** Field errors show only after the first Save attempt. */
+  submitted = false;
   error;
 
   connectedCallback() {
@@ -71,6 +79,46 @@ export default class SavingsDepositForm extends LightningModal {
     return formatMoney(value, this.currencyCode);
   }
 
+  get heading() {
+    return this.label || (this.record ? "Edit deposit" : "Add savings");
+  }
+
+  get subheading() {
+    return this.record
+      ? "Change the date, the notes or the remark."
+      : "Count the notes you are putting aside.";
+  }
+
+  // ---------------------------------------------------------- validation
+
+  /** '' when the date is fine, otherwise what is wrong. */
+  get dateError() {
+    const date = parseIsoDate(this.draft.savedOn);
+    if (!date) {
+      return "Choose the date you saved this money.";
+    }
+    if (this.maxDate && this.draft.savedOn > this.maxDate) {
+      return "The date cannot be in the future.";
+    }
+    return "";
+  }
+
+  get showDateError() {
+    return this.submitted && !!this.dateError;
+  }
+
+  get dateInputClass() {
+    return this.showDateError ? "input input_invalid" : "input";
+  }
+
+  /** Keys whose typed value is not a whole number of 0 or more. */
+  get invalidKeys() {
+    return [...DENOMINATIONS.map((d) => d.key), COINS.key].filter((key) => {
+      const raw = String(this.draft[key] ?? "").trim();
+      return raw !== "" && !/^\d+$/.test(raw);
+    });
+  }
+
   // ---------------------------------------------------------------- date
 
   /** "Today" / "Yesterday" shortcuts, each marked when it is the chosen date. */
@@ -93,19 +141,25 @@ export default class SavingsDepositForm extends LightningModal {
         })
       }
     ];
-    return options.map((o) => ({
-      ...o,
-      key: o.label,
-      variant: o.value === this.draft.savedOn ? "brand" : "neutral"
-    }));
+    return options.map((o) => {
+      const on = o.value === this.draft.savedOn;
+      return {
+        ...o,
+        key: o.label,
+        pressed: on ? "true" : "false",
+        buttonClass: on ? "glass glass_small glass_on" : "glass glass_small"
+      };
+    });
   }
 
   // --------------------------------------------------------------- notes
 
   get tiles() {
     const counts = this.counts;
+    const invalid = new Set(this.invalidKeys);
     return DENOMINATIONS.map((d) => {
       const count = counts[d.key];
+      const bad = invalid.has(d.key);
       return {
         ...d,
         count: this.draft[d.key],
@@ -118,6 +172,9 @@ export default class SavingsDepositForm extends LightningModal {
         hasCount: count > 0,
         badge: `× ${count}`,
         subtotal: this.money(count * d.value),
+        inputClass: bad
+          ? "input input_center stepper__input input_invalid"
+          : "input input_center stepper__input",
         tileClass: count > 0 ? "tile tile_active" : "tile"
       };
     });
@@ -133,6 +190,12 @@ export default class SavingsDepositForm extends LightningModal {
 
   get coinsSubtotal() {
     return this.money(this.counts.coins);
+  }
+
+  get coinsInputClass() {
+    return this.invalidKeys.includes(COINS.key)
+      ? "input coins__input input_invalid"
+      : "input coins__input";
   }
 
   get coinsTileClass() {
@@ -189,6 +252,10 @@ export default class SavingsDepositForm extends LightningModal {
     return this.showSplit ? "Hide" : "Split a round amount into notes";
   }
 
+  get splitExpanded() {
+    return this.showSplit ? "true" : "false";
+  }
+
   get disableSplit() {
     return !(Number(this.splitAmount) > 0);
   }
@@ -208,9 +275,9 @@ export default class SavingsDepositForm extends LightningModal {
 
   // -------------------------------------------------------------- events
 
-  handleChange(event) {
+  handleInput(event) {
     const field = event.target.dataset.field;
-    this.draft = { ...this.draft, [field]: event.detail.value ?? "" };
+    this.draft = { ...this.draft, [field]: event.target.value ?? "" };
     this.error = undefined;
   }
 
@@ -232,7 +299,7 @@ export default class SavingsDepositForm extends LightningModal {
   }
 
   handleSplitAmount(event) {
-    this.splitAmount = event.detail.value ?? "";
+    this.splitAmount = event.target.value ?? "";
   }
 
   handleSplit() {
@@ -259,14 +326,19 @@ export default class SavingsDepositForm extends LightningModal {
     this.close();
   }
 
+  /** Enter in any field saves, like the Age Tracker form. */
+  handleSubmit(event) {
+    event.preventDefault();
+    this.handleSave();
+  }
+
   async handleSave() {
-    const valid = [...this.template.querySelectorAll("[data-field]")]
-      .filter((input) => typeof input.reportValidity === "function")
-      // Every input reports (so all errors show at once); only an explicit
-      // false counts as invalid.
-      .map((input) => input.reportValidity())
-      .every((ok) => ok !== false);
-    if (!valid) {
+    this.submitted = true;
+    if (this.dateError) {
+      return;
+    }
+    if (this.invalidKeys.length) {
+      this.error = "Note counts and coins must be whole numbers, 0 or more.";
       return;
     }
     if (!this.hasTotal) {

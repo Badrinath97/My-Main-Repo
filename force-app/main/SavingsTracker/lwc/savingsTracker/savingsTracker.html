@@ -1,376 +1,409 @@
 <template>
-  <lightning-card title={cardTitle} icon-name="custom:custom41">
-    <div slot="actions" class="actions">
-      <lightning-button
-        label={goalButtonLabel}
-        icon-name="utility:target"
-        data-id="set-goal"
-        onclick={handleSetGoal}
-      ></lightning-button>
-      <lightning-button
-        variant="brand"
-        label="Add savings"
-        icon-name="utility:add"
-        data-id="add-deposit"
-        disabled={cannotAddDeposit}
-        title="Record money you put aside"
-        onclick={handleAddDeposit}
-      ></lightning-button>
-    </div>
-
-    <div class="surface">
-      <!-- Month switcher -->
-      <nav class="monthbar" aria-label="Choose a month">
-        <lightning-button-icon
-          icon-name="utility:chevronleft"
-          variant="border-filled"
-          alternative-text="Previous month"
-          title="Previous month"
-          data-id="prev"
-          onclick={handlePrev}
-        ></lightning-button-icon>
-        <div class="monthbar__label">
-          <h2 class="monthbar__month" data-id="month-label" aria-live="polite">
-            {viewLabel}
-          </h2>
-          <span class="monthbar__caption">{monthCaption}</span>
-        </div>
-        <lightning-button-icon
-          icon-name="utility:chevronright"
-          variant="border-filled"
-          alternative-text="Next month"
-          title="Next month"
-          data-id="next"
-          disabled={disableNext}
-          onclick={handleNext}
-        ></lightning-button-icon>
-        <template lwc:if={isOtherMonth}>
-          <lightning-button
-            class="monthbar__today"
-            variant="base"
-            label="Back to this month"
-            data-id="this-month"
-            onclick={handleThisMonth}
-          ></lightning-button>
+  <!--
+    Dark "glossy matte black" theme, matching the Age Tracker. Controls are
+    plain HTML (not lightning-* base components) so the glass styles apply
+    fully: the base components render light-theme internals that cannot be
+    restyled. Shared theme: c/savingsTrackerStyles.
+  -->
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={hasTitle}>
+          <h2 class="header__title title-gloss">{cardTitle}</h2>
         </template>
-      </nav>
-
-      <template lwc:if={error}>
-        <div
-          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-          role="alert"
+        <p class="header__sub">
+          <span class="live-dot" aria-hidden="true"></span>
+          Set a goal each month and count every note you put aside
+        </p>
+      </div>
+      <div class="header__actions">
+        <button
+          class="glass glass_goal"
+          data-id="set-goal"
+          onclick={handleSetGoal}
         >
-          {error}
+          <span class="glass__glyph" aria-hidden="true">🎯</span>
+          {goalButtonLabel}
+        </button>
+        <button
+          class="glass glass_primary"
+          data-id="add-deposit"
+          title={addTitle}
+          disabled={cannotAddDeposit}
+          onclick={handleAddDeposit}
+        >
+          <lightning-icon
+            icon-name="utility:add"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          Add savings
+        </button>
+      </div>
+    </header>
+
+    <!-- Month switcher -->
+    <nav class="monthbar" aria-label="Choose a month">
+      <button
+        class="glass glass_icon"
+        data-id="prev"
+        title="Previous month"
+        aria-label="Previous month"
+        onclick={handlePrev}
+      >
+        <lightning-icon
+          icon-name="utility:chevronleft"
+          size="x-small"
+          variant="inverse"
+        ></lightning-icon>
+      </button>
+      <div class="monthbar__label">
+        <h3 class="monthbar__month" data-id="month-label" aria-live="polite">
+          {viewLabel}
+        </h3>
+        <span class="monthbar__caption">{monthCaption}</span>
+      </div>
+      <button
+        class="glass glass_icon"
+        data-id="next"
+        title="Next month"
+        aria-label="Next month"
+        disabled={disableNext}
+        onclick={handleNext}
+      >
+        <lightning-icon
+          icon-name="utility:chevronright"
+          size="x-small"
+          variant="inverse"
+        ></lightning-icon>
+      </button>
+      <template lwc:if={isOtherMonth}>
+        <button
+          class="glass glass_small monthbar__today"
+          data-id="this-month"
+          onclick={handleThisMonth}
+        >
+          Back to this month
+        </button>
+      </template>
+    </nav>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <!-- This month (left) and the whole jar (right) -->
+    <section class="hero" data-id="hero">
+      <div class="hero__month">
+        <div class={ringClass} role="img" aria-label={ringAriaLabel}>
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring__track" cx="60" cy="60" r="52"></circle>
+            <circle
+              class="ring__value"
+              cx="60"
+              cy="60"
+              r="52"
+              stroke-dasharray={ringLength}
+              stroke-dashoffset={ringOffset}
+            ></circle>
+          </svg>
+          <div class="ring__centre">
+            <span class="ring__percent" data-id="percent">{percentLabel}</span>
+            <span class="ring__caption">{ringCaption}</span>
+          </div>
         </div>
-      </template>
 
-      <template lwc:if={isLoading}>
-        <lightning-spinner
-          alternative-text="Loading"
-          size="small"
-        ></lightning-spinner>
-      </template>
-
-      <!-- Green tile: this month (left) and the whole jar (right) -->
-      <section class="hero" data-id="hero">
-        <div class="hero__month">
-          <div class={ringClass} role="img" aria-label={ringAriaLabel}>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle class="ring__track" cx="60" cy="60" r="52"></circle>
-              <circle
-                class="ring__value"
-                cx="60"
-                cy="60"
-                r="52"
-                stroke-dasharray={ringLength}
-                stroke-dashoffset={ringOffset}
-              ></circle>
-            </svg>
-            <div class="ring__centre">
-              <span class="ring__percent" data-id="percent"
-                >{percentLabel}</span
+        <div class="hero__body">
+          <span class="section-title">{savedCaption}</span>
+          <p class="hero__amount title-gloss" data-id="saved">{savedText}</p>
+          <template lwc:if={hasGoal}>
+            <p class="hero__goal" data-id="goal">
+              of your <strong>{targetText}</strong> goal
+            </p>
+          </template>
+          <template lwc:else>
+            <div class="goal-prompt" data-id="goal-prompt">
+              <p>{goalPromptText}</p>
+              <button
+                class="glass glass_goal glass_small"
+                data-id="set-goal-inline"
+                onclick={handleSetGoal}
               >
-              <span class="ring__caption">{ringCaption}</span>
+                <span class="glass__glyph" aria-hidden="true">🎯</span>
+                Set a savings goal
+              </button>
             </div>
-          </div>
-
-          <div class="hero__body">
-            <span class="eyebrow">{savedCaption}</span>
-            <p class="hero__amount" data-id="saved">{savedText}</p>
-            <template lwc:if={hasGoal}>
-              <p class="hero__goal" data-id="goal">
-                of your <strong>{targetText}</strong> goal
-              </p>
-            </template>
-            <template lwc:else>
-              <div class="goal-prompt" data-id="goal-prompt">
-                <p>{goalPromptText}</p>
-                <lightning-button
-                  variant="brand-outline"
-                  label="Set a savings goal"
-                  icon-name="utility:target"
-                  data-id="set-goal-inline"
-                  onclick={handleSetGoal}
-                ></lightning-button>
-              </div>
-            </template>
-            <template lwc:if={showStatus}>
-              <span class={statusClass} data-id="status">
-                <lightning-icon
-                  icon-name={status.icon}
-                  size="xx-small"
-                  aria-hidden="true"
-                ></lightning-icon>
-                {status.label}
-              </span>
-            </template>
-            <template lwc:if={hasPace}>
-              <ul class="pace" data-id="pace">
-                <template for:each={paceItems} for:item="line">
-                  <li key={line.key}>{line.text}</li>
-                </template>
-              </ul>
-            </template>
-            <template lwc:if={selected.remarks}>
-              <p class="hero__for" data-id="saving-for">
-                Saving for: <strong>{selected.remarks}</strong>
-              </p>
-            </template>
-          </div>
-        </div>
-
-        <div class="hero__jar" role="group" aria-labelledby="jar-heading">
-          <span class="eyebrow" id="jar-heading">Total saved till now</span>
-          <p class="hero__amount" data-id="all-time">{allTimeText}</p>
-          <p class="hero__sub" data-id="jar-summary">{jarSummary}</p>
-          <template lwc:if={hasJarItems}>
-            <ul class="jar" data-id="jar">
-              <template for:each={jarItems} for:item="n">
-                <li key={n.key} class="note" aria-label={n.ariaLabel}>
-                  <span
-                    class="note__swatch"
-                    style={n.swatchStyle}
-                    aria-hidden="true"
-                  ></span>
-                  <span class="note__label">{n.label}</span>
-                  <span class="note__count">{n.countText}</span>
-                  <span class="note__amount">{n.amountText}</span>
-                  <span class="note__share" aria-hidden="true">
-                    <span class="note__share-bar" style={n.shareStyle}></span>
-                  </span>
-                  <span class="note__pct" aria-hidden="true"
-                    >{n.shareText}</span
-                  >
-                </li>
+          </template>
+          <template lwc:if={showStatus}>
+            <span class={statusClass} data-id="status">
+              <span aria-hidden="true">{status.glyph}</span>
+              {status.label}
+            </span>
+          </template>
+          <template lwc:if={hasPace}>
+            <ul class="pace" data-id="pace">
+              <template for:each={paceItems} for:item="line">
+                <li key={line.key}>{line.text}</li>
               </template>
             </ul>
           </template>
-          <template lwc:else>
-            <p class="hero__empty">
-              Your jar is empty. Add the notes you put aside and they will be
-              counted here.
+          <template lwc:if={selected.remarks}>
+            <p class="hero__for" data-id="saving-for">
+              Saving for: <strong>{selected.remarks}</strong>
             </p>
           </template>
         </div>
-      </section>
+      </div>
 
-      <!-- Deposits -->
-      <section class="panel" aria-labelledby="deposits-heading">
-        <header class="panel__head">
-          <h3 class="panel__title" id="deposits-heading">Deposits</h3>
-          <span class="panel__meta" data-id="deposit-count"
-            >{depositCountLabel}</span
-          >
-        </header>
-        <template lwc:if={hasMonthNotes}>
-          <div class="month-notes" data-id="month-notes">
-            <span class="month-notes__label">This month's notes</span>
-            <template for:each={monthNoteChips} for:item="c">
-              <span key={c.key} class="chip chip_strong">
+      <div class="hero__jar" role="group" aria-labelledby="jar-heading">
+        <span class="section-title" id="jar-heading">Total saved till now</span>
+        <p class="hero__amount hero__amount_total" data-id="all-time">
+          {allTimeText}
+        </p>
+        <p class="hero__sub" data-id="jar-summary">{jarSummary}</p>
+        <template lwc:if={hasJarItems}>
+          <ul class="jar" data-id="jar">
+            <template for:each={jarItems} for:item="n">
+              <li key={n.key} class="note" aria-label={n.ariaLabel}>
                 <span
-                  class="chip__swatch"
-                  style={c.swatchStyle}
+                  class="swatch note__swatch"
+                  style={n.swatchStyle}
                   aria-hidden="true"
                 ></span>
-                {c.text}
-              </span>
-            </template>
-          </div>
-        </template>
-        <template lwc:if={hasDeposits}>
-          <ul class="deposits" data-id="deposits">
-            <template for:each={depositRows} for:item="d">
-              <li key={d.id} class="deposit" data-id={d.id}>
-                <span class="deposit__date" aria-label={d.dateLabel}>
-                  <span class="deposit__day">{d.dayLabel}</span>
-                  <span class="deposit__mon">{d.monLabel}</span>
+                <span class="note__label">{n.label}</span>
+                <span class="note__count">{n.countText}</span>
+                <span class="note__amount">{n.amountText}</span>
+                <span class="note__share" aria-hidden="true">
+                  <span class="note__share-bar" style={n.shareStyle}></span>
                 </span>
-                <div class="deposit__body">
-                  <span class="deposit__chips">
-                    <template for:each={d.chips} for:item="c">
-                      <span key={c.key} class="chip">
-                        <span
-                          class="chip__swatch"
-                          style={c.swatchStyle}
-                          aria-hidden="true"
-                        ></span>
-                        {c.text}
-                      </span>
-                    </template>
-                  </span>
-                  <template lwc:if={d.remarks}>
-                    <span class="deposit__remarks">{d.remarks}</span>
-                  </template>
-                </div>
-                <span class="deposit__amount">{d.amountText}</span>
-                <div class="deposit__actions">
-                  <lightning-button-icon
-                    icon-name="utility:edit"
-                    variant="bare"
-                    alternative-text={d.editLabel}
-                    title={d.editLabel}
-                    data-id={d.id}
-                    data-action="edit"
-                    onclick={handleEditDeposit}
-                  ></lightning-button-icon>
-                  <lightning-button-icon
-                    icon-name="utility:delete"
-                    variant="bare"
-                    alternative-text={d.deleteLabel}
-                    title={d.deleteLabel}
-                    data-id={d.id}
-                    data-action="delete"
-                    onclick={handleDeleteDeposit}
-                  ></lightning-button-icon>
-                </div>
+                <span class="note__pct" aria-hidden="true">{n.shareText}</span>
               </li>
             </template>
           </ul>
         </template>
-        <template lwc:elseif={canAddDeposit}>
-          <div class="panel__empty" data-id="no-deposits">
-            <p>Nothing put aside yet this month.</p>
-            <lightning-button
-              class="slds-m-top_x-small"
-              variant="brand-outline"
-              label="Add your first deposit"
-              icon-name="utility:add"
-              onclick={handleAddDeposit}
-            ></lightning-button>
-          </div>
-        </template>
         <template lwc:else>
-          <p class="panel__empty" data-id="future-month">
+          <p class="hero__empty">
+            Your jar is empty. Add the notes you put aside and they will be
+            counted here.
+          </p>
+        </template>
+      </div>
+    </section>
+
+    <!-- Deposits -->
+    <section class="card block" aria-labelledby="deposits-heading">
+      <header class="block__head">
+        <h3 class="block__title" id="deposits-heading">Deposits</h3>
+        <span class="block__meta" data-id="deposit-count"
+          >{depositCountLabel}</span
+        >
+      </header>
+      <template lwc:if={hasMonthNotes}>
+        <div class="month-notes" data-id="month-notes">
+          <span class="section-title">This month's notes</span>
+          <template for:each={monthNoteChips} for:item="c">
+            <span key={c.key} class="chip">
+              <span
+                class="swatch swatch_small"
+                style={c.swatchStyle}
+                aria-hidden="true"
+              ></span>
+              {c.text}
+            </span>
+          </template>
+        </div>
+      </template>
+      <template lwc:if={hasDeposits}>
+        <ul class="deposits" data-id="deposits">
+          <template for:each={depositRows} for:item="d">
+            <li key={d.id} class="deposit" data-id={d.id}>
+              <span class="deposit__date" aria-label={d.dateLabel}>
+                <span class="deposit__day">{d.dayLabel}</span>
+                <span class="deposit__mon">{d.monLabel}</span>
+              </span>
+              <div class="deposit__body">
+                <span class="deposit__chips">
+                  <template for:each={d.chips} for:item="c">
+                    <span key={c.key} class="chip">
+                      <span
+                        class="swatch swatch_small"
+                        style={c.swatchStyle}
+                        aria-hidden="true"
+                      ></span>
+                      {c.text}
+                    </span>
+                  </template>
+                </span>
+                <template lwc:if={d.remarks}>
+                  <span class="deposit__remarks">{d.remarks}</span>
+                </template>
+              </div>
+              <span class="deposit__amount">{d.amountText}</span>
+              <div class="deposit__actions">
+                <button
+                  class="glass glass_icon glass_small"
+                  title={d.editLabel}
+                  aria-label={d.editLabel}
+                  data-id={d.id}
+                  data-action="edit"
+                  onclick={handleEditDeposit}
+                >
+                  <lightning-icon
+                    icon-name="utility:edit"
+                    size="xx-small"
+                    variant="inverse"
+                  ></lightning-icon>
+                </button>
+                <button
+                  class="glass glass_icon glass_small glass_danger"
+                  title={d.deleteLabel}
+                  aria-label={d.deleteLabel}
+                  data-id={d.id}
+                  data-action="delete"
+                  onclick={handleDeleteDeposit}
+                >
+                  <lightning-icon
+                    icon-name="utility:delete"
+                    size="xx-small"
+                    variant="inverse"
+                  ></lightning-icon>
+                </button>
+              </div>
+            </li>
+          </template>
+        </ul>
+      </template>
+      <template lwc:elseif={canAddDeposit}>
+        <div class="empty" data-id="no-deposits">
+          <span class="empty__icon" aria-hidden="true">🫙</span>
+          <p>Nothing put aside yet this month.</p>
+          <button class="glass glass_primary" onclick={handleAddDeposit}>
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add your first deposit
+          </button>
+        </div>
+      </template>
+      <template lwc:else>
+        <div class="empty" data-id="future-month">
+          <span class="empty__icon" aria-hidden="true">🗓️</span>
+          <p>
             This month has not started yet. Set a goal now and add deposits once
             it begins.
           </p>
-        </template>
-      </section>
+        </div>
+      </template>
+    </section>
 
-      <!-- Year at a glance -->
-      <section class="panel year" aria-labelledby="year-heading">
-        <header class="panel__head">
-          <h3 class="panel__title" id="year-heading">{yearTitle}</h3>
-        </header>
+    <!-- Year at a glance -->
+    <section class="card block" aria-labelledby="year-heading">
+      <header class="block__head">
+        <h3 class="block__title" id="year-heading">{yearTitle}</h3>
+      </header>
 
-        <dl class="stats">
-          <div class="stat">
-            <dt>Saved this year</dt>
-            <dd data-id="year-saved">{yearSavedText}</dd>
-            <dd class="stat__caption">{yearSavedCaption}</dd>
-          </div>
-          <div class="stat">
-            <dt>Monthly average</dt>
-            <dd data-id="average">{averageText}</dd>
-            <dd class="stat__caption">{averageCaption}</dd>
-          </div>
-          <div class="stat">
-            <dt>Goals met</dt>
-            <dd data-id="goals-met">{goalsMetText}</dd>
-            <dd class="stat__caption">{goalsMetCaption}</dd>
-          </div>
-          <div class="stat">
-            <dt>Goal streak</dt>
-            <dd data-id="streak">{streakText}</dd>
-            <dd class="stat__caption">{streakCaption}</dd>
-          </div>
-        </dl>
+      <dl class="stats">
+        <div class="stat">
+          <dt class="section-title">Saved this year</dt>
+          <dd class="stat__value" data-id="year-saved">{yearSavedText}</dd>
+          <dd class="stat__caption">{yearSavedCaption}</dd>
+        </div>
+        <div class="stat">
+          <dt class="section-title">Monthly average</dt>
+          <dd class="stat__value" data-id="average">{averageText}</dd>
+          <dd class="stat__caption">{averageCaption}</dd>
+        </div>
+        <div class="stat">
+          <dt class="section-title">Goals met</dt>
+          <dd class="stat__value" data-id="goals-met">{goalsMetText}</dd>
+          <dd class="stat__caption">{goalsMetCaption}</dd>
+        </div>
+        <div class="stat">
+          <dt class="section-title">Goal streak</dt>
+          <dd class="stat__value" data-id="streak">{streakText}</dd>
+          <dd class="stat__caption">{streakCaption}</dd>
+        </div>
+      </dl>
 
-        <div class="chart">
-          <div class="chart__top">
-            <p class="chart__hint">
-              <lightning-icon
-                icon-name="utility:touch_action"
-                size="xx-small"
-                aria-hidden="true"
-              ></lightning-icon>
-              Click a month to open it
-            </p>
-            <p class="chart__key" aria-hidden="true">
-              <span class="chart__key-bar"></span> Saved
-              <span class="chart__key-goal"></span> Goal
-            </p>
-          </div>
-          <div class="chart__plot">
-            <span class="chart__max" aria-hidden="true">{yearScaleLabel}</span>
-            <span class="chart__mid" aria-hidden="true">{yearMidLabel}</span>
-            <div class="bars" data-id="year-bars">
-              <template for:each={yearBars} for:item="b">
-                <button
-                  key={b.key}
-                  type="button"
-                  class={b.columnClass}
-                  data-key={b.key}
-                  aria-label={b.ariaLabel}
-                  onclick={handleSelectMonth}
-                >
-                  <span class="bars__track">
-                    <template lwc:if={b.hasBar}>
-                      <span class="bars__bar" style={b.barStyle}></span>
-                    </template>
-                    <template lwc:if={b.hasTarget}>
-                      <span class="bars__goal" style={b.targetStyle}></span>
-                    </template>
-                    <template lwc:if={b.showValue}>
-                      <span class="bars__value" style={b.valueStyle}
-                        >{b.valueText}</span
-                      >
-                    </template>
-                  </span>
-                  <span class="bars__label" aria-hidden="true">{b.label}</span>
-                  <span class="tip" role="presentation">
-                    <strong>{b.name}</strong>
-                    <span>{b.summary}</span>
-                  </span>
-                </button>
-              </template>
-            </div>
+      <div class="chart">
+        <div class="chart__top">
+          <p class="chart__hint">
+            <span aria-hidden="true">👆</span> Click a month to open it
+          </p>
+          <p class="chart__key" aria-hidden="true">
+            <span class="chart__key-bar"></span> Saved
+            <span class="chart__key-goal"></span> Goal
+          </p>
+        </div>
+        <div class="chart__plot">
+          <span class="chart__max" aria-hidden="true">{yearScaleLabel}</span>
+          <span class="chart__mid" aria-hidden="true">{yearMidLabel}</span>
+          <div class="bars" data-id="year-bars">
+            <template for:each={yearBars} for:item="b">
+              <button
+                key={b.key}
+                type="button"
+                class={b.columnClass}
+                data-key={b.key}
+                aria-label={b.ariaLabel}
+                onclick={handleSelectMonth}
+              >
+                <span class="bars__track">
+                  <template lwc:if={b.hasBar}>
+                    <span class="bars__bar" style={b.barStyle}></span>
+                  </template>
+                  <template lwc:if={b.hasTarget}>
+                    <span class="bars__goal" style={b.targetStyle}></span>
+                  </template>
+                  <template lwc:if={b.showValue}>
+                    <span class="bars__value" style={b.valueStyle}
+                      >{b.valueText}</span
+                    >
+                  </template>
+                </span>
+                <span class="bars__label" aria-hidden="true">{b.label}</span>
+                <span class="tip" role="presentation">
+                  <strong>{b.name}</strong>
+                  <span>{b.summary}</span>
+                </span>
+              </button>
+            </template>
           </div>
         </div>
+      </div>
 
-        <!-- The chart as a table, for screen readers. -->
-        <table class="slds-assistive-text">
-          <caption>
-            Savings by month in {view.year}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col">Saved</th>
-              <th scope="col">Goal</th>
+      <!-- The chart as a table, for screen readers. -->
+      <table class="assistive">
+        <caption>
+          Savings by month in {view.year}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Saved</th>
+            <th scope="col">Goal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template for:each={yearBars} for:item="b">
+            <tr key={b.key}>
+              <th scope="row">{b.name}</th>
+              <td>{b.tableSaved}</td>
+              <td>{b.tableTarget}</td>
             </tr>
-          </thead>
-          <tbody>
-            <template for:each={yearBars} for:item="b">
-              <tr key={b.key}>
-                <th scope="row">{b.name}</th>
-                <td>{b.tableSaved}</td>
-                <td>{b.tableTarget}</td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
-      </section>
-    </div>
-  </lightning-card>
+          </template>
+        </tbody>
+      </table>
+    </section>
+  </article>
 </template>

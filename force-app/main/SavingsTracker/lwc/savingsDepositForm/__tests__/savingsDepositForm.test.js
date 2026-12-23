@@ -45,6 +45,7 @@ const note = (el, key) => $(el, `button.banknote[data-key="${key}"]`);
 const total = (el) =>
   $(el, '[data-id="total"]').textContent.replace(/\s+/g, " ").trim();
 const save = (el) => $(el, '[data-id="save"]');
+const saveText = (el) => save(el).textContent.replace(/\s+/g, " ").trim();
 
 describe("c-savings-deposit-form", () => {
   afterEach(() => {
@@ -60,7 +61,7 @@ describe("c-savings-deposit-form", () => {
     expect(total(el)).toContain("Tap a note to add it");
     expect(total(el)).toContain("on 22 Dec 2026");
     expect(save(el).disabled).toBe(true);
-    expect(save(el).label).toBe("Save deposit");
+    expect(saveText(el)).toBe("✓ Save deposit");
     expect($(el, '[data-id="clear"]')).toBeNull();
   });
 
@@ -74,7 +75,7 @@ describe("c-savings-deposit-form", () => {
     expect(total(el)).toContain("3 notes");
     expect(total(el)).toContain("₹1,100");
     expect(note(el, "notes500").textContent).toContain("× 2");
-    expect(save(el).label).toBe("Save ₹1,100");
+    expect(saveText(el)).toBe("✓ Save ₹1,100");
     expect(save(el).disabled).toBe(false);
   });
 
@@ -84,9 +85,8 @@ describe("c-savings-deposit-form", () => {
     $(el, '[data-id="split-toggle"]').click();
     await flush();
     const amount = $(el, '[data-id="split-amount"]');
-    amount.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "2780" } })
-    );
+    amount.value = "2780";
+    amount.dispatchEvent(new CustomEvent("input"));
     await flush();
     $(el, '[data-id="split"]').click();
     await flush();
@@ -98,10 +98,9 @@ describe("c-savings-deposit-form", () => {
   it("marks the chosen date shortcut and switches to yesterday", async () => {
     const el = mount();
     await flush();
-    const [today, yesterday] = el.shadowRoot.querySelectorAll(
-      ".when lightning-button"
-    );
-    expect(today.variant).toBe("brand");
+    const [today, yesterday] = el.shadowRoot.querySelectorAll(".when button");
+    expect(today.getAttribute("aria-pressed")).toBe("true");
+    expect(yesterday.getAttribute("aria-pressed")).toBe("false");
     yesterday.click();
     await flush();
     expect(total(el)).toContain("on 21 Dec 2026");
@@ -123,6 +122,34 @@ describe("c-savings-deposit-form", () => {
     await flush();
     expect(total(el)).toContain("₹3,500");
     expect(total(el)).toContain("was ₹3,000");
+  });
+  it("checks the date and note counts itself", async () => {
+    const el = mount();
+    await flush();
+    note(el, "notes500").click();
+    await flush();
+    const date = $(el, '[data-field="savedOn"]');
+    date.value = "2026-12-30"; // after maxDate
+    date.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    save(el).click();
+    await flush();
+    expect($(el, '[data-id="date-error"]').textContent).toBe(
+      "The date cannot be in the future."
+    );
+    expect(saveDeposit).not.toHaveBeenCalled();
+
+    date.value = "2026-12-20";
+    date.dispatchEvent(new CustomEvent("input"));
+    const coins = $(el, '[data-field="coins"]');
+    coins.value = "-5";
+    coins.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    save(el).click();
+    await flush();
+    expect($(el, '[data-id="error"]').textContent).toContain("whole numbers");
+    expect(coins.className).toContain("input_invalid");
+    expect(saveDeposit).not.toHaveBeenCalled();
   });
 
   it("saves the counts and closes with the result", async () => {

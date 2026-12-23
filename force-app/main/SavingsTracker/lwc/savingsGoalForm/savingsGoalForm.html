@@ -1,84 +1,115 @@
 <template>
-  <lightning-modal-header label={label}></lightning-modal-header>
-
+  <!--
+    Only lightning-modal-body is used: the title, fields and buttons are
+    drawn here so the whole dialog carries the dark glass theme, like the
+    Age Tracker's dialogs (see savingsGoalForm.js).
+  -->
   <lightning-modal-body>
-    <template lwc:if={error}>
-      <div
-        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-        role="alert"
-      >
-        {error}
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class="head__icon" aria-hidden="true">🎯</span>
+        <div>
+          <h2 class="head__title title-gloss">{heading}</h2>
+          <p class="head__sub">{subheading}</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <div class="field">
+        <label class="label" for="target">
+          How much do you want to save this month?
+        </label>
+        <div class="money">
+          <span class="money__symbol" aria-hidden="true">₹</span>
+          <input
+            id="target"
+            class={targetInputClass}
+            data-field="target"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            placeholder="10000"
+            value={draft.target}
+            aria-invalid={showTargetError}
+            oninput={handleInput}
+          />
+        </div>
+        <template lwc:if={showTargetError}>
+          <p class="error" data-id="target-error">{targetError}</p>
+        </template>
+        <div class="presets" role="group" aria-label="Quick amounts">
+          <template for:each={presets} for:item="p">
+            <button
+              key={p.key}
+              type="button"
+              class={p.buttonClass}
+              aria-pressed={p.pressed}
+              data-value={p.value}
+              onclick={handlePreset}
+            >
+              {p.label}
+            </button>
+          </template>
+        </div>
+        <template lwc:if={paceHint}>
+          <p class="hint" data-id="pace-hint">
+            <span aria-hidden="true">📈</span> {paceHint}
+          </p>
+        </template>
       </div>
-    </template>
 
-    <lightning-input
-      data-field="target"
-      type="number"
-      label="How much do you want to save this month?"
-      placeholder="e.g. 10000"
-      required
-      min="1"
-      step="1"
-      message-when-range-underflow="Enter an amount above zero."
-      message-when-step-mismatch="Whole rupees only."
-      value={draft.target}
-      onchange={handleChange}
-    ></lightning-input>
+      <div class="field">
+        <label class="label" for="remarks">
+          What are you saving for? <span class="optional">(optional)</span>
+        </label>
+        <input
+          id="remarks"
+          class="input"
+          data-field="remarks"
+          type="text"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="e.g. Emergency fund, Goa trip"
+          value={draft.remarks}
+          oninput={handleInput}
+        />
+      </div>
 
-    <div class="presets" role="group" aria-label="Quick amounts">
-      <template for:each={presets} for:item="p">
-        <lightning-button
-          key={p.key}
-          class="presets__item"
-          label={p.label}
-          variant={p.variant}
-          data-value={p.value}
-          onclick={handlePreset}
-        ></lightning-button>
-      </template>
-    </div>
-
-    <template lwc:if={paceHint}>
-      <p class="hint" data-id="pace-hint">{paceHint}</p>
-    </template>
-
-    <lightning-input
-      data-field="remarks"
-      label="What are you saving for?"
-      placeholder="Optional, e.g. Emergency fund, Goa trip"
-      max-length="255"
-      value={draft.remarks}
-      onchange={handleChange}
-    ></lightning-input>
-  </lightning-modal-body>
-
-  <lightning-modal-footer>
-    <div class="footer">
-      <template lwc:if={hasExistingGoal}>
-        <lightning-button
-          variant="destructive-text"
-          label="Remove goal"
-          data-id="remove"
-          onclick={handleRemove}
+      <footer class="actions">
+        <template lwc:if={hasExistingGoal}>
+          <button
+            type="button"
+            class="glass glass_danger"
+            data-id="remove"
+            onclick={handleRemove}
+            disabled={isSaving}
+          >
+            Remove goal
+          </button>
+        </template>
+        <span class="actions__spacer"></span>
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
           disabled={isSaving}
-        ></lightning-button>
-      </template>
-      <span class="footer__spacer"></span>
-      <lightning-button
-        label="Cancel"
-        data-id="cancel"
-        onclick={handleCancel}
-        disabled={isSaving}
-      ></lightning-button>
-      <lightning-button
-        class="slds-m-left_x-small"
-        variant="brand"
-        icon-name="utility:check"
-        label={saveLabel}
-        data-id="save"
-        onclick={handleSave}
-        disabled={isSaving}
-      ></lightning-button>
-    </div>
-  </lightning-modal-footer>
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_goal"
+          data-id="save"
+          disabled={isSaving}
+        >
+          ✓ {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
 </template>
