@@ -17,7 +17,7 @@
         </layoutColumns>
         <layoutColumns>
             <layoutItems>
-                <behavior>Required</behavior>
+                <behavior>Edit</behavior>
                 <field>Birth_Date__c</field>
             </layoutItems>
             <layoutItems>

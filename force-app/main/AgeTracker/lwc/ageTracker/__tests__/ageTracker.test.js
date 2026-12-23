@@ -336,4 +336,29 @@ describe("c-age-tracker", () => {
     // Stored as "Other", but chips and tones use the worked-out category.
     expect(babai.className).toContain("tone_elder");
   });
+
+  it("shows people without a date of birth last, with an Add date button", async () => {
+    const undated = {
+      id: "a01000000000003",
+      name: "Aaron",
+      birthDate: null,
+      relationship: "Uncle"
+    };
+    getProfiles.mockResolvedValue([...PEOPLE, undated]);
+    AgeProfileForm.open.mockResolvedValue(undefined);
+    const el = mount({ defaultSort: "oldest" });
+    await flush();
+    const all = cards(el);
+    expect(all).toHaveLength(3);
+    const last = all[2];
+    expect(last.dataset.id).toBe(undated.id);
+    expect(last.querySelector('[data-id="no-date"]')).not.toBeNull();
+    expect(last.querySelector('[data-id="age"]')).toBeNull();
+    // Not in the upcoming strip.
+    expect(el.shadowRoot.querySelectorAll(".upcoming__tile")).toHaveLength(2);
+    last.querySelector('[data-action="add-date"]').click();
+    expect(AgeProfileForm.open).toHaveBeenCalledWith(
+      expect.objectContaining({ record: undated })
+    );
+  });
 });

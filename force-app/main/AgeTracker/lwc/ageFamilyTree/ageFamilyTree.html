@@ -98,12 +98,17 @@
               aria-hidden="true"
             >
               <template for:each={links} for:item="l">
-                <path key={l.key} class="wire" d={l.d}></path>
+                <path
+                  key={l.key}
+                  class={l.wireClass}
+                  style={l.style}
+                  d={l.d}
+                ></path>
               </template>
               <template for:each={couples} for:item="c">
                 <line
                   key={c.key}
-                  class="wire wire_couple"
+                  class={c.wireClass}
                   x1={c.x1}
                   x2={c.x2}
                   y1={c.y}
@@ -119,13 +124,18 @@
             </template>
 
             <ul class="nodes">
-              <template for:each={model.nodes} for:item="n">
+              <template for:each={nodes} for:item="n">
                 <li
                   key={n.id}
                   class={n.nodeClass}
                   style={n.style}
                   data-id={n.id}
                   title={n.title}
+                  tabindex="0"
+                  onmouseenter={handleFocus}
+                  onmouseleave={handleBlur}
+                  onfocus={handleFocus}
+                  onblur={handleBlur}
                 >
                   <span class="node__name">{n.name}</span>
                   <template lwc:if={n.hasTelugu}>
@@ -151,6 +161,10 @@
             aria-hidden="true"
           ></span
           >married</span
+        >
+        <span class="legend__item"
+          >Each family's lines share a colour · point at a person to highlight
+          their family</span
         >
         <span class="legend__item"
           >Father's side left · Mother's side right</span

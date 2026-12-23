@@ -152,11 +152,26 @@
   overflow: visible;
 }
 
+/* Family connectors: the colour comes from the layout, one per family. */
 .wire {
   fill: none;
   stroke: rgba(255, 255, 255, 0.28);
-  stroke-width: 1.5;
+  stroke-width: 2;
+  stroke-linecap: round;
   stroke-linejoin: round;
+  opacity: 0.75;
+  transition:
+    opacity 0.15s,
+    stroke-width 0.15s;
+}
+
+.wire_on {
+  opacity: 1;
+  stroke-width: 3;
+}
+
+.wire_dim {
+  opacity: 0.12;
 }
 
 .wire_couple {
@@ -206,6 +221,27 @@
     linear-gradient(160deg, #1c1c20, #0e0e11);
   box-shadow: 0 10px 24px -14px rgba(var(--tone-rgb), 0.7);
   overflow: hidden;
+}
+
+.node {
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+  cursor: default;
+}
+
+.node:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 3px;
+}
+
+/* Pointing at someone: their family stays bright, the rest fades. */
+.node_dim {
+  opacity: 0.3;
+}
+
+.node_focus {
+  transform: translateY(-2px);
 }
 
 .node_me {
@@ -263,7 +299,7 @@
 .legend__line {
   display: inline-block;
   width: 1.5rem;
-  border-top: 2px solid rgba(255, 255, 255, 0.35);
+  border-top: 2px solid #38bdf8;
 }
 
 .legend__line_couple {
@@ -315,6 +351,16 @@
 
 .outside__rel {
   color: var(--tone);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node,
+  .wire {
+    transition: none;
+  }
+  .node_focus {
+    transform: none;
+  }
 }
 
 @media (max-width: 30em) {

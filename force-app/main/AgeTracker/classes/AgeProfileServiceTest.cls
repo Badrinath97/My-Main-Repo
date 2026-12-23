@@ -54,16 +54,28 @@ private class AgeProfileServiceTest {
   }
 
   @IsTest
+  static void birthDateCanBeAddedLater() {
+    System.runAs(AgeTestDataFactory.getTrackerUser()) {
+      AgeProfileData uncle = AgeTestDataFactory.create('Babai', null, 'Uncle');
+      Assert.isNotNull(
+        uncle.id,
+        'A person can be saved without a date of birth'
+      );
+      Assert.isNull(uncle.birthDate);
+
+      uncle.birthDate = Date.newInstance(1968, 1, 1);
+      AgeProfileData updated = AgeProfileService.saveProfile(uncle);
+      Assert.areEqual(Date.newInstance(1968, 1, 1), updated.birthDate);
+    }
+  }
+
+  @IsTest
   static void rejectsInvalidInput() {
     System.runAs(AgeTestDataFactory.getTrackerUser()) {
       assertRejected(null, 'No person was provided.');
       assertRejected(
         AgeTestDataFactory.build(' ', BIRTH, 'Friend'),
         'Enter whose birthday this is.'
-      );
-      assertRejected(
-        AgeTestDataFactory.build('Ravi', null, 'Friend'),
-        'Enter a valid date of birth.'
       );
       assertRejected(
         AgeTestDataFactory.build('Ravi', Date.today().addDays(1), 'Friend'),

@@ -68,6 +68,30 @@ const telugu = (id) => kin.get(id).telugu;
 const english = (id) => kin.get(id).english;
 
 describe("computeKinship", () => {
+  it("names both ways when a birth date is not known yet", () => {
+    const undated = (ids) =>
+      computeKinship(
+        FAMILY.map((p) => (ids.includes(p.id) ? { ...p, birthDate: null } : p))
+      );
+    const result = undated(["charan", "babai"]);
+    expect(result.get("charan")).toMatchObject({
+      telugu: "Anna / Tammudu",
+      english: "Brother",
+      category: "Brother",
+      ageUnknown: true
+    });
+    expect(result.get("babai")).toMatchObject({
+      telugu: "Peddananna / Babai",
+      english: "Father's brother"
+    });
+    expect(result.get("pinni").english).toBe("Wife of father's brother");
+    // Relations that do not depend on age are unaffected.
+    expect(result.get("nana").telugu).toBe("Nanna");
+    expect(result.get("nana").ageUnknown).toBeUndefined();
+    // My own date missing makes every sibling ambiguous.
+    expect(undated(["me"]).get("akka").telugu).toBe("Akka / Chelli");
+  });
+
   it("grows from the linked Self record when there are two", () => {
     // A second Self record with the certificate date sorts first but has no links.
     const twoMes = [

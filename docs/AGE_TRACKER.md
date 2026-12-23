@@ -76,7 +76,13 @@ Nobody types "uncle" or "cousin". Each person stores only who their **Father**, 
 
 The server enforces the same rules as the form (`AgeProfileService.validateLinks`): a link must point to one of your own people, a father must not be female and a mother must not be male, nobody can be their own ancestor, and a spouse link is always saved on both people.
 
-**Family chart** (next to Compare ages) and the **Family Tree** tab show the tree: one row per generation, couples side by side joined by a dashed line, your father's side on the left, your mother's side on the right and your spouse's family further right. Every card shows the name, the Telugu term, the English description and the age. Use − / + to zoom. People with no links to the tree (friends, or family not linked yet) are listed underneath.
+**Family chart** (next to Compare ages) and the **Family Tree** tab show the tree: one row per generation, couples side by side joined by a dashed line, your father's side on the left, your mother's side on the right and your spouse's family further right. Every card shows the name, the Telugu term, the English description and the age. Each couple has one connector in its own colour: a line drops from the middle of their marriage line to a bar over only their own children. Bars that would overlap run at different heights. Point at a person (or tab to them) to highlight their parents, brothers and sisters, spouse and children. Use − / + to zoom. People with no links to the tree (friends, or family not linked yet) are listed underneath.
+
+#### People whose date of birth you do not know
+
+Tick **Don't know it yet** next to Date of birth to save someone without one. They appear in the family tree with "Age unknown". In the tracker they get a card marked "Date of birth unknown" with an **Add date** button, placed last when sorting by birthday or age. Upcoming birthdays, the birthday banner and Compare ages skip them.
+
+Elder or younger needs both dates, so until the date is added the relation is named both ways: **Anna / Tammudu**, **Peddananna / Babai**, "Father's brother". Adding the date picks the right one.
 
 #### Linking people you added before
 

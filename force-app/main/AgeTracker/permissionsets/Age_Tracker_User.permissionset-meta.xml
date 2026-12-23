@@ -14,6 +14,11 @@
     </classAccesses>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Age_Profile__c.Birth_Date__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Age_Profile__c.Father__c</field>
         <readable>true</readable>
     </fieldPermissions>

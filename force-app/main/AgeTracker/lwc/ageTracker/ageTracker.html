@@ -213,7 +213,7 @@
                       ></lightning-icon>
                       Edit
                     </button>
-                    <template lwc:if={canCompare}>
+                    <template lwc:if={p.showCompare}>
                       <button
                         class="menu__item"
                         role="menuitem"
@@ -244,45 +244,71 @@
               </div>
             </header>
 
-            <!-- The age: years first and biggest, then months and days. -->
-            <div class="age" aria-label={p.ageSummary} data-id="age">
-              <span class="age__years">
-                <span class="age__years-value" data-unit="years"
-                  >{p.age.years}</span
-                >
-                <span class="age__years-unit">{p.yearsUnit}</span>
-              </span>
-              <span class="age__rest">
-                <span data-unit="months">{p.monthsLabel}</span>
-                <span data-unit="days">{p.daysLabel}</span>
-              </span>
-            </div>
+            <template lwc:if={p.hasAge}>
+              <!-- The age: years first and biggest, then months and days. -->
+              <div class="age" aria-label={p.ageSummary} data-id="age">
+                <span class="age__years">
+                  <span class="age__years-value" data-unit="years"
+                    >{p.age.years}</span
+                  >
+                  <span class="age__years-unit">{p.yearsUnit}</span>
+                </span>
+                <span class="age__rest">
+                  <span data-unit="months">{p.monthsLabel}</span>
+                  <span data-unit="days">{p.daysLabel}</span>
+                </span>
+              </div>
 
-            <!-- Next birthday: what and when on the left, days to go on the right. -->
-            <div class="next">
-              <div class="next__row">
-                <span class="next__text">
-                  <span class="next__label">🎂 {p.nextLabel}</span>
-                  <span class="next__date">{p.nextDate}</span>
-                </span>
-                <span class="count">
-                  <span class="count__value">{p.countValue}</span>
-                  <span class="count__unit">{p.countUnit}</span>
-                </span>
+              <!-- Next birthday: what and when on the left, days to go on the right. -->
+              <div class="next">
+                <div class="next__row">
+                  <span class="next__text">
+                    <span class="next__label">🎂 {p.nextLabel}</span>
+                    <span class="next__date">{p.nextDate}</span>
+                  </span>
+                  <span class="count">
+                    <span class="count__value">{p.countValue}</span>
+                    <span class="count__unit">{p.countUnit}</span>
+                  </span>
+                </div>
+                <div
+                  class="bar"
+                  role="progressbar"
+                  aria-label={p.progressLabel}
+                >
+                  <span class="bar__fill" style={p.progressStyle}></span>
+                </div>
               </div>
-              <div class="bar" role="progressbar" aria-label={p.progressLabel}>
-                <span class="bar__fill" style={p.progressStyle}></span>
+            </template>
+            <template lwc:else>
+              <div class="nodate" data-id="no-date" aria-label={p.ageSummary}>
+                <span class="nodate__icon" aria-hidden="true">🗓️</span>
+                <span class="nodate__text">
+                  <span class="nodate__title">Date of birth unknown</span>
+                  <span class="nodate__hint">Age shows once you add it.</span>
+                </span>
+                <button
+                  class="glass glass_small"
+                  data-id={p.id}
+                  data-action="add-date"
+                  aria-label={p.addDateLabel}
+                  onclick={handleEdit}
+                >
+                  Add date
+                </button>
               </div>
-            </div>
+            </template>
 
             <template lwc:if={p.notes}>
               <p class="notes">{p.notes}</p>
             </template>
 
-            <footer class="meta">
-              <span>{p.bornLabel}</span>
-              <span>{p.livedLabel}</span>
-            </footer>
+            <template lwc:if={p.hasAge}>
+              <footer class="meta">
+                <span>{p.bornLabel}</span>
+                <span>{p.livedLabel}</span>
+              </footer>
+            </template>
           </li>
         </template>
       </ul>

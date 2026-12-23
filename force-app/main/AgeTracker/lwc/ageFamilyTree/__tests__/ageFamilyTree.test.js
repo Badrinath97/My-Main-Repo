@@ -153,16 +153,132 @@ describe("layoutFamily", () => {
     expect(at.get("thatha").x).toBeLessThan(at.get("ammamma").x);
   });
 
-  it("joins couples and draws a line to every child with a parent in the tree", () => {
+  it("joins couples and draws one connector per family", () => {
     const couples = layout.couples.map((c) => c.key);
     expect(couples).toEqual(
       expect.arrayContaining(["couple-thatha-nanamma", "couple-nanna-amma"])
     );
-    expect(layout.links.map((l) => l.key).sort()).toEqual(
-      ["amma", "babai", "mavayya", "me", "nanna", "tammudu"]
-        .map((id) => `link-${id}`)
-        .sort()
+    const families = layout.links.map((l) => l.children.sort().join(","));
+    expect(families.sort()).toEqual([
+      "amma,mavayya",
+      "babai,nanna",
+      "me,tammudu"
+    ]);
+    // Each family has its own colour.
+    expect(new Set(layout.links.map((l) => l.color)).size).toBe(3);
+  });
+
+  it("drops a couple's connector from the middle of their marriage line", () => {
+    const parents = layout.links.find((l) => l.children.includes("me"));
+    const nanna = at.get("nanna");
+    const line = layout.couples.find((c) => c.key === "couple-nanna-amma");
+    const [, x, y] = parents.d.match(/^M (\d+) (\d+)/).map(Number);
+    expect(x).toBeGreaterThan(line.x1);
+    expect(x).toBeLessThan(line.x2);
+    expect(y).toBe(nanna.y + 50);
+  });
+
+  it("gives overlapping families their own lane", () => {
+    // Two couples whose daughters end up interleaved: one daughter married
+    // to me sits next to me, away from her sister.
+    const people = [
+      {
+        id: "me",
+        gender: "Male",
+        birthDate: "1997-01-01",
+        relationship: "Self",
+        spouseId: "wife",
+        motherId: "amma"
+      },
+      {
+        id: "amma",
+        gender: "Female",
+        birthDate: "1970-01-01",
+        motherId: "ammamma"
+      },
+      { id: "ammamma", gender: "Female", birthDate: "1940-01-01" },
+      {
+        id: "mama",
+        gender: "Male",
+        birthDate: "1972-01-01",
+        motherId: "ammamma",
+        spouseId: "atta"
+      },
+      {
+        id: "atta",
+        gender: "Female",
+        birthDate: "1975-01-01",
+        spouseId: "mama"
+      },
+      {
+        id: "c1",
+        gender: "Female",
+        birthDate: "2000-01-01",
+        fatherId: "mama",
+        motherId: "atta"
+      },
+      {
+        id: "c2",
+        gender: "Female",
+        birthDate: "2002-01-01",
+        fatherId: "mama",
+        motherId: "atta"
+      },
+      {
+        id: "mamagaru",
+        gender: "Male",
+        birthDate: "1965-01-01",
+        spouseId: "attagaru"
+      },
+      {
+        id: "attagaru",
+        gender: "Female",
+        birthDate: "1968-01-01",
+        spouseId: "mamagaru"
+      },
+      {
+        id: "wife",
+        gender: "Female",
+        birthDate: "1999-01-01",
+        fatherId: "mamagaru",
+        motherId: "attagaru",
+        spouseId: "me"
+      },
+      {
+        id: "sister",
+        gender: "Female",
+        birthDate: "2003-01-01",
+        fatherId: "mamagaru",
+        motherId: "attagaru"
+      }
+    ];
+    const result = layoutFamily(people, computeKinship(people));
+    const busY = (l) => Number(l.d.match(/ M \d+ (\d+) H /)[1]);
+    const span = (l) =>
+      l.d
+        .match(/ M (\d+) \d+ H (\d+)/)
+        .slice(1)
+        .map(Number);
+    const row0 = result.links.filter((l) =>
+      l.children.some((c) => c !== "me" && c !== "amma" && c !== "mama")
     );
+    // Overlapping bars in the same gap never share a height.
+    const clashes = [];
+    let overlaps = 0;
+    for (const x of row0) {
+      for (const y of row0) {
+        const [x1, x2] = span(x);
+        const [y1, y2] = span(y);
+        if (x !== y && x1 < y2 && y1 < x2) {
+          overlaps++;
+          if (busY(x) === busY(y)) {
+            clashes.push(`${x.key} / ${y.key}`);
+          }
+        }
+      }
+    }
+    expect(overlaps).toBeGreaterThan(0);
+    expect(clashes).toEqual([]);
   });
 
   it("leaves out people who are not linked", () => {
@@ -196,7 +312,41 @@ describe("c-age-family-tree", () => {
     expect($(el, '[data-id="summary"]').textContent).toBe(
       "10 people across 3 generations"
     );
-    expect(el.shadowRoot.querySelectorAll("path.wire")).toHaveLength(6);
+    expect(el.shadowRoot.querySelectorAll("path.wire")).toHaveLength(3);
+  });
+
+  it("keeps people without a date of birth in the tree", async () => {
+    const people = FAMILY.map((p) => {
+      if (p.id === "babai") {
+        return { ...p, birthDate: null };
+      }
+      return p;
+    });
+    const el = mount({ people });
+    await flush();
+    const babai = node(el, "babai");
+    expect(babai.querySelector(".node__age").textContent).toBe("Age unknown");
+    expect(babai.querySelector(".node__te").textContent).toBe(
+      "Peddananna / Babai"
+    );
+  });
+
+  it("highlights a person's family when pointed at", async () => {
+    const el = mount({ people: FAMILY });
+    await flush();
+    node(el, "me").dispatchEvent(new CustomEvent("mouseenter"));
+    await flush();
+    expect(node(el, "me").className).toContain("node_focus");
+    // Parents, brother and wife stay bright; grandparents fade.
+    for (const id of ["nanna", "amma", "tammudu", "wife"]) {
+      expect(node(el, id).className).toContain("node_related");
+    }
+    expect(node(el, "thatha").className).toContain("node_dim");
+    expect(el.shadowRoot.querySelectorAll("path.wire_on")).toHaveLength(1);
+    expect(el.shadowRoot.querySelectorAll("path.wire_dim")).toHaveLength(2);
+    node(el, "me").dispatchEvent(new CustomEvent("mouseleave"));
+    await flush();
+    expect(el.shadowRoot.querySelector(".node_dim")).toBeNull();
   });
 
   it("lists people who are not in the tree", async () => {

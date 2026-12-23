@@ -88,6 +88,8 @@ export default class AgeProfileForm extends LightningModal {
       spouseId: r.spouseId || "",
       childIds: children,
       otherRelation: NOT_FAMILY.includes(r.relationship) ? r.relationship : "",
+      // Saved without a date: it was not known yet.
+      dobUnknown: Boolean(r.id) && !r.birthDate,
       day: birth ? String(birth.day) : "",
       month: birth ? String(birth.month) : "",
       year: birth ? String(birth.year) : "",
@@ -281,7 +283,8 @@ export default class AgeProfileForm extends LightningModal {
       name: d.name.trim(),
       gender: d.gender || null,
       relationship: this.isMe ? SELF : this.isOther ? d.otherRelation : "Other",
-      birthDate: this.birthParts ? toIsoDate(this.birthParts) : null,
+      birthDate:
+        !d.dobUnknown && this.birthParts ? toIsoDate(this.birthParts) : null,
       fatherId: linked ? d.fatherId || null : null,
       motherId: linked ? d.motherId || null : null,
       spouseId: linked ? d.spouseId || null : null,
@@ -351,8 +354,8 @@ export default class AgeProfileForm extends LightningModal {
 
   /** The entered parts as numbers, or null while incomplete. */
   get birthParts() {
-    const { day, month, year } = this.draft;
-    if (day === "" || month === "" || year.length < 4) {
+    const { day, month, year, dobUnknown } = this.draft;
+    if (dobUnknown || day === "" || month === "" || year.length < 4) {
       return null;
     }
     return { day: Number(day), month: Number(month), year: Number(year) };
@@ -415,7 +418,9 @@ export default class AgeProfileForm extends LightningModal {
     if (this.isOther && !d.otherRelation) {
       errors.otherRelation = "Choose how you know them.";
     }
-    if (d.day === "" || d.month === "" || d.year === "") {
+    if (d.dobUnknown) {
+      // Allowed: the age is shown once the date is added.
+    } else if (d.day === "" || d.month === "" || d.year === "") {
       errors.date = "Enter the day, month and year of birth.";
     } else if (d.year.length < 4) {
       errors.date = "Enter the year as four digits, e.g. 1990.";
@@ -484,6 +489,20 @@ export default class AgeProfileForm extends LightningModal {
       event.target.value = value;
     }
     this.update({ [field]: value });
+  }
+
+  handleDobUnknown(event) {
+    this.update({ dobUnknown: event.target.checked });
+  }
+
+  get dobKnown() {
+    return !this.draft.dobUnknown;
+  }
+
+  get previewHint() {
+    return this.draft.dobUnknown
+      ? "No date of birth yet. They are still saved and shown in the family tree; add the date any time with Edit."
+      : "Fill in the day, month and year to see the exact age.";
   }
 
   handleMode(event) {

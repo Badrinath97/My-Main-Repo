@@ -290,4 +290,44 @@ describe("c-age-profile-form", () => {
       ]);
     });
   });
+
+  describe("unknown date of birth", () => {
+    it("saves without a date when 'Don't know it yet' is ticked", async () => {
+      saveProfile.mockResolvedValue({ id: "new", name: "Ravi" });
+      const el = mount();
+      await flush();
+      type(el, "name", "Ravi");
+      $(el, '[data-mode="other"]').click();
+      await flush();
+      type(el, "otherRelation", "Friend");
+      const box = $(el, '[data-id="dob-unknown"]');
+      box.checked = true;
+      box.dispatchEvent(new CustomEvent("change"));
+      await flush();
+      expect($(el, '[data-field="day"]')).toBeNull();
+      expect($(el, '[data-id="preview-hint"]').textContent).toContain(
+        "No date of birth yet"
+      );
+      submit(el);
+      await flush();
+      expect(saveProfile.mock.calls[0][0].profile.birthDate).toBeNull();
+    });
+
+    it("opens a saved person without a date with the box ticked", async () => {
+      const el = mount({
+        record: { id: "a02", name: "Babai", relationship: "Friend" }
+      });
+      await flush();
+      expect($(el, '[data-id="dob-unknown"]').checked).toBe(true);
+      const box = $(el, '[data-id="dob-unknown"]');
+      box.checked = false;
+      box.dispatchEvent(new CustomEvent("change"));
+      await flush();
+      submit(el);
+      await flush();
+      expect($(el, '[data-id="date-problem"]').textContent).toBe(
+        "Enter the day, month and year of birth."
+      );
+    });
+  });
 });

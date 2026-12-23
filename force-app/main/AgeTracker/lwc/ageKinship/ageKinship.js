@@ -161,8 +161,8 @@ function neighbours(graph, id) {
     steps.push({ type: "P", via: "mother", id: p.motherId });
   }
   const kids = [...(graph.children.get(id) || [])].sort((a, b) =>
-    String(graph.byId.get(a).birthDate || "").localeCompare(
-      String(graph.byId.get(b).birthDate || "")
+    String(graph.byId.get(a).birthDate || "9999").localeCompare(
+      String(graph.byId.get(b).birthDate || "9999")
     )
   );
   for (const kid of kids) {
@@ -232,13 +232,49 @@ export function computeKinship(people = []) {
   return result;
 }
 
-/** Names one chain of steps from me to `targetId`. */
+/**
+ * Names one chain of steps from me to `targetId`.
+ *
+ * Elder / younger needs both birth dates. When one is not known yet, the
+ * relation is named both ways and merged: "Anna / Tammudu", "Father's
+ * brother" (see mergeUnknownAge). Adding the date later picks the right one.
+ */
 function describe(graph, meId, targetId, steps) {
+  const ctx = { unknownAge: false };
+  const asElder = describeWith(graph, meId, targetId, steps, true, ctx);
+  if (!ctx.unknownAge) {
+    return asElder;
+  }
+  const asYounger = describeWith(graph, meId, targetId, steps, false, {});
+  return mergeUnknownAge(asElder, asYounger);
+}
+
+function mergeUnknownAge(elder, younger) {
+  const telugu =
+    elder.telugu && younger.telugu && elder.telugu !== younger.telugu
+      ? `${elder.telugu} / ${younger.telugu}`
+      : elder.telugu || younger.telugu;
+  const english =
+    elder.english === younger.english
+      ? elder.english
+      : capitalise(elder.english.replace(/\b(elder|younger) /i, ""));
+  return { ...elder, english, telugu, ageUnknown: true };
+}
+
+/** `unknownAs`: what elder / younger counts as when a birth date is missing. */
+function describeWith(graph, meId, targetId, steps, unknownAs, ctx) {
   const person = (id) => graph.byId.get(id) || {};
   const gender = (id) => person(id).gender;
-  // Earlier birth date = elder. Unknown dates count as elder (stable default).
-  const isElder = (a, b) =>
-    String(person(a).birthDate || "") <= String(person(b).birthDate || "");
+  // Earlier birth date = elder.
+  const isElder = (a, b) => {
+    const da = person(a).birthDate;
+    const db = person(b).birthDate;
+    if (!da || !db) {
+      ctx.unknownAge = true;
+      return unknownAs;
+    }
+    return String(da) <= String(db);
+  };
   const nodeAt = (i) => (i === 0 ? meId : steps[i - 1].id);
   const sig = steps.map((s) => s.type).join("");
   const paternal = steps[0]?.via === "father";

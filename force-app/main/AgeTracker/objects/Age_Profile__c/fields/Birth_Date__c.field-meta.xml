@@ -3,8 +3,8 @@
     <fullName>Birth_Date__c</fullName>
     <label>Date of Birth</label>
     <description
-  >Day, month and year of birth. The age (years, months, days) is calculated from it every day by the ageTracker component.</description>
-    <required>true</required>
+  >Day, month and year of birth. The age (years, months, days) is calculated from it every day by the ageTracker component. Optional: family members can be added before their date of birth is known.</description>
+    <required>false</required>
     <trackHistory>false</trackHistory>
     <type>Date</type>
 </CustomField>

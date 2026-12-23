@@ -164,61 +164,77 @@ export default class AgeTracker extends LightningElement {
   /** Every person with today's age and birthday details, ready for the template. */
   get people() {
     const today = this.today;
-    return this.profiles
-      .map((p) => {
-        const birth = parseIsoDate(p.birthDate);
-        const age = birth ? calculateAge(birth, today) : null;
-        if (!age) {
-          return null;
-        }
-        const next = nextBirthday(birth, today);
-        // Linked family get their worked-out relation; others keep the stored one.
-        const rel = this.relationFor(p);
-        const group = relationGroup(rel.category);
-        const isSoon = !next.isToday && next.daysUntil <= SOON_DAYS;
-        const progress = birthdayProgress(birth, today);
-        const cardClasses = ["person", `tone_${group}`];
-        if (next.isToday) {
-          cardClasses.push("person_birthday");
-        } else if (isSoon) {
-          cardClasses.push("person_soon");
-        }
-        if (p.id === this.highlightId) {
-          cardClasses.push("person_highlight");
-        }
+    return this.profiles.map((p) => {
+      // Linked family get their worked-out relation; others keep the stored one.
+      const rel = this.relationFor(p);
+      const group = relationGroup(rel.category);
+      const birth = parseIsoDate(p.birthDate);
+      const age = birth ? calculateAge(birth, today) : null;
+      const shared = {
+        ...p,
+        relationship: rel.category,
+        relationLabel: rel.pill,
+        relationDetail: rel.detail,
+        hasRelationDetail: Boolean(rel.detail),
+        relationTitle: rel.title,
+        initials: initialsOf(p.name),
+        menuOpen: p.id === this.openMenuId,
+        menuExpanded: String(p.id === this.openMenuId),
+        menuLabel: `Actions for ${p.name}`
+      };
+      if (!age) {
+        // Family added before their date of birth is known.
         return {
-          ...p,
-          relationship: rel.category,
-          relationLabel: rel.pill,
-          relationDetail: rel.detail,
-          hasRelationDetail: Boolean(rel.detail),
-          relationTitle: rel.title,
-          age,
-          next,
-          isSoon,
-          initials: initialsOf(p.name),
-          cardClass: cardClasses.join(" "),
-          yearsUnit: age.years === 1 ? "year" : "years",
-          monthsLabel: plural(age.months, "month"),
-          daysLabel: plural(age.days, "day"),
-          ageSummary: `${p.name} is ${plural(age.years, "year")}, ${plural(age.months, "month")} and ${plural(age.days, "day")} old`,
-          bornLabel: `Born ${weekdayOf(birth)}, ${formatDate(birth)}`,
-          livedLabel: `${formatNumber(age.totalDays)} days lived`,
-          nextLabel: next.isToday
-            ? `${ordinal(next.turning)} birthday!`
-            : `Turns ${next.turning}`,
-          nextDate: next.isToday
-            ? "Today - wish them!"
-            : `${formatShortDate(next.date)} ${next.date.year}`,
-          ...countParts(next),
-          menuOpen: p.id === this.openMenuId,
-          menuExpanded: String(p.id === this.openMenuId),
-          progressStyle: `width:${progress}%`,
-          progressLabel: `${progress}% of the way to the next birthday`,
-          menuLabel: `Actions for ${p.name}`
+          ...shared,
+          hasAge: false,
+          age: null,
+          next: null,
+          isSoon: false,
+          showCompare: false,
+          cardClass: `person person_nodate tone_${group}${
+            p.id === this.highlightId ? " person_highlight" : ""
+          }`,
+          ageSummary: `Date of birth not known yet for ${p.name}`,
+          addDateLabel: `Add date of birth for ${p.name}`
         };
-      })
-      .filter(Boolean);
+      }
+      const next = nextBirthday(birth, today);
+      const isSoon = !next.isToday && next.daysUntil <= SOON_DAYS;
+      const progress = birthdayProgress(birth, today);
+      const cardClasses = ["person", `tone_${group}`];
+      if (next.isToday) {
+        cardClasses.push("person_birthday");
+      } else if (isSoon) {
+        cardClasses.push("person_soon");
+      }
+      if (p.id === this.highlightId) {
+        cardClasses.push("person_highlight");
+      }
+      return {
+        ...shared,
+        hasAge: true,
+        age,
+        next,
+        isSoon,
+        showCompare: this.canCompare,
+        cardClass: cardClasses.join(" "),
+        yearsUnit: age.years === 1 ? "year" : "years",
+        monthsLabel: plural(age.months, "month"),
+        daysLabel: plural(age.days, "day"),
+        ageSummary: `${p.name} is ${plural(age.years, "year")}, ${plural(age.months, "month")} and ${plural(age.days, "day")} old`,
+        bornLabel: `Born ${weekdayOf(birth)}, ${formatDate(birth)}`,
+        livedLabel: `${formatNumber(age.totalDays)} days lived`,
+        nextLabel: next.isToday
+          ? `${ordinal(next.turning)} birthday!`
+          : `Turns ${next.turning}`,
+        nextDate: next.isToday
+          ? "Today - wish them!"
+          : `${formatShortDate(next.date)} ${next.date.year}`,
+        ...countParts(next),
+        progressStyle: `width:${progress}%`,
+        progressLabel: `${progress}% of the way to the next birthday`
+      };
+    });
   }
 
   get visiblePeople() {
@@ -233,18 +249,26 @@ export default class AgeTracker extends LightningElement {
           (p.notes || "").toLowerCase().includes(term))
     );
     const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
+    // People without a date of birth go last in the date-based orders.
+    const dated = (by) => (a, b) => {
+      if (a.hasAge !== b.hasAge) {
+        return a.hasAge ? -1 : 1;
+      }
+      return (a.hasAge ? by(a, b) : 0) || byName(a, b);
+    };
     const comparators = {
       name: byName,
-      birthday: (a, b) => a.next.daysUntil - b.next.daysUntil || byName(a, b),
-      oldest: (a, b) => b.age.totalDays - a.age.totalDays || byName(a, b),
-      youngest: (a, b) => a.age.totalDays - b.age.totalDays || byName(a, b)
+      birthday: dated((a, b) => a.next.daysUntil - b.next.daysUntil),
+      oldest: dated((a, b) => b.age.totalDays - a.age.totalDays),
+      youngest: dated((a, b) => a.age.totalDays - b.age.totalDays)
     };
     return list.sort(comparators[this.sortBy] || byName);
   }
 
   /** The next few birthdays across everyone, regardless of filters. */
   get upcoming() {
-    return [...this.people]
+    return this.people
+      .filter((p) => p.hasAge)
       .sort(
         (a, b) =>
           a.next.daysUntil - b.next.daysUntil ||
@@ -273,7 +297,7 @@ export default class AgeTracker extends LightningElement {
   /** People celebrating today, for the banner. */
   get birthdaysToday() {
     return this.people
-      .filter((p) => p.next.isToday)
+      .filter((p) => p.hasAge && p.next.isToday)
       .map((p) => ({
         id: p.id,
         text: `${p.name} celebrates their ${ordinal(p.next.turning)} birthday today!`
@@ -317,7 +341,7 @@ export default class AgeTracker extends LightningElement {
 
   /** Comparing needs at least two people. */
   get canCompare() {
-    return this.people.length >= 2;
+    return this.profiles.filter((p) => parseIsoDate(p.birthDate)).length >= 2;
   }
 
   /** The chart needs at least one person; it explains what to link when it is empty. */
@@ -332,7 +356,7 @@ export default class AgeTracker extends LightningElement {
   get compareTitle() {
     return this.canCompare
       ? "Compare the ages of two people"
-      : "Add at least two people to compare their ages";
+      : "Add at least two people with a date of birth to compare their ages";
   }
 
   get showAddButton() {

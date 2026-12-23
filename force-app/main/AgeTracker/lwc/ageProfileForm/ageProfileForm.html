@@ -237,64 +237,81 @@
       </template>
 
       <fieldset class={dateClass}>
-        <legend class="label">
-          Date of birth <span class="req" aria-hidden="true">*</span>
-        </legend>
-        <div class="date__row">
-          <div class="date__part">
-            <label class="sublabel" for="day">Day</label>
+        <legend class="label date__head">
+          <span>
+            Date of birth
+            <template lwc:if={dobKnown}>
+              <span class="req" aria-hidden="true">*</span>
+            </template>
+          </span>
+          <label class="unknown">
             <input
-              id="day"
-              class="input input_center"
-              data-field="day"
-              type="text"
-              inputmode="numeric"
-              maxlength="2"
-              autocomplete="off"
-              placeholder="DD"
-              value={draft.day}
-              aria-invalid={dateInvalid}
-              oninput={handleInput}
+              type="checkbox"
+              class="unknown__box"
+              data-id="dob-unknown"
+              checked={draft.dobUnknown}
+              onchange={handleDobUnknown}
             />
-          </div>
-          <div class="date__part">
-            <label class="sublabel" for="month">Month</label>
-            <div class="select">
-              <select
-                id="month"
-                class="input"
-                data-field="month"
+            <span>Don't know it yet</span>
+          </label>
+        </legend>
+        <template lwc:if={dobKnown}>
+          <div class="date__row">
+            <div class="date__part">
+              <label class="sublabel" for="day">Day</label>
+              <input
+                id="day"
+                class="input input_center"
+                data-field="day"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+                placeholder="DD"
+                value={draft.day}
                 aria-invalid={dateInvalid}
-                onchange={handleInput}
-              >
-                <option value="" disabled selected={noMonthSelected}>
-                  Month
-                </option>
-                <template for:each={monthOptions} for:item="m">
-                  <option key={m.value} value={m.value} selected={m.selected}>
-                    {m.label}
+                oninput={handleInput}
+              />
+            </div>
+            <div class="date__part">
+              <label class="sublabel" for="month">Month</label>
+              <div class="select">
+                <select
+                  id="month"
+                  class="input"
+                  data-field="month"
+                  aria-invalid={dateInvalid}
+                  onchange={handleInput}
+                >
+                  <option value="" disabled selected={noMonthSelected}>
+                    Month
                   </option>
-                </template>
-              </select>
+                  <template for:each={monthOptions} for:item="m">
+                    <option key={m.value} value={m.value} selected={m.selected}>
+                      {m.label}
+                    </option>
+                  </template>
+                </select>
+              </div>
+            </div>
+            <div class="date__part">
+              <label class="sublabel" for="year">Year</label>
+              <input
+                id="year"
+                class="input input_center"
+                data-field="year"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                autocomplete="off"
+                placeholder="YYYY"
+                value={draft.year}
+                aria-invalid={dateInvalid}
+                oninput={handleInput}
+              />
             </div>
           </div>
-          <div class="date__part">
-            <label class="sublabel" for="year">Year</label>
-            <input
-              id="year"
-              class="input input_center"
-              data-field="year"
-              type="text"
-              inputmode="numeric"
-              maxlength="4"
-              autocomplete="off"
-              placeholder="YYYY"
-              value={draft.year}
-              aria-invalid={dateInvalid}
-              oninput={handleInput}
-            />
-          </div>
-        </div>
+        </template>
         <template lwc:if={dateError}>
           <p class="error" data-id="date-problem">{dateError}</p>
         </template>
@@ -321,9 +338,7 @@
       <template lwc:else>
         <div class="preview preview_empty" aria-hidden="true">
           <span class="preview__label">Age today</span>
-          <p class="preview__hint">
-            Fill in the day, month and year to see the exact age.
-          </p>
+          <p class="preview__hint" data-id="preview-hint">{previewHint}</p>
         </div>
       </template>
 

@@ -38,6 +38,8 @@ export default class AgeFamilyTree extends LightningElement {
   isLoading = false;
   error;
   zoom = 1;
+  /** Person under the pointer (or focused): their family is highlighted. */
+  focusId;
   today = todayParts();
 
   /** Optional: the AgeProfileData list. When not set, the tree loads it. */
@@ -110,7 +112,7 @@ export default class AgeFamilyTree extends LightningElement {
         telugu,
         english,
         hasTelugu: Boolean(telugu) && telugu !== english,
-        ageLabel: age ? plural(age.years, "year") : "",
+        ageLabel: age ? plural(age.years, "year") : "Age unknown",
         nodeClass: classes.join(" "),
         style: `left:${n.x}px;top:${n.y}px;width:${NODE_W}px;height:${NODE_H}px`,
         title: `${person.name}: ${english}${telugu ? ` (${telugu})` : ""}`
@@ -216,12 +218,75 @@ export default class AgeFamilyTree extends LightningElement {
     return this.model.layout.height;
   }
 
+  /**
+   * Everyone in the focused person's families: parents and siblings, spouse
+   * and children. Null when nobody is focused.
+   */
+  get focusGroup() {
+    const id = this.focusId;
+    if (!id) {
+      return null;
+    }
+    const group = new Set([id]);
+    for (const f of this.model.layout.links) {
+      if (f.parents.includes(id) || f.children.includes(id)) {
+        f.parents.forEach((p) => group.add(p));
+        f.children.forEach((c) => group.add(c));
+      }
+    }
+    for (const c of this.model.layout.couples) {
+      if (c.a === id || c.b === id) {
+        group.add(c.a);
+        group.add(c.b);
+      }
+    }
+    return group;
+  }
+
+  get nodes() {
+    const group = this.focusGroup;
+    return this.model.nodes.map((n) => {
+      if (!group) {
+        return n;
+      }
+      let state = group.has(n.id) ? " node_related" : " node_dim";
+      if (n.id === this.focusId) {
+        state = " node_focus";
+      }
+      return { ...n, nodeClass: n.nodeClass + state };
+    });
+  }
+
+  /** One connector per family, in its own colour. */
   get links() {
-    return this.model.layout.links;
+    const id = this.focusId;
+    return this.model.layout.links.map((f) => {
+      const on = f.parents.includes(id) || f.children.includes(id);
+      let wireClass = "wire";
+      if (id) {
+        wireClass += on ? " wire_on" : " wire_dim";
+      }
+      return { key: f.key, d: f.d, wireClass, style: `stroke:${f.color}` };
+    });
   }
 
   get couples() {
-    return this.model.layout.couples;
+    const id = this.focusId;
+    return this.model.layout.couples.map((c) => {
+      let wireClass = "wire wire_couple";
+      if (id) {
+        wireClass += c.a === id || c.b === id ? " wire_on" : " wire_dim";
+      }
+      return { ...c, wireClass };
+    });
+  }
+
+  handleFocus(event) {
+    this.focusId = event.currentTarget.dataset.id;
+  }
+
+  handleBlur() {
+    this.focusId = undefined;
   }
 
   get zoomLabel() {

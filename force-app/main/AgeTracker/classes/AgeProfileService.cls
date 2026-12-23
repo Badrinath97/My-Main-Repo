@@ -100,11 +100,9 @@ public with sharing class AgeProfileService {
     if (String.isBlank(profile.name)) {
       throw new AgeProfileException('Enter whose birthday this is.');
     }
-    if (profile.birthDate == null) {
-      throw new AgeProfileException('Enter a valid date of birth.');
-    }
+    // The date of birth is optional: family can be added before it is known.
     // Date.today() is in the user's time zone, like the validation rule.
-    if (profile.birthDate > Date.today()) {
+    if (profile.birthDate != null && profile.birthDate > Date.today()) {
       throw new AgeProfileException('Date of birth cannot be in the future.');
     }
     if (!isRelationship(profile.relationship)) {

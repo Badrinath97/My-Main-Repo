@@ -771,6 +771,49 @@ button:focus-visible,
   vertical-align: middle;
 }
 
+/* ----------------------------------------------- no date of birth yet */
+
+.person_nodate {
+  border-style: dashed;
+}
+
+.nodate {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  border: 1px dashed var(--line-strong);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.nodate__icon {
+  font-size: 1.5rem;
+}
+
+.nodate__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nodate__title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.nodate__hint {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.glass_small {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.75rem;
+}
+
 /* English under the Telugu pill: "Father’s younger brother". */
 .relation-detail {
   display: block;
