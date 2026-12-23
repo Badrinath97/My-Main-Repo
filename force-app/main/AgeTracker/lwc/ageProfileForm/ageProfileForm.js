@@ -77,6 +77,7 @@ export default class AgeProfileForm extends LightningModal {
   connectedCallback() {
     const r = this.record || {};
     const birth = parseIsoDate(r.birthDate);
+    const death = parseIsoDate(r.deathDate);
     const children = childIdsOf(this.people, r.id);
     this.draft = {
       id: r.id || null,
@@ -93,7 +94,13 @@ export default class AgeProfileForm extends LightningModal {
       day: birth ? String(birth.day) : "",
       month: birth ? String(birth.month) : "",
       year: birth ? String(birth.year) : "",
-      notes: r.notes || ""
+      notes: r.notes || "",
+      deceased: Boolean(r.deceased),
+      // Passed away, date of death not known.
+      deathUnknown: Boolean(r.deceased) && !death,
+      dDay: death ? String(death.day) : "",
+      dMonth: death ? String(death.month) : "",
+      dYear: death ? String(death.year) : ""
     };
   }
 
@@ -169,6 +176,17 @@ export default class AgeProfileForm extends LightningModal {
       const value = String(i + 1);
       return { label, value, selected: boolAttr(value === this.draft.month) };
     });
+  }
+
+  get deathMonthOptions() {
+    return MONTHS.map((label, i) => {
+      const value = String(i + 1);
+      return { label, value, selected: boolAttr(value === this.draft.dMonth) };
+    });
+  }
+
+  get noDeathMonthSelected() {
+    return boolAttr(!this.draft.dMonth);
   }
 
   get noMonthSelected() {
@@ -285,6 +303,8 @@ export default class AgeProfileForm extends LightningModal {
       relationship: this.isMe ? SELF : this.isOther ? d.otherRelation : "Other",
       birthDate:
         !d.dobUnknown && this.birthParts ? toIsoDate(this.birthParts) : null,
+      deceased: d.deceased,
+      deathDate: this.deathParts ? toIsoDate(this.deathParts) : null,
       fatherId: linked ? d.fatherId || null : null,
       motherId: linked ? d.motherId || null : null,
       spouseId: linked ? d.spouseId || null : null,
@@ -379,11 +399,63 @@ export default class AgeProfileForm extends LightningModal {
     return "";
   }
 
+  /** Date of death as numbers, or null while incomplete / unknown / not deceased. */
+  get deathParts() {
+    const { deceased, deathUnknown, dDay, dMonth, dYear } = this.draft;
+    if (
+      !deceased ||
+      deathUnknown ||
+      dDay === "" ||
+      dMonth === "" ||
+      dYear.length < 4
+    ) {
+      return null;
+    }
+    return { day: Number(dDay), month: Number(dMonth), year: Number(dYear) };
+  }
+
+  /** '' when the date of death is fine (or not complete yet), otherwise the problem. */
+  get deathProblem() {
+    const parts = this.deathParts;
+    if (!parts) {
+      return "";
+    }
+    if (parts.year < 1900) {
+      return "Enter a year from 1900 onwards.";
+    }
+    if (!isValidDate(parts)) {
+      return `${MONTHS[parts.month - 1] || "That month"} ${parts.year} has no day ${parts.day}.`;
+    }
+    if (compareDates(parts, todayParts()) > 0) {
+      return "Date of death cannot be in the future.";
+    }
+    const birth = this.birthParts;
+    if (birth && !this.dateProblem && compareDates(parts, birth) < 0) {
+      return "Date of death cannot be before the date of birth.";
+    }
+    return "";
+  }
+
+  get isDeceased() {
+    return this.draft.deceased;
+  }
+
+  get deathKnown() {
+    return !this.draft.deathUnknown;
+  }
+
+  get previewLabel() {
+    return this.draft.deceased ? "Age at passing" : "Age today";
+  }
+
   /** The live age card, or null until a valid date is entered. */
   get preview() {
     const parts = this.birthParts;
     if (!parts || this.dateProblem) {
       return null;
+    }
+    if (this.draft.deceased) {
+      return this.memorialPreview(parts);
     }
     const today = todayParts();
     const age = calculateAge(parts, today);
@@ -397,6 +469,23 @@ export default class AgeProfileForm extends LightningModal {
       next: next.isToday
         ? `🎉 Birthday today - turns ${next.turning}!`
         : `🎂 Turns ${next.turning} ${countdownLabel(next.daysUntil)}`
+    };
+  }
+
+  /** Age on the date of death; null until that date is known and valid. */
+  memorialPreview(birth) {
+    const death = this.deathParts;
+    if (!death || this.deathProblem) {
+      return null;
+    }
+    const age = calculateAge(birth, death);
+    return {
+      years: age.years,
+      yearsUnit: age.years === 1 ? "year" : "years",
+      months: plural(age.months, "month"),
+      days: plural(age.days, "day"),
+      born: `Born on a ${weekdayOf(birth)}, ${formatDate(birth)}`,
+      next: `🕯️ Passed away on ${formatDate(death)}`
     };
   }
 
@@ -427,6 +516,17 @@ export default class AgeProfileForm extends LightningModal {
     } else if (this.dateProblem) {
       errors.date = this.dateProblem;
     }
+    const dd = this.draft;
+    if (dd.deceased && !dd.deathUnknown) {
+      if (dd.dDay === "" || dd.dMonth === "" || dd.dYear === "") {
+        errors.death =
+          "Enter the day, month and year of death, or tick Don't know it yet.";
+      } else if (dd.dYear.length < 4) {
+        errors.death = "Enter the year as four digits, e.g. 2015.";
+      } else if (this.deathProblem) {
+        errors.death = this.deathProblem;
+      }
+    }
     return errors;
   }
 
@@ -435,7 +535,14 @@ export default class AgeProfileForm extends LightningModal {
     if (this.submitted) {
       return this.errors;
     }
-    return this.dateProblem ? { date: this.dateProblem } : {};
+    const early = {};
+    if (this.dateProblem) {
+      early.date = this.dateProblem;
+    }
+    if (this.deathProblem) {
+      early.death = this.deathProblem;
+    }
+    return early;
   }
 
   get nameError() {
@@ -466,6 +573,18 @@ export default class AgeProfileForm extends LightningModal {
     return this.otherError ? "field field_invalid" : "field";
   }
 
+  get deathError() {
+    return this.shown.death;
+  }
+
+  get deathClass() {
+    return this.deathError ? "date date_invalid" : "date";
+  }
+
+  get deathInvalid() {
+    return String(Boolean(this.deathError));
+  }
+
   get dateClass() {
     return this.dateError ? "date date_invalid" : "date";
   }
@@ -484,11 +603,20 @@ export default class AgeProfileForm extends LightningModal {
     const { field } = event.target.dataset;
     let { value } = event.target;
     // Day and year take digits only, so a pasted "1,997" or "12th" still works.
-    if (field === "day" || field === "year") {
-      value = value.replace(/\D/g, "").slice(0, field === "day" ? 2 : 4);
+    if (["day", "year", "dDay", "dYear"].includes(field)) {
+      const short = field === "day" || field === "dDay";
+      value = value.replace(/\D/g, "").slice(0, short ? 2 : 4);
       event.target.value = value;
     }
     this.update({ [field]: value });
+  }
+
+  handleDeceased(event) {
+    this.update({ deceased: event.target.checked });
+  }
+
+  handleDeathUnknown(event) {
+    this.update({ deathUnknown: event.target.checked });
   }
 
   handleDobUnknown(event) {
@@ -502,7 +630,9 @@ export default class AgeProfileForm extends LightningModal {
   get previewHint() {
     return this.draft.dobUnknown
       ? "No date of birth yet. They are still saved and shown in the family tree; add the date any time with Edit."
-      : "Fill in the day, month and year to see the exact age.";
+      : this.draft.deceased
+        ? "Fill in both dates to see their age when they passed away."
+        : "Fill in the day, month and year to see the exact age.";
   }
 
   handleMode(event) {
@@ -544,6 +674,7 @@ export default class AgeProfileForm extends LightningModal {
     if (firstInvalid) {
       const target = {
         date: '[data-field="day"]',
+        death: '[data-field="dDay"]',
         gender: '[data-group="gender"] button',
         links: '[data-field="fatherId"]'
       }[firstInvalid];

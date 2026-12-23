@@ -38,6 +38,12 @@ public class AgeProfileData {
   public Id motherId { get; set; }
   @AuraEnabled
   public Id spouseId { get; set; }
+  /** Passed away. Their age stops at deathDate (when known). */
+  @AuraEnabled
+  public Boolean deceased { get; set; }
+  /** Optional, only kept when deceased. */
+  @AuraEnabled
+  public Date deathDate { get; set; }
   /**
    * Input only. When not null, exactly these people get this person as
    * their father (or mother, by gender) on save; others lose the link.
@@ -61,6 +67,8 @@ public class AgeProfileData {
     this.fatherId = rec.Father__c;
     this.motherId = rec.Mother__c;
     this.spouseId = rec.Spouse__c;
+    this.deceased = rec.Deceased__c;
+    this.deathDate = rec.Death_Date__c;
   }
 
   /** Maps back to an SObject for DML; text is trimmed, blanks become null. */
@@ -74,7 +82,10 @@ public class AgeProfileData {
       Gender__c = String.isBlank(this.gender) ? null : this.gender,
       Father__c = this.fatherId,
       Mother__c = this.motherId,
-      Spouse__c = this.spouseId
+      Spouse__c = this.spouseId,
+      Deceased__c = this.deceased == true,
+      // A date of death only makes sense for someone who has passed away.
+      Death_Date__c = this.deceased == true ? this.deathDate : null
     );
   }
 }

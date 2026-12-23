@@ -46,6 +46,13 @@
   cursor: pointer;
 }
 
+/* "Passed away" on its own row under the date of birth. */
+.unknown_row {
+  align-self: flex-start;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
 .unknown__box {
   width: 1rem;
   height: 1rem;

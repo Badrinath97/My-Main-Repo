@@ -349,6 +349,24 @@ describe("c-age-family-tree", () => {
     expect(el.shadowRoot.querySelector(".node_dim")).toBeNull();
   });
 
+  it("marks people who passed away", async () => {
+    const people = FAMILY.map((p) => {
+      if (p.id === "thatha") {
+        return { ...p, deceased: true, deathDate: "2010-01-01" };
+      }
+      return p.id === "nanamma" ? { ...p, deceased: true } : p;
+    });
+    const el = mount({ people });
+    await flush();
+    expect(node(el, "thatha").className).toContain("node_deceased");
+    expect(node(el, "thatha").querySelector(".node__age").textContent).toBe(
+      "🕯️ In memory · 75 years"
+    );
+    expect(node(el, "nanamma").querySelector(".node__age").textContent).toBe(
+      "🕯️ In memory"
+    );
+  });
+
   it("lists people who are not in the tree", async () => {
     const el = mount({ people: FAMILY });
     await flush();

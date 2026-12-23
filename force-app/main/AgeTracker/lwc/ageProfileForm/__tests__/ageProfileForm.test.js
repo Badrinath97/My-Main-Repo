@@ -153,6 +153,8 @@ describe("c-age-profile-form", () => {
         motherId: null,
         spouseId: null,
         childIds: [],
+        deceased: false,
+        deathDate: null,
         notes: null
       }
     });
@@ -328,6 +330,83 @@ describe("c-age-profile-form", () => {
       expect($(el, '[data-id="date-problem"]').textContent).toBe(
         "Enter the day, month and year of birth."
       );
+    });
+  });
+
+  describe("passed away", () => {
+    const tick = (el, id, on = true) => {
+      const box = $(el, `[data-id="${id}"]`);
+      box.checked = on;
+      box.dispatchEvent(new CustomEvent("change"));
+    };
+    const RECORD = {
+      id: "a03",
+      name: "Thatha",
+      relationship: "Friend",
+      birthDate: "1930-05-01"
+    };
+
+    it("asks for the date of death and shows the age at passing", async () => {
+      saveProfile.mockResolvedValue({ id: "a03", name: "Thatha" });
+      const el = mount({ record: RECORD });
+      await flush();
+      expect($(el, '[data-id="death"]')).toBeNull();
+      tick(el, "deceased");
+      await flush();
+      expect($(el, '[data-id="death"]')).not.toBeNull();
+      type(el, "dDay", "4");
+      type(el, "dMonth", "3");
+      type(el, "dYear", "2010");
+      await flush();
+      expect($(el, ".preview__label").textContent).toBe("Age at passing");
+      expect($(el, ".preview__years").textContent).toBe("79");
+      submit(el);
+      await flush();
+      expect(saveProfile.mock.calls[0][0].profile).toMatchObject({
+        deceased: true,
+        deathDate: "2010-03-04"
+      });
+    });
+
+    it("rejects a date of death before birth", async () => {
+      const el = mount({ record: RECORD });
+      await flush();
+      tick(el, "deceased");
+      await flush();
+      type(el, "dDay", "1");
+      type(el, "dMonth", "1");
+      type(el, "dYear", "1920");
+      await flush();
+      expect($(el, '[data-id="death-problem"]').textContent).toBe(
+        "Date of death cannot be before the date of birth."
+      );
+    });
+
+    it("saves without a date of death when it is not known", async () => {
+      saveProfile.mockResolvedValue({ id: "a03", name: "Thatha" });
+      const el = mount({ record: RECORD });
+      await flush();
+      tick(el, "deceased");
+      await flush();
+      submit(el);
+      await flush();
+      expect(saveProfile).not.toHaveBeenCalled();
+      tick(el, "death-unknown");
+      await flush();
+      expect($(el, '[data-field="dDay"]')).toBeNull();
+      submit(el);
+      await flush();
+      expect(saveProfile.mock.calls[0][0].profile).toMatchObject({
+        deceased: true,
+        deathDate: null
+      });
+    });
+
+    it("opens someone saved as passed away with no date with the box ticked", async () => {
+      const el = mount({ record: { ...RECORD, deceased: true } });
+      await flush();
+      expect($(el, '[data-id="deceased"]').checked).toBe(true);
+      expect($(el, '[data-id="death-unknown"]').checked).toBe(true);
     });
   });
 });

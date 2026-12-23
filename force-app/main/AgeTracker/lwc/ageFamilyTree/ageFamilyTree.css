@@ -244,6 +244,14 @@
   transform: translateY(-2px);
 }
 
+/* Passed away: greyed, so the living stand out. */
+.node_deceased {
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+  border-top-style: double;
+  filter: saturate(0.5);
+}
+
 .node_me {
   border-width: 2px;
   border-top-width: 4px;

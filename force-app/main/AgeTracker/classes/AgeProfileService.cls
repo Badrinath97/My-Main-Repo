@@ -105,6 +105,17 @@ public with sharing class AgeProfileService {
     if (profile.birthDate != null && profile.birthDate > Date.today()) {
       throw new AgeProfileException('Date of birth cannot be in the future.');
     }
+    // The date of death is optional too, and ignored unless deceased.
+    if (profile.deceased == true && profile.deathDate != null) {
+      if (profile.deathDate > Date.today()) {
+        throw new AgeProfileException('Date of death cannot be in the future.');
+      }
+      if (profile.birthDate != null && profile.deathDate < profile.birthDate) {
+        throw new AgeProfileException(
+          'Date of death cannot be before the date of birth.'
+        );
+      }
+    }
     if (!isRelationship(profile.relationship)) {
       throw new AgeProfileException(
         'Choose how this person is related to you.'

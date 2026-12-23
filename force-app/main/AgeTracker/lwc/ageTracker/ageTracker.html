@@ -245,6 +245,9 @@
             </header>
 
             <template lwc:if={p.hasAge}>
+              <template lwc:if={p.ageCaption}>
+                <span class="age__caption">{p.ageCaption}</span>
+              </template>
               <!-- The age: years first and biggest, then months and days. -->
               <div class="age" aria-label={p.ageSummary} data-id="age">
                 <span class="age__years">
@@ -258,7 +261,9 @@
                   <span data-unit="days">{p.daysLabel}</span>
                 </span>
               </div>
+            </template>
 
+            <template lwc:if={p.hasNext}>
               <!-- Next birthday: what and when on the left, days to go on the right. -->
               <div class="next">
                 <div class="next__row">
@@ -280,7 +285,32 @@
                 </div>
               </div>
             </template>
-            <template lwc:else>
+
+            <!-- Passed away: in memory instead of a countdown. -->
+            <template lwc:if={p.isDeceased}>
+              <div class="memorial" data-id="memorial">
+                <span class="memorial__icon" aria-hidden="true">🕯️</span>
+                <span class="memorial__text">
+                  <span class="memorial__title">{p.memorialTitle}</span>
+                  <span class="memorial__hint"
+                    >In memory · {p.memorialDetail}</span
+                  >
+                </span>
+                <template lwc:if={p.needsDate}>
+                  <button
+                    class="glass glass_small"
+                    data-id={p.id}
+                    data-action="add-date"
+                    aria-label={p.addDateLabel}
+                    onclick={handleEdit}
+                  >
+                    Add date
+                  </button>
+                </template>
+              </div>
+            </template>
+
+            <template lwc:if={p.showNoDate}>
               <div class="nodate" data-id="no-date" aria-label={p.ageSummary}>
                 <span class="nodate__icon" aria-hidden="true">🗓️</span>
                 <span class="nodate__text">
@@ -303,7 +333,7 @@
               <p class="notes">{p.notes}</p>
             </template>
 
-            <template lwc:if={p.hasAge}>
+            <template lwc:if={p.hasBirth}>
               <footer class="meta">
                 <span>{p.bornLabel}</span>
                 <span>{p.livedLabel}</span>

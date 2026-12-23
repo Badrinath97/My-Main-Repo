@@ -13,6 +13,8 @@ public inherited sharing class AgeProfileSelector {
     'Id',
     'Name',
     'Birth_Date__c',
+    'Deceased__c',
+    'Death_Date__c',
     'Relationship__c',
     'Notes__c',
     'Gender__c',

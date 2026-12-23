@@ -96,13 +96,18 @@ export default class AgeFamilyTree extends LightningElement {
       const kin = kinship.get(n.id);
       const rel = relationOf(person, kin);
       const birth = parseIsoDate(person.birthDate);
-      const age = birth ? calculateAge(birth, this.today) : null;
+      // Passed away: the age they reached, when both dates are known.
+      const end = person.deceased ? parseIsoDate(person.deathDate) : this.today;
+      const age = birth && end ? calculateAge(birth, end) : null;
       const classes = [
         "node",
         `tone_${kin.isMe ? "self" : relationGroup(rel.category)}`
       ];
       if (kin.isMe) {
         classes.push("node_me");
+      }
+      if (person.deceased) {
+        classes.push("node_deceased");
       }
       const telugu = kin.isMe ? "Nenu" : rel.telugu;
       const english = kin.isMe ? "Me" : rel.english;
@@ -112,7 +117,7 @@ export default class AgeFamilyTree extends LightningElement {
         telugu,
         english,
         hasTelugu: Boolean(telugu) && telugu !== english,
-        ageLabel: age ? plural(age.years, "year") : "Age unknown",
+        ageLabel: ageLabelOf(person, age),
         nodeClass: classes.join(" "),
         style: `left:${n.x}px;top:${n.y}px;width:${NODE_W}px;height:${NODE_H}px`,
         title: `${person.name}: ${english}${telugu ? ` (${telugu})` : ""}`
@@ -342,4 +347,13 @@ export default class AgeFamilyTree extends LightningElement {
       me.scrollIntoView({ block: "nearest", inline: "center" });
     }
   }
+}
+
+/** "45 years", "Age unknown", "In memory · 78 years" or "In memory". */
+function ageLabelOf(person, age) {
+  const years = age ? plural(age.years, "year") : "";
+  if (person.deceased) {
+    return years ? `🕯️ In memory · ${years}` : "🕯️ In memory";
+  }
+  return years || "Age unknown";
 }

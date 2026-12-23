@@ -809,6 +809,61 @@ button:focus-visible,
   color: var(--ink-soft);
 }
 
+/* ------------------------------------------------------ passed away */
+
+/* Quieter card: no colour glow, softer text. */
+.person_deceased {
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+  filter: saturate(0.6);
+}
+
+.age__caption {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.memorial {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--line);
+  background: linear-gradient(
+    135deg,
+    rgba(251, 191, 36, 0.06),
+    rgba(255, 255, 255, 0.02)
+  );
+}
+
+.memorial__icon {
+  font-size: 1.5rem;
+}
+
+.memorial__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.memorial__title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.memorial__hint {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
 .glass_small {
   padding: 0.4rem 0.9rem;
   font-size: 0.75rem;

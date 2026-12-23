@@ -317,10 +317,104 @@
         </template>
       </fieldset>
 
+      <!-- Passed away: the age stops at the date of death (if known). -->
+      <label class="unknown unknown_row">
+        <input
+          type="checkbox"
+          class="unknown__box"
+          data-id="deceased"
+          checked={draft.deceased}
+          onchange={handleDeceased}
+        />
+        <span>Passed away</span>
+      </label>
+
+      <template lwc:if={isDeceased}>
+        <fieldset class={deathClass} data-id="death">
+          <legend class="label date__head">
+            <span>Date of death</span>
+            <label class="unknown">
+              <input
+                type="checkbox"
+                class="unknown__box"
+                data-id="death-unknown"
+                checked={draft.deathUnknown}
+                onchange={handleDeathUnknown}
+              />
+              <span>Don't know it yet</span>
+            </label>
+          </legend>
+          <template lwc:if={deathKnown}>
+            <div class="date__row">
+              <div class="date__part">
+                <label class="sublabel" for="d-day">Day</label>
+                <input
+                  id="d-day"
+                  class="input input_center"
+                  data-field="dDay"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="2"
+                  autocomplete="off"
+                  placeholder="DD"
+                  value={draft.dDay}
+                  aria-invalid={deathInvalid}
+                  oninput={handleInput}
+                />
+              </div>
+              <div class="date__part">
+                <label class="sublabel" for="d-month">Month</label>
+                <div class="select">
+                  <select
+                    id="d-month"
+                    class="input"
+                    data-field="dMonth"
+                    aria-invalid={deathInvalid}
+                    onchange={handleInput}
+                  >
+                    <option value="" disabled selected={noDeathMonthSelected}>
+                      Month
+                    </option>
+                    <template for:each={deathMonthOptions} for:item="m">
+                      <option
+                        key={m.value}
+                        value={m.value}
+                        selected={m.selected}
+                      >
+                        {m.label}
+                      </option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+              <div class="date__part">
+                <label class="sublabel" for="d-year">Year</label>
+                <input
+                  id="d-year"
+                  class="input input_center"
+                  data-field="dYear"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  autocomplete="off"
+                  placeholder="YYYY"
+                  value={draft.dYear}
+                  aria-invalid={deathInvalid}
+                  oninput={handleInput}
+                />
+              </div>
+            </div>
+          </template>
+          <template lwc:if={deathError}>
+            <p class="error" data-id="death-problem">{deathError}</p>
+          </template>
+        </fieldset>
+      </template>
+
       <!-- Live result: what the tracker card will show once saved. -->
       <template lwc:if={preview}>
         <div class="preview" data-id="age-preview" aria-live="polite">
-          <span class="preview__label">Age today</span>
+          <span class="preview__label">{previewLabel}</span>
           <div class="preview__age">
             <span class="preview__years">{preview.years}</span>
             <span class="preview__unit">{preview.yearsUnit}</span>
@@ -337,7 +431,7 @@
       </template>
       <template lwc:else>
         <div class="preview preview_empty" aria-hidden="true">
-          <span class="preview__label">Age today</span>
+          <span class="preview__label">{previewLabel}</span>
           <p class="preview__hint" data-id="preview-hint">{previewHint}</p>
         </div>
       </template>

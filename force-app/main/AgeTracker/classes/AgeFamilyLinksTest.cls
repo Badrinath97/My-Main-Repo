@@ -49,20 +49,7 @@ private class AgeFamilyLinksTest {
         person('Other', 'Female', 1999, 'Friend')
       );
       AgeProfileData meAgain = new AgeProfileData(
-        [
-          SELECT
-            Id,
-            Name,
-            Birth_Date__c,
-            Relationship__c,
-            Notes__c,
-            Gender__c,
-            Father__c,
-            Mother__c,
-            Spouse__c
-          FROM Age_Profile__c
-          WHERE Id = :me.id
-        ]
+        new AgeProfileSelector().selectById(me.id)
       );
       meAgain.spouseId = other.id;
       AgeProfileService.saveProfile(meAgain);

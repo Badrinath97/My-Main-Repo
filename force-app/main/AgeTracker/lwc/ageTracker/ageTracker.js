@@ -169,7 +169,8 @@ export default class AgeTracker extends LightningElement {
       const rel = this.relationFor(p);
       const group = relationGroup(rel.category);
       const birth = parseIsoDate(p.birthDate);
-      const age = birth ? calculateAge(birth, today) : null;
+      const age = birth && !p.deceased ? calculateAge(birth, today) : null;
+      const highlight = p.id === this.highlightId ? " person_highlight" : "";
       const shared = {
         ...p,
         relationship: rel.category,
@@ -180,20 +181,34 @@ export default class AgeTracker extends LightningElement {
         initials: initialsOf(p.name),
         menuOpen: p.id === this.openMenuId,
         menuExpanded: String(p.id === this.openMenuId),
-        menuLabel: `Actions for ${p.name}`
+        menuLabel: `Actions for ${p.name}`,
+        hasBirth: Boolean(birth),
+        bornLabel: birth
+          ? `Born ${weekdayOf(birth)}, ${formatDate(birth)}`
+          : "",
+        isDeceased: false,
+        showNoDate: false,
+        hasNext: false
       };
+      if (p.deceased) {
+        return {
+          ...shared,
+          ...memorialParts(p, birth, today),
+          cardClass: `person person_deceased tone_${group}${highlight}`,
+          showCompare: Boolean(birth) && this.canCompare
+        };
+      }
       if (!age) {
         // Family added before their date of birth is known.
         return {
           ...shared,
           hasAge: false,
+          showNoDate: true,
           age: null,
           next: null,
           isSoon: false,
           showCompare: false,
-          cardClass: `person person_nodate tone_${group}${
-            p.id === this.highlightId ? " person_highlight" : ""
-          }`,
+          cardClass: `person person_nodate tone_${group}${highlight}`,
           ageSummary: `Date of birth not known yet for ${p.name}`,
           addDateLabel: `Add date of birth for ${p.name}`
         };
@@ -213,6 +228,7 @@ export default class AgeTracker extends LightningElement {
       return {
         ...shared,
         hasAge: true,
+        hasNext: true,
         age,
         next,
         isSoon,
@@ -222,7 +238,6 @@ export default class AgeTracker extends LightningElement {
         monthsLabel: plural(age.months, "month"),
         daysLabel: plural(age.days, "day"),
         ageSummary: `${p.name} is ${plural(age.years, "year")}, ${plural(age.months, "month")} and ${plural(age.days, "day")} old`,
-        bornLabel: `Born ${weekdayOf(birth)}, ${formatDate(birth)}`,
         livedLabel: `${formatNumber(age.totalDays)} days lived`,
         nextLabel: next.isToday
           ? `${ordinal(next.turning)} birthday!`
@@ -249,18 +264,30 @@ export default class AgeTracker extends LightningElement {
           (p.notes || "").toLowerCase().includes(term))
     );
     const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
-    // People without a date of birth go last in the date-based orders.
-    const dated = (by) => (a, b) => {
-      if (a.hasAge !== b.hasAge) {
-        return a.hasAge ? -1 : 1;
+    // People the order cannot place (no birthday countdown for those who
+    // passed away, no date of birth) go last, by name.
+    const lastUnless = (has, by) => (a, b) => {
+      if (has(a) !== has(b)) {
+        return has(a) ? -1 : 1;
       }
-      return (a.hasAge ? by(a, b) : 0) || byName(a, b);
+      return (has(a) ? by(a, b) : 0) || byName(a, b);
     };
+    const born = (p) => p.birthDate || "";
     const comparators = {
       name: byName,
-      birthday: dated((a, b) => a.next.daysUntil - b.next.daysUntil),
-      oldest: dated((a, b) => b.age.totalDays - a.age.totalDays),
-      youngest: dated((a, b) => a.age.totalDays - b.age.totalDays)
+      birthday: lastUnless(
+        (p) => p.hasNext,
+        (a, b) => a.next.daysUntil - b.next.daysUntil
+      ),
+      // By date of birth, so people who passed away keep their place too.
+      oldest: lastUnless(
+        (p) => p.hasBirth,
+        (a, b) => born(a).localeCompare(born(b))
+      ),
+      youngest: lastUnless(
+        (p) => p.hasBirth,
+        (a, b) => born(b).localeCompare(born(a))
+      )
     };
     return list.sort(comparators[this.sortBy] || byName);
   }
@@ -268,7 +295,7 @@ export default class AgeTracker extends LightningElement {
   /** The next few birthdays across everyone, regardless of filters. */
   get upcoming() {
     return this.people
-      .filter((p) => p.hasAge)
+      .filter((p) => p.hasNext)
       .sort(
         (a, b) =>
           a.next.daysUntil - b.next.daysUntil ||
@@ -297,7 +324,7 @@ export default class AgeTracker extends LightningElement {
   /** People celebrating today, for the banner. */
   get birthdaysToday() {
     return this.people
-      .filter((p) => p.hasAge && p.next.isToday)
+      .filter((p) => p.hasNext && p.next.isToday)
       .map((p) => ({
         id: p.id,
         text: `${p.name} celebrates their ${ordinal(p.next.turning)} birthday today!`
@@ -565,6 +592,53 @@ export default class AgeTracker extends LightningElement {
   toast(title, variant) {
     this.dispatchEvent(new ShowToastEvent({ title, variant }));
   }
+}
+
+/**
+ * Card details for someone who has passed away: the age they reached (when
+ * both dates are known) and an "In memory" line instead of the countdown.
+ */
+function memorialParts(p, birth, today) {
+  const death = parseIsoDate(p.deathDate);
+  const age = birth && death ? calculateAge(birth, death) : null;
+  const parts = {
+    isDeceased: true,
+    hasAge: Boolean(age),
+    age,
+    next: null,
+    isSoon: false,
+    needsDate: !birth || !death,
+    addDateLabel: `Add dates for ${p.name}`,
+    memorialTitle: death
+      ? `Passed away ${weekdayOf(death)}, ${formatDate(death)}`
+      : "Passed away",
+    memorialDetail: death ? sinceLabel(death, today) : "Date not known",
+    ageSummary: age
+      ? `${p.name} passed away aged ${plural(age.years, "year")}, ${plural(age.months, "month")} and ${plural(age.days, "day")}`
+      : `${p.name} has passed away`
+  };
+  if (age) {
+    Object.assign(parts, {
+      ageCaption: "Age at passing",
+      yearsUnit: age.years === 1 ? "year" : "years",
+      monthsLabel: plural(age.months, "month"),
+      daysLabel: plural(age.days, "day"),
+      livedLabel: `${formatNumber(age.totalDays)} days lived`
+    });
+  }
+  return parts;
+}
+
+/** "12 years ago", "3 months ago", "This month". */
+function sinceLabel(date, today) {
+  const since = calculateAge(date, today);
+  if (!since) {
+    return "";
+  }
+  if (since.years) {
+    return `${plural(since.years, "year")} ago`;
+  }
+  return since.months ? `${plural(since.months, "month")} ago` : "This month";
 }
 
 /** The countdown as a big value and a small unit: "108" "days", "1" "day", "🎉" "today". */

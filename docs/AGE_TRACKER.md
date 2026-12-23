@@ -6,7 +6,7 @@ Add the people you care about with their date of birth and how they are related 
 
 ```
 force-app/main/AgeTracker/
-  objects/Age_Profile__c/        Person: Name, Date of Birth, Relationship, Notes,
+  objects/Age_Profile__c/        Person: Name, Date of Birth, Relationship, Notes, Passed Away, Date of Death,
                                  Gender, Father, Mother, Spouse (links to other people)
   DataAccess/classes/            AgeProfileData (DTO), AgeProfileSelector (all SOQL)
   classes/                       AgeProfileService, AgeTrackerController, tests
@@ -83,6 +83,12 @@ The server enforces the same rules as the form (`AgeProfileService.validateLinks
 Tick **Don't know it yet** next to Date of birth to save someone without one. They appear in the family tree with "Age unknown". In the tracker they get a card marked "Date of birth unknown" with an **Add date** button, placed last when sorting by birthday or age. Upcoming birthdays, the birthday banner and Compare ages skip them.
 
 Elder or younger needs both dates, so until the date is added the relation is named both ways: **Anna / Tammudu**, **Peddananna / Babai**, "Father's brother". Adding the date picks the right one.
+
+#### People who have passed away
+
+Tick **Passed away** under the date of birth, then enter the **Date of death**, or tick **Don't know it yet** if you don't know it. Their card then shows the **age at passing**, which stops updating, and an "In memory · passed away on …" panel instead of the birthday countdown. They are left out of Upcoming birthdays and the birthday banner. If a date is missing, the card has an **Add date** button. In the family tree their card is greyed with "In memory".
+
+The server and the `Death_Date_Valid` validation rule make sure the date of death is not in the future, not before the date of birth, and only kept while Passed away is ticked.
 
 #### Linking people you added before
 

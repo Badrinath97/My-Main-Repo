@@ -70,6 +70,52 @@ private class AgeProfileServiceTest {
   }
 
   @IsTest
+  static void recordsWhenSomeoneHasPassedAway() {
+    System.runAs(AgeTestDataFactory.getTrackerUser()) {
+      AgeProfileData thatha = AgeTestDataFactory.build(
+        'Thatha',
+        Date.newInstance(1930, 5, 1),
+        'Grandfather'
+      );
+      thatha.deceased = true;
+      thatha.deathDate = Date.newInstance(2010, 3, 4);
+      AgeProfileData saved = AgeProfileService.saveProfile(thatha);
+      Assert.isTrue(saved.deceased);
+      Assert.areEqual(Date.newInstance(2010, 3, 4), saved.deathDate);
+
+      // Date of death unknown.
+      saved.deathDate = null;
+      saved = AgeProfileService.saveProfile(saved);
+      Assert.isTrue(saved.deceased);
+      Assert.isNull(saved.deathDate);
+
+      // Unticking clears any date of death.
+      saved.deceased = false;
+      saved.deathDate = Date.newInstance(2010, 3, 4);
+      saved = AgeProfileService.saveProfile(saved);
+      Assert.isFalse(saved.deceased);
+      Assert.isNull(saved.deathDate);
+    }
+  }
+
+  @IsTest
+  static void rejectsImpossibleDatesOfDeath() {
+    System.runAs(AgeTestDataFactory.getTrackerUser()) {
+      AgeProfileData p = AgeTestDataFactory.build(
+        'Thatha',
+        Date.newInstance(1930, 5, 1),
+        'Grandfather'
+      );
+      p.deceased = true;
+      p.deathDate = Date.today().addDays(1);
+      assertRejected(p, 'Date of death cannot be in the future.');
+      p.deathDate = Date.newInstance(1929, 1, 1);
+      assertRejected(p, 'Date of death cannot be before the date of birth.');
+      Assert.areEqual(0, AgeProfileService.getProfiles().size());
+    }
+  }
+
+  @IsTest
   static void rejectsInvalidInput() {
     System.runAs(AgeTestDataFactory.getTrackerUser()) {
       assertRejected(null, 'No person was provided.');

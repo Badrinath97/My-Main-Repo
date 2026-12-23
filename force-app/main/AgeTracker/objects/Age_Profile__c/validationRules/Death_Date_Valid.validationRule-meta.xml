@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Death_Date_Valid</fullName>
+    <active>true</active>
+    <description
+  >A date of death needs Passed Away ticked, cannot be in the future and cannot be before the date of birth.</description>
+    <errorConditionFormula>NOT(ISBLANK(Death_Date__c)) &amp;&amp; (
+  NOT(Deceased__c) ||
+  Death_Date__c &gt; TODAY() ||
+  (NOT(ISBLANK(Birth_Date__c)) &amp;&amp; Death_Date__c &lt; Birth_Date__c)
+)</errorConditionFormula>
+    <errorDisplayField>Death_Date__c</errorDisplayField>
+    <errorMessage
+  >Date of death needs Passed Away ticked, cannot be in the future and cannot be before the date of birth.</errorMessage>
+</ValidationRule>

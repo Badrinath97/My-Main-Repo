@@ -361,4 +361,50 @@ describe("c-age-tracker", () => {
       expect.objectContaining({ record: undated })
     );
   });
+
+  it("shows people who passed away in memory, without a countdown", async () => {
+    const thatha = {
+      id: "a01000000000004",
+      name: "Thatha",
+      birthDate: "1930-05-01",
+      relationship: "Grandfather",
+      deceased: true,
+      deathDate: "2010-03-04"
+    };
+    const nanamma = {
+      id: "a01000000000005",
+      name: "Nanamma",
+      birthDate: "1935-01-01",
+      relationship: "Grandmother",
+      deceased: true
+    };
+    getProfiles.mockResolvedValue([...PEOPLE, thatha, nanamma]);
+    const el = mount({ defaultSort: "birthday" });
+    await flush();
+    const card = (id) => cards(el).find((c) => c.dataset.id === id);
+    const t = card(thatha.id);
+    expect(t.className).toContain("person_deceased");
+    expect(t.querySelector(".age__caption").textContent).toBe("Age at passing");
+    expect(unit(t, "years")).toBe("79");
+    expect(t.querySelector(".next")).toBeNull();
+    expect(t.querySelector(".memorial__title").textContent).toBe(
+      "Passed away Thursday, 4 Mar 2010"
+    );
+    expect(t.querySelector('[data-action="add-date"]')).toBeNull();
+    // No date of death: no age, but an Add date button.
+    const n = card(nanamma.id);
+    expect(n.querySelector('[data-id="age"]')).toBeNull();
+    expect(n.querySelector(".memorial__hint").textContent).toBe(
+      "In memory · Date not known"
+    );
+    expect(n.querySelector('[data-action="add-date"]')).not.toBeNull();
+    // Out of the birthday strip, and last in the birthday order.
+    expect(el.shadowRoot.querySelectorAll(".upcoming__tile")).toHaveLength(2);
+    expect(
+      cards(el)
+        .slice(2)
+        .map((c) => c.dataset.id)
+        .sort()
+    ).toEqual([thatha.id, nanamma.id].sort());
+  });
 });
