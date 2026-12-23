@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<FlexiPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <flexiPageRegions>
+        <itemInstances>
+            <componentInstance>
+                <componentInstanceProperties>
+                    <name>cardTitle</name>
+                    <value>My Cycle</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>defaultCycleLength</name>
+                    <value>28</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>defaultPeriodLength</name>
+                    <value>5</value>
+                </componentInstanceProperties>
+                <componentName>cycleTracker</componentName>
+                <identifier>c_cycleTracker</identifier>
+            </componentInstance>
+        </itemInstances>
+        <name>main</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <masterLabel>Cycle Tracker</masterLabel>
+    <template>
+        <name>flexipage:defaultAppHomeTemplate</name>
+    </template>
+    <type>AppPage</type>
+</FlexiPage>

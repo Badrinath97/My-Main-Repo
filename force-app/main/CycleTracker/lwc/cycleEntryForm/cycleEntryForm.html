@@ -1,0 +1,164 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole dialog can carry the dark glass theme (see cycleEntryForm.js).
+  -->
+  <lightning-modal-body>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class="avatar tone_period" aria-hidden="true">🩸</span>
+        <div>
+          <h2 class="head__title">{heading}</h2>
+          <p class="head__sub" data-id="subheading">{subheading}</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <div class="grid">
+        <div class="field">
+          <label class="label" for="startDate">
+            Started on <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="startDate"
+            class="input input_date"
+            data-field="startDate"
+            type="date"
+            max={maxStart}
+            value={draft.startDate}
+            onchange={handleInput}
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="endDate">
+            Ended on <span class="optional">(last day)</span>
+          </label>
+          <input
+            id="endDate"
+            class="input input_date"
+            data-field="endDate"
+            type="date"
+            min={minEnd}
+            max={maxEnd}
+            value={draft.endDate}
+            disabled={endDisabled}
+            onchange={handleInput}
+          />
+        </div>
+      </div>
+
+      <label class="check">
+        <input
+          class="check__box"
+          type="checkbox"
+          data-id="still-on"
+          checked={stillOn}
+          onchange={handleStillOn}
+        />
+        Still on my period (add the end date later)
+      </label>
+
+      <div class="field">
+        <span class="label" id="flow-label">
+          Flow <span class="optional">(optional)</span>
+        </span>
+        <div class="flows" role="group" aria-labelledby="flow-label">
+          <template for:each={flowButtons} for:item="f">
+            <button
+              key={f.value}
+              type="button"
+              class={f.buttonClass}
+              data-value={f.value}
+              aria-pressed={f.pressed}
+              onclick={handleFlow}
+            >
+              <span class="flow__icon" aria-hidden="true">{f.icon}</span>
+              <span class="flow__label">{f.label}</span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="notes">
+          Notes <span class="optional">(optional)</span>
+        </label>
+        <input
+          id="notes"
+          class="input"
+          data-field="notes"
+          type="text"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="e.g. Cramps on day 1, headache, low energy"
+          value={draft.notes}
+          oninput={handleInput}
+        />
+      </div>
+
+      <template lwc:if={showProblem}>
+        <p class="error error_block" role="alert" data-id="problem">
+          {problem}
+        </p>
+      </template>
+
+      <!-- What this period means for the cycle that follows. -->
+      <template lwc:if={preview}>
+        <div class="preview" data-id="preview">
+          <span class="preview__label">This period</span>
+          <span class="preview__title">{preview.title}</span>
+          <ul class="preview__list">
+            <li class="preview__item tone_ovulation">
+              <span class="preview__dot" aria-hidden="true"></span>
+              <span class="preview__name">Ovulation</span>
+              <span class="preview__value" data-id="ovulation"
+                >~ {preview.ovulation}</span
+              >
+            </li>
+            <li class="preview__item tone_fertile">
+              <span class="preview__dot" aria-hidden="true"></span>
+              <span class="preview__name">Fertile window</span>
+              <span class="preview__value" data-id="fertile"
+                >{preview.fertile}</span
+              >
+            </li>
+            <li class="preview__item tone_period">
+              <span class="preview__dot" aria-hidden="true"></span>
+              <span class="preview__name">Next period</span>
+              <span class="preview__value">~ {preview.nextPeriod}</span>
+            </li>
+          </ul>
+          <span class="preview__basis">{preview.basis}</span>
+        </div>
+      </template>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
+</template>

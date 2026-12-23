@@ -20,6 +20,8 @@ module.exports = {
     "^c/ageTrackerDialogStyles$":
       "<rootDir>/force-app/main/AgeTracker/lwc/ageTrackerDialogStyles/ageTrackerDialogStyles.css",
     "^c/leaveTrackerDialogStyles$":
-      "<rootDir>/force-app/main/LeaveTracker/lwc/leaveTrackerDialogStyles/leaveTrackerDialogStyles.css"
+      "<rootDir>/force-app/main/LeaveTracker/lwc/leaveTrackerDialogStyles/leaveTrackerDialogStyles.css",
+    "^c/cycleTrackerDialogStyles$":
+      "<rootDir>/force-app/main/CycleTracker/lwc/cycleTrackerDialogStyles/cycleTrackerDialogStyles.css"
   }
 };

@@ -1,0 +1,1107 @@
+/*
+ * Cycle Tracker - glossy matte black theme (same look as the Age Tracker).
+ *
+ * Layers, back to front:
+ *   .shell     matte black base with a soft sheen across the top and faint
+ *              coloured glows in the corners (the "glossy" part)
+ *   cards      smoked glass: translucent white over the black, blurred
+ *   buttons    partial glass: a bright highlight on the upper half only,
+ *              tinted by the button's colour, with a soft glow beneath
+ *
+ * Colour language: every kind of day has a tone (--tone, --tone-rgb), set
+ * by a .tone_<kind> class, so it looks the same on the calendar, the cycle
+ * strip, the tiles and the history pills:
+ *   rose   period        teal   fertile window      violet  ovulation
+ *   sky    follicular    amber  luteal              orange  late
+ */
+:host {
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --glass: rgba(255, 255, 255, 0.045);
+  --accent: #fb7185;
+  --accent-rgb: 251, 113, 133;
+  --violet-rgb: 167, 139, 250;
+  --period: #fb7185;
+  --period-rgb: 251, 113, 133;
+  --fertile: #2dd4bf;
+  --fertile-rgb: 45, 212, 191;
+  --ovulation: #c084fc;
+  --ovulation-rgb: 192, 132, 252;
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+  display: block;
+}
+
+.tone_period {
+  --tone: var(--period);
+  --tone-rgb: var(--period-rgb);
+}
+.tone_fertile {
+  --tone: var(--fertile);
+  --tone-rgb: var(--fertile-rgb);
+}
+.tone_ovulation {
+  --tone: var(--ovulation);
+  --tone-rgb: var(--ovulation-rgb);
+}
+.tone_follicular {
+  --tone: #38bdf8;
+  --tone-rgb: 56, 189, 248;
+}
+.tone_luteal {
+  --tone: #fbbf24;
+  --tone-rgb: 251, 191, 36;
+}
+.tone_late {
+  --tone: #fb923c;
+  --tone-rgb: 251, 146, 60;
+}
+.tone_stale,
+.tone_neutral {
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.shell {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  min-height: 8rem;
+  background:
+    radial-gradient(
+      60rem 22rem at 0% 0%,
+      rgba(var(--violet-rgb), 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 24rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.09),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 45%, #050506 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 30px 60px -30px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Gloss: a soft reflection across the top of the black surface. */
+.shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14rem;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.header__title {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.header__sub {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  margin-top: 0.25rem;
+}
+
+.header__sub strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+/* A small pulsing dot: the cycle day is live. */
+.live-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  animation: pulse 2.4s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 0.45rem rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.section-title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.625rem;
+}
+
+/* --------------------------------------------------------- glass buttons */
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+/*
+ * Partial glass: the upper half carries a bright reflection that stops at
+ * the middle, over a translucent tint, so it reads as a glass lozenge
+ * sitting on the black.
+ */
+.glass {
+  --glass-rgb: 255, 255, 255;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.glass:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: rgba(var(--glass-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.glass:active {
+  transform: translateY(0);
+}
+
+.glass:disabled {
+  cursor: default;
+  opacity: 0.45;
+  transform: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.glass__glyph {
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+/* Primary: rose-to-violet tinted glass with a matching glow. */
+.glass_primary {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+/* "Period ended today": teal glass beside the rose primary. */
+.glass_end {
+  --glass-rgb: var(--fertile-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--fertile-rgb), 0.14);
+  border-color: rgba(var(--fertile-rgb), 0.45);
+}
+
+.glass_icon {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.glass_small {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.75rem;
+}
+
+.glass_danger:hover:not(:disabled) {
+  --glass-rgb: 239, 68, 68;
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+/* ------------------------------------------------------- banner & alert */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.125rem;
+  margin-bottom: 1.5rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  color: #ffe4e6;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.22),
+    rgba(var(--violet-rgb), 0.14)
+  );
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  box-shadow: 0 0 30px -10px rgba(var(--accent-rgb), 0.6);
+}
+
+.banner__icon {
+  font-size: 1.5rem;
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.75rem;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+/* ----------------------------------------------------------------- hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1.125rem;
+  margin-bottom: 1.125rem;
+}
+
+/* Smoked glass card with a glow in the phase's colour. */
+.phase,
+.tile,
+.stat,
+.calendar,
+.entry {
+  position: relative;
+  border-radius: 1.125rem;
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.375rem;
+  background:
+    radial-gradient(
+      26rem 12rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.18),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06),
+      rgba(255, 255, 255, 0.02)
+    );
+  border-color: rgba(var(--tone-rgb), 0.3);
+}
+
+/* A thin glowing line in the phase's colour along the top edge. */
+.phase::before,
+.stat::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone), transparent);
+  box-shadow: 0 0 14px rgba(var(--tone-rgb), 0.9);
+}
+
+.phase__top {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.phase__day {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-right: 1.5rem;
+  border-right: 1px solid var(--line-strong);
+}
+
+.phase__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.phase__value {
+  font-size: 3.75rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 35%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.phase__of {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.phase__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.phase__name {
+  align-self: flex-start;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--tone);
+  background: rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.45);
+  box-shadow: 0 0 22px -8px rgba(var(--tone-rgb), 0.9);
+}
+
+.phase__hint {
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.phase__last {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+/* Cycle strip: one segment per day, today raised and ringed. */
+.strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 1.75rem;
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.seg {
+  flex: 1;
+  height: 60%;
+  min-width: 2px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: height 0.2s;
+}
+
+.seg_past {
+  opacity: 0.55;
+}
+
+.seg_period {
+  background: var(--period);
+  box-shadow: 0 0 8px rgba(var(--period-rgb), 0.7);
+}
+
+.seg_fertile {
+  background: var(--fertile);
+  box-shadow: 0 0 8px rgba(var(--fertile-rgb), 0.6);
+}
+
+.seg_ovulation {
+  height: 85%;
+  background: var(--ovulation);
+  box-shadow: 0 0 12px rgba(var(--ovulation-rgb), 0.95);
+}
+
+.seg_predicted.seg_period {
+  background: rgba(var(--period-rgb), 0.35);
+}
+
+.seg_today {
+  height: 100%;
+  opacity: 1;
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.strip__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+/* Countdown tiles. */
+.tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 50%
+    ),
+    var(--glass);
+  border-left: 3px solid var(--tone);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--tone-rgb), 0.5);
+  border-left-color: var(--tone);
+  box-shadow: 0 14px 30px -18px rgba(var(--tone-rgb), 0.7);
+}
+
+.tile_now {
+  border-color: rgba(var(--tone-rgb), 0.55);
+  box-shadow: 0 0 28px -10px rgba(var(--tone-rgb), 0.8);
+}
+
+.tile__icon {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 18px -6px rgba(var(--tone-rgb), 0.8);
+}
+
+.tile__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.tile__label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tile__date {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* Big number + small unit. */
+.count {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.count__value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(var(--tone-rgb), 0.45);
+}
+
+.count__unit {
+  margin-top: 0.25rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---------------------------------------------------------------- stats */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.125rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.1rem;
+  background:
+    radial-gradient(
+      14rem 6rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.1),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06),
+      rgba(255, 255, 255, 0.02)
+    );
+}
+
+.stat__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.stat__value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__unit {
+  margin-left: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.stat__sub {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------- calendar */
+
+.calendar {
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.05),
+    rgba(255, 255, 255, 0.015)
+  );
+}
+
+.calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.calendar__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.calendar__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.grid__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.grid__weekday {
+  padding-bottom: 0.25rem;
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.grid__cell {
+  display: block;
+}
+
+.day {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.8;
+  min-height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+
+.day:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+}
+
+/* Future days without an action: not dimmed like a disabled button. */
+.day:disabled {
+  cursor: default;
+}
+
+.day_out {
+  opacity: 0.35;
+}
+
+/* Logged period: solid rose glass. */
+.day_period {
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28),
+      rgba(255, 255, 255, 0.05) 50%,
+      transparent 52%
+    ),
+    rgba(var(--period-rgb), 0.55);
+  border-color: rgba(var(--period-rgb), 0.85);
+  box-shadow: 0 6px 18px -8px rgba(var(--period-rgb), 0.9);
+}
+
+/* Predicted period: dashed rose outline. */
+.day_period.day_predicted {
+  color: var(--period);
+  background: rgba(var(--period-rgb), 0.1);
+  border: 1px dashed rgba(var(--period-rgb), 0.7);
+  box-shadow: none;
+}
+
+.day_fertile {
+  color: #ccfbf1;
+  background: rgba(var(--fertile-rgb), 0.18);
+  border-color: rgba(var(--fertile-rgb), 0.45);
+}
+
+.day_fertile.day_predicted {
+  background: rgba(var(--fertile-rgb), 0.1);
+  border-style: dashed;
+}
+
+/* Ovulation: violet glass with a glow and a star. */
+.day_ovulation {
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28),
+      rgba(255, 255, 255, 0.05) 50%,
+      transparent 52%
+    ),
+    rgba(var(--ovulation-rgb), 0.5);
+  border-color: rgba(var(--ovulation-rgb), 0.9);
+  box-shadow: 0 0 22px -4px rgba(var(--ovulation-rgb), 0.9);
+}
+
+.day_ovulation.day_predicted {
+  background: rgba(var(--ovulation-rgb), 0.28);
+  border-style: dashed;
+}
+
+.day__star {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.35rem;
+  font-size: 0.625rem;
+  color: #fff;
+  text-shadow: 0 0 8px rgba(var(--ovulation-rgb), 1);
+}
+
+.day_today {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  font-weight: 800;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.legend__swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 0.3rem;
+  border: 1px solid transparent;
+}
+
+.legend__swatch_period {
+  background: rgba(var(--period-rgb), 0.7);
+  box-shadow: 0 0 8px rgba(var(--period-rgb), 0.7);
+}
+
+.legend__swatch_predicted {
+  background: rgba(var(--period-rgb), 0.1);
+  border: 1px dashed rgba(var(--period-rgb), 0.8);
+}
+
+.legend__swatch_fertile {
+  background: rgba(var(--fertile-rgb), 0.3);
+  border-color: rgba(var(--fertile-rgb), 0.6);
+}
+
+.legend__swatch_ovulation {
+  background: rgba(var(--ovulation-rgb), 0.65);
+  box-shadow: 0 0 8px rgba(var(--ovulation-rgb), 0.9);
+}
+
+.legend__swatch_today {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* -------------------------------------------------------------- history */
+
+.history {
+  margin-bottom: 1.25rem;
+}
+
+.history__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.05),
+    rgba(255, 255, 255, 0.015)
+  );
+  border-left: 3px solid var(--period);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.entry:hover {
+  border-color: rgba(var(--period-rgb), 0.4);
+  border-left-color: var(--period);
+  box-shadow: 0 14px 30px -18px rgba(var(--period-rgb), 0.6);
+}
+
+.entry__when {
+  flex: none;
+  width: 9rem;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.entry__range {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.entry__year {
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+.entry__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.entry__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.entry__notes {
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.entry__actions {
+  flex: none;
+  display: flex;
+  gap: 0.375rem;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.35);
+  color: var(--tone);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill_soft {
+  background: rgba(var(--tone-rgb), 0.06);
+}
+
+.pill_live {
+  box-shadow: 0 0 14px -4px rgba(var(--tone-rgb), 0.9);
+}
+
+.history__toggle {
+  margin-top: 0.75rem;
+}
+
+.disclaimer {
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+/* ---------------------------------------------------------------- empty */
+
+.empty {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.empty .glass {
+  margin-top: 1.25rem;
+}
+
+.empty__icon {
+  font-size: 2.75rem;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 0 16px rgba(var(--accent-rgb), 0.6));
+}
+
+.empty__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.35rem;
+}
+
+/* --------------------------------------------------------------- mobile */
+
+@media (max-width: 64em) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 48em) {
+  .shell {
+    padding: 1.125rem;
+    border-radius: 1rem;
+  }
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .phase__top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .phase__day {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .grid,
+  .grid__row {
+    gap: 0.2rem;
+  }
+  .day {
+    min-height: 2.25rem;
+    font-size: 0.8125rem;
+    border-radius: 0.5rem;
+  }
+  .entry {
+    flex-wrap: wrap;
+  }
+  .entry__when {
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .tile,
+  .day,
+  .seg,
+  .entry {
+    transition: none;
+  }
+  .glass:hover,
+  .tile:hover,
+  .day:hover {
+    transform: none;
+  }
+  .live-dot {
+    animation: none;
+  }
+}

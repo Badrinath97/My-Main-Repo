@@ -1,0 +1,335 @@
+<template>
+  <!--
+    Dark "glossy matte black" theme, as in the Age Tracker. Controls are plain
+    HTML (not lightning-* base components) so the glass styles in
+    cycleTracker.css apply fully.
+  -->
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={hasTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub" data-id="today">
+          <span class="live-dot" aria-hidden="true"></span>
+          As of <strong>{todayLabel}</strong> · updates every day
+        </p>
+      </div>
+      <div class="header__actions">
+        <template lwc:if={showEndToday}>
+          <button
+            class="glass glass_end"
+            data-id="end-today"
+            disabled={isSaving}
+            onclick={handleEndToday}
+          >
+            <span class="glass__glyph" aria-hidden="true">✅</span>
+            Period ended today
+          </button>
+        </template>
+        <template lwc:if={showAddButton}>
+          <button class="glass glass_primary" data-id="add" onclick={handleAdd}>
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Log period
+          </button>
+        </template>
+      </div>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={hasPeriods}>
+      <template lwc:if={banner}>
+        <div class="banner" role="status" data-id="banner">
+          <span class="banner__icon" aria-hidden="true">{banner.icon}</span>
+          <p>{banner.text}</p>
+        </div>
+      </template>
+
+      <!-- Today: the phase and cycle strip, then the countdowns. -->
+      <template lwc:if={hasCurrent}>
+        <section class="hero" aria-label="Your cycle today">
+          <div class={phaseClass} data-id="phase">
+            <div class="phase__top">
+              <div class="phase__day">
+                <span class="phase__label">Cycle day</span>
+                <span class="phase__value" data-id="cycle-day"
+                  >{cycleDayLabel}</span
+                >
+                <span class="phase__of">{cycleOfLabel}</span>
+              </div>
+              <div class="phase__text">
+                <span class="phase__name" data-id="phase-name"
+                  >{current.phase.label}</span
+                >
+                <span class="phase__hint">{current.phase.hint}</span>
+                <span class="phase__last">{lastPeriodLabel}</span>
+              </div>
+            </div>
+
+            <template lwc:if={hasStrip}>
+              <div class="strip" role="img" aria-label="Days of this cycle">
+                <template for:each={strip} for:item="s">
+                  <span key={s.key} class={s.className} title={s.title}></span>
+                </template>
+              </div>
+              <div class="strip__labels" aria-hidden="true">
+                <span>Day 1</span>
+                <span>{stripOvulationLabel}</span>
+                <span>{stripEndLabel}</span>
+              </div>
+            </template>
+          </div>
+
+          <template lwc:if={hasUpcoming}>
+            <div class="tiles">
+              <template for:each={upcoming} for:item="t">
+                <div key={t.key} class={t.className} data-id={t.key}>
+                  <span class="tile__icon" aria-hidden="true">{t.icon}</span>
+                  <span class="tile__text">
+                    <span class="tile__label">{t.label}</span>
+                    <span class="tile__date">{t.date}</span>
+                  </span>
+                  <span class="count">
+                    <span class="count__value">{t.value}</span>
+                    <span class="count__unit">{t.unit}</span>
+                  </span>
+                </div>
+              </template>
+            </div>
+          </template>
+        </section>
+      </template>
+
+      <section class="stats" aria-label="Your averages">
+        <template for:each={stats} for:item="s">
+          <div key={s.key} class={s.className} data-id={s.key}>
+            <span class="stat__label">{s.label}</span>
+            <span class="stat__value">
+              <span class="stat__num">{s.value}</span>
+              <span class="stat__unit">{s.unit}</span>
+            </span>
+            <span class="stat__sub">{s.sub}</span>
+          </div>
+        </template>
+      </section>
+
+      <!-- Month calendar with logged and predicted days. -->
+      <section class="calendar" aria-label="Calendar">
+        <header class="calendar__head">
+          <h3 class="calendar__title" id="month-title" data-id="month">
+            {monthLabel}
+          </h3>
+          <div class="calendar__nav">
+            <button
+              class="glass glass_icon"
+              data-id="prev"
+              aria-label="Previous month"
+              title="Previous month"
+              onclick={handlePrevMonth}
+            >
+              <lightning-icon
+                icon-name="utility:chevronleft"
+                size="xx-small"
+                variant="inverse"
+              ></lightning-icon>
+            </button>
+            <button
+              class="glass glass_small"
+              data-id="this-month"
+              disabled={isCurrentMonth}
+              onclick={handleThisMonth}
+            >
+              Today
+            </button>
+            <button
+              class="glass glass_icon"
+              data-id="next"
+              aria-label="Next month"
+              title="Next month"
+              onclick={handleNextMonth}
+            >
+              <lightning-icon
+                icon-name="utility:chevronright"
+                size="xx-small"
+                variant="inverse"
+              ></lightning-icon>
+            </button>
+          </div>
+        </header>
+
+        <div class="grid" role="grid" aria-labelledby="month-title">
+          <div class="grid__row" role="row">
+            <template for:each={weekdays} for:item="w">
+              <span
+                key={w.key}
+                class="grid__weekday"
+                role="columnheader"
+                title={w.full}
+                >{w.short}</span
+              >
+            </template>
+          </div>
+          <template for:each={weeks} for:item="week">
+            <div key={week.key} class="grid__row" role="row">
+              <template for:each={week.days} for:item="d">
+                <span key={d.key} class="grid__cell" role="gridcell">
+                  <button
+                    class={d.className}
+                    data-iso={d.iso}
+                    data-period-id={d.periodId}
+                    title={d.title}
+                    aria-label={d.title}
+                    disabled={d.disabled}
+                    onclick={handleDay}
+                  >
+                    <span class="day__num">{d.day}</span>
+                    <template lwc:if={d.isOvulation}>
+                      <span class="day__star" aria-hidden="true">✦</span>
+                    </template>
+                  </button>
+                </span>
+              </template>
+            </div>
+          </template>
+        </div>
+
+        <ul class="legend" aria-label="Legend">
+          <li class="legend__item">
+            <span class="legend__swatch legend__swatch_period"></span>Period
+          </li>
+          <li class="legend__item">
+            <span class="legend__swatch legend__swatch_predicted"></span
+            >Predicted period
+          </li>
+          <li class="legend__item">
+            <span class="legend__swatch legend__swatch_fertile"></span>Fertile
+            window
+          </li>
+          <li class="legend__item">
+            <span class="legend__swatch legend__swatch_ovulation"></span
+            >Ovulation
+          </li>
+          <li class="legend__item">
+            <span class="legend__swatch legend__swatch_today"></span>Today
+          </li>
+        </ul>
+      </section>
+
+      <!-- Logged periods, newest first. -->
+      <section class="history" aria-label="Your periods">
+        <h3 class="section-title">Your periods</h3>
+        <ul class="history__list">
+          <template for:each={history} for:item="h">
+            <li key={h.id} class="entry" data-id={h.id}>
+              <span class="entry__when">
+                <span class="entry__range">{h.range}</span>
+                <span class="entry__year">{h.year}</span>
+              </span>
+              <span class="entry__body">
+                <span class="entry__pills">
+                  <span class={h.lengthClass}>{h.lengthLabel}</span>
+                  <template lwc:if={h.flowLabel}>
+                    <span class="pill tone_period pill_soft"
+                      >{h.flowLabel}</span
+                    >
+                  </template>
+                  <template lwc:if={h.cycleLabel}>
+                    <span class="pill tone_neutral">{h.cycleLabel}</span>
+                  </template>
+                  <span class="pill tone_ovulation">{h.ovulationLabel}</span>
+                  <span class="pill tone_fertile">{h.fertileLabel}</span>
+                </span>
+                <template lwc:if={h.notes}>
+                  <span class="entry__notes">{h.notes}</span>
+                </template>
+              </span>
+              <template lwc:if={showAddButton}>
+                <span class="entry__actions">
+                  <button
+                    class="glass glass_icon"
+                    data-id={h.id}
+                    data-action="edit"
+                    aria-label={h.editLabel}
+                    title={h.editLabel}
+                    onclick={handleEdit}
+                  >
+                    <lightning-icon
+                      icon-name="utility:edit"
+                      size="xx-small"
+                      variant="inverse"
+                    ></lightning-icon>
+                  </button>
+                  <button
+                    class="glass glass_icon glass_danger"
+                    data-id={h.id}
+                    data-action="delete"
+                    aria-label={h.deleteLabel}
+                    title={h.deleteLabel}
+                    onclick={handleDelete}
+                  >
+                    <lightning-icon
+                      icon-name="utility:delete"
+                      size="xx-small"
+                      variant="inverse"
+                    ></lightning-icon>
+                  </button>
+                </span>
+              </template>
+            </li>
+          </template>
+        </ul>
+        <template lwc:if={hasMoreHistory}>
+          <button
+            class="glass glass_small history__toggle"
+            data-id="toggle-history"
+            onclick={handleToggleHistory}
+          >
+            {historyToggleLabel}
+          </button>
+        </template>
+      </section>
+
+      <p class="disclaimer">
+        Ovulation and fertile days are estimates from your logged dates
+        (ovulation about 14 days before the next period). They are for awareness
+        only - not medical advice or a method of contraception.
+      </p>
+    </template>
+    <template lwc:elseif={showEmptyState}>
+      <div class="empty" data-id="empty">
+        <p class="empty__icon" aria-hidden="true">🌸</p>
+        <p class="empty__title">Log your first period</p>
+        <p>
+          Enter the day your period started and, when it is over, the day it
+          ended. Your cycle day, next period, ovulation day and fertile window
+          appear here, and get more accurate with every period you log.
+        </p>
+        <template lwc:if={showAddButton}>
+          <button class="glass glass_primary" onclick={handleAdd}>
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Log period
+          </button>
+        </template>
+      </div>
+    </template>
+  </article>
+</template>

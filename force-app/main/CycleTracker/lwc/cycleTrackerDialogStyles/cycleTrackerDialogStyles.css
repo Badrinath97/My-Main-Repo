@@ -1,0 +1,369 @@
+/*
+ * Shared dialog styles for the Cycle Tracker's glossy matte black theme
+ * (same look as the Age Tracker): tokens, cycle tones, the dark panel, fields and glass buttons.
+ * CSS-only module; import with  @import "c/cycleTrackerDialogStyles";
+ * (jest.config.js maps it for unit tests).
+ *
+ * The SLDS styling hooks below are custom properties, so they are inherited
+ * by <lightning-modal-body>'s internals: they turn the standard white dialog
+ * surface black and remove its padding (the panel adds its own). Both the
+ * component hooks (--slds-c-*) and the SLDS 2 global surface hooks
+ * (--slds-g-*) are set, so it works under either theme.
+ */
+:host {
+  --slds-c-modal-content-color-background: #0b0b0d;
+  --slds-c-modal-content-text-color: #f4f4f5;
+  --slds-c-modal-content-spacing-block-start: 0;
+  --slds-c-modal-content-spacing-block-end: 0;
+  --slds-c-modal-content-spacing-inline-start: 0;
+  --slds-c-modal-content-spacing-inline-end: 0;
+  --slds-g-color-surface-container-1: #0b0b0d;
+  --slds-g-color-surface-1: #0b0b0d;
+
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #fb7185;
+  --accent-rgb: 251, 113, 133;
+  --violet-rgb: 167, 139, 250;
+  --danger: #fca5a5;
+  --danger-rgb: 239, 68, 68;
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+}
+
+.tone_period {
+  --tone: #fb7185;
+  --tone-rgb: 251, 113, 133;
+}
+.tone_fertile {
+  --tone: #2dd4bf;
+  --tone-rgb: 45, 212, 191;
+}
+.tone_ovulation {
+  --tone: #c084fc;
+  --tone-rgb: 192, 132, 252;
+}
+
+/* ---------------------------------------------------------------- panel */
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.75rem;
+  color: var(--ink);
+  background:
+    radial-gradient(
+      36rem 16rem at 0% 0%,
+      rgba(var(--violet-rgb), 0.14),
+      transparent 60%
+    ),
+    radial-gradient(
+      30rem 16rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.1),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 50%, #050506 100%);
+}
+
+/* Gloss across the top, as on the tracker. */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 9rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.head__title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.head__sub {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* Round badge in the tone of what is being edited. */
+.avatar {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--tone);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 20px -6px rgba(var(--tone-rgb), 0.8);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(var(--danger-rgb), 0.15);
+  border: 1px solid rgba(var(--danger-rgb), 0.45);
+  color: #fecaca;
+  font-size: 0.875rem;
+}
+
+/* --------------------------------------------------------------- fields */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0;
+}
+
+.sublabel {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.req {
+  color: var(--accent);
+}
+
+.optional {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input::placeholder {
+  color: var(--ink-faint);
+}
+
+.input:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.input:focus {
+  outline: none;
+  border-color: rgba(var(--violet-rgb), 0.8);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(var(--violet-rgb), 0.25);
+}
+
+.input_center {
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+/* Native select with our own chevron; options get a dark list. */
+.select {
+  position: relative;
+}
+
+.select::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--ink-soft);
+  border-bottom: 2px solid var(--ink-soft);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+select.input option {
+  background: #18181b;
+  color: var(--ink);
+}
+
+.error {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.field_invalid .input {
+  border-color: rgba(var(--danger-rgb), 0.75);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(var(--danger-rgb), 0.18);
+}
+
+/* -------------------------------------------------------------- buttons */
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Partial glass: a reflection on the upper half over a tinted body. */
+.glass {
+  --glass-rgb: 255, 255, 255;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.glass:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: rgba(var(--glass-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.glass_primary {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+/* --------------------------------------------------------------- mobile */
+
+@media (max-width: 30em) {
+  .panel {
+    padding: 1.25rem;
+  }
+  .actions {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .input,
+  .avatar {
+    transition: none;
+  }
+  .glass:hover:not(:disabled) {
+    transform: none;
+  }
+}
