@@ -11,6 +11,8 @@ force-app/main/AgeTracker/
   classes/                       AgeProfileService, AgeTrackerController, tests
   lwc/ageTracker/                the card grid (App Builder component)
   lwc/ageProfileForm/            add / edit modal
+  lwc/ageCompareModal/           compare two people
+  lwc/ageTrackerDialogStyles/    shared dark dialog styles (CSS only)
   lwc/ageTrackerUtils/           age maths (pure functions, unit tested)
   applications, tabs, flexipages, layouts, permissionsets
 ```
@@ -47,6 +49,16 @@ Open the **Age Tracker** app from the App Launcher, or drag **Age Tracker** onto
 1. Click **Add person**.
 2. Enter whose birthday it is, choose how they are related to you, and type the day, month and year of birth. The form shows the age as you type, and rejects dates that do not exist (31 April) or are in the future.
 3. Search, filter by relation, or sort by next birthday, name, oldest or youngest.
+
+### Comparing two people
+
+Click **Compare ages** next to **Add person**, or choose **Compare with...** in a card's ⋮ menu to open the dialog with that person already chosen. Then pick two people. The dialog shows:
+
+- who is older, and by exactly how many years, months and days (`ageGap` in `ageTrackerUtils`, using the same month rules as the cards)
+- the difference in days, weeks and months
+- how old the older person was when the younger one was born, and how many times older they are now
+
+Two people born on the same day are shown as the same age. The button is disabled until there are two people. The comparison uses the records already on the page, so it makes no server call.
 
 ### Component properties
 

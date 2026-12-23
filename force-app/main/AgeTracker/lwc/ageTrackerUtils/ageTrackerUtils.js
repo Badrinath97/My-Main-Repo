@@ -307,6 +307,35 @@ export function formatShortDate(parts) {
   return `${weekdayOf(parts).slice(0, 3)}, ${parts.day} ${MONTHS[parts.month - 1].slice(0, 3)}`;
 }
 
+/**
+ * The exact age gap between two people: who is older and by how many
+ * years, months and days. Uses the same month rules as calculateAge (the
+ * gap is the older person's age on the day the younger one was born), so it
+ * matches what the cards show.
+ *
+ * Returns { older: 'a' | 'b' | null, years, months, days, totalMonths,
+ * totalDays } - older is null when both were born on the same day - or null
+ * if either date is invalid.
+ */
+export function ageGap(birthA, birthB) {
+  if (!isValidDate(birthA) || !isValidDate(birthB)) {
+    return null;
+  }
+  const order = compareDates(birthA, birthB);
+  if (order === 0) {
+    return {
+      older: null,
+      years: 0,
+      months: 0,
+      days: 0,
+      totalMonths: 0,
+      totalDays: 0
+    };
+  }
+  const [first, second] = order < 0 ? [birthA, birthB] : [birthB, birthA];
+  return { older: order < 0 ? "a" : "b", ...calculateAge(first, second) };
+}
+
 /** Readable message from an Apex / LDS error or a plain Error. */
 export function reduceErrors(error) {
   const errors = Array.isArray(error) ? error : [error];

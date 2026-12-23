@@ -1,4 +1,5 @@
 import {
+  ageGap,
   birthdayProgress,
   calculateAge,
   formatShortDate,
@@ -229,5 +230,40 @@ describe("card helpers", () => {
 
   it("formats short dates", () => {
     expect(formatShortDate(d(2027, 4, 10))).toBe("Sat, 10 Apr");
+  });
+});
+
+describe("ageGap", () => {
+  it("finds the older person and the exact gap", () => {
+    expect(ageGap(d(1965, 12, 21), d(1990, 5, 17))).toEqual({
+      older: "a",
+      years: 24,
+      months: 4,
+      days: 26,
+      totalMonths: 292,
+      totalDays: 8913
+    });
+    expect(ageGap(d(1990, 5, 17), d(1965, 12, 21)).older).toBe("b");
+  });
+
+  it("matches the age difference shown on the cards", () => {
+    // Born a month and a day apart.
+    expect(ageGap(d(1997, 10, 11), d(1997, 11, 12))).toMatchObject({
+      years: 0,
+      months: 1,
+      days: 1,
+      totalDays: 32
+    });
+  });
+
+  it("treats the same birthday as no gap", () => {
+    expect(ageGap(d(1997, 11, 20), d(1997, 11, 20))).toMatchObject({
+      older: null,
+      totalDays: 0
+    });
+  });
+
+  it("rejects invalid dates", () => {
+    expect(ageGap(d(2023, 2, 29), d(1990, 1, 1))).toBeNull();
   });
 });

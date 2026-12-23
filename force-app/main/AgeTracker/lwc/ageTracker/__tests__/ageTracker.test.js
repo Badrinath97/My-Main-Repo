@@ -4,6 +4,7 @@ import getProfiles from "@salesforce/apex/AgeTrackerController.getProfiles";
 import getRelationships from "@salesforce/apex/AgeTrackerController.getRelationships";
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
+import AgeCompareModal from "c/ageCompareModal";
 import LightningConfirm from "lightning/confirm";
 
 jest.mock(
@@ -27,6 +28,11 @@ jest.mock(
 // lightning/modal has no Jest stub; the form is exercised in the org.
 jest.mock(
   "c/ageProfileForm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+jest.mock(
+  "c/ageCompareModal",
   () => ({ __esModule: true, default: { open: jest.fn() } }),
   { virtual: true }
 );
@@ -242,5 +248,29 @@ describe("c-age-tracker", () => {
     document.body.click();
     await flush();
     expect(cards(el)[0].querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("opens the comparison from the header and from a card menu", async () => {
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    el.shadowRoot.querySelector('[data-id="compare"]').click();
+    expect(AgeCompareModal.open).toHaveBeenCalledWith(
+      expect.objectContaining({ people: PEOPLE, firstId: undefined })
+    );
+    cards(el)[1].querySelector('[data-action="menu"]').click();
+    await flush();
+    cards(el)[1].querySelector('[data-action="compare"]').click();
+    expect(AgeCompareModal.open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ firstId: "a01000000000002" })
+    );
+  });
+
+  it("disables Compare with fewer than two people", async () => {
+    getProfiles.mockResolvedValue([PEOPLE[0]]);
+    const el = mount();
+    await flush();
+    expect(el.shadowRoot.querySelector('[data-id="compare"]').disabled).toBe(
+      true
+    );
   });
 });

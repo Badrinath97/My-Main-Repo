@@ -15,16 +15,29 @@
           Ages as of <strong>{todayLabel}</strong> · updates every day
         </p>
       </div>
-      <template lwc:if={showAddButton}>
-        <button class="glass glass_primary" data-id="add" onclick={handleAdd}>
-          <lightning-icon
-            icon-name="utility:add"
-            size="x-small"
-            variant="inverse"
-          ></lightning-icon>
-          Add person
+      <div class="header__actions">
+        <!-- Needs two people; the title says why while it is disabled. -->
+        <button
+          class="glass glass_compare"
+          data-id="compare"
+          title={compareTitle}
+          disabled={compareDisabled}
+          onclick={handleCompare}
+        >
+          <span class="glass__glyph" aria-hidden="true">⚖️</span>
+          Compare ages
         </button>
-      </template>
+        <template lwc:if={showAddButton}>
+          <button class="glass glass_primary" data-id="add" onclick={handleAdd}>
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add person
+          </button>
+        </template>
+      </div>
     </header>
 
     <template lwc:if={error}>
@@ -183,6 +196,18 @@
                       ></lightning-icon>
                       Edit
                     </button>
+                    <template lwc:if={canCompare}>
+                      <button
+                        class="menu__item"
+                        role="menuitem"
+                        data-id={p.id}
+                        data-action="compare"
+                        onclick={handleCompareWith}
+                      >
+                        <span class="menu__glyph" aria-hidden="true">⚖️</span>
+                        Compare with...
+                      </button>
+                    </template>
                     <button
                       class="menu__item menu__item_danger"
                       role="menuitem"

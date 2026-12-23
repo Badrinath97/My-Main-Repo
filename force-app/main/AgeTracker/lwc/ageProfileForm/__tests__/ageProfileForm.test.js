@@ -69,6 +69,14 @@ describe("c-age-profile-form", () => {
     expect($(el, ".head__title").textContent).toBe("Edit Me");
     expect($(el, '[data-field="year"]').value).toBe("1997");
     expect($(el, '[data-field="day"]').value).toBe("11");
+    // Only the saved choices are selected (a stray selected="false" would
+    // select the last option instead).
+    expect($(el, '[data-field="relationship"]').value).toBe("Self");
+    expect($(el, '[data-field="month"]').value).toBe("10");
+    const selected = [
+      ...$(el, '[data-field="month"]').querySelectorAll("option[selected]")
+    ].map((o) => o.value);
+    expect(selected).toEqual(["10"]);
     expect($(el, ".preview__years").textContent).toBe("29");
     expect($(el, ".preview__rest").textContent).toBe("2 months12 days");
   });

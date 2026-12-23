@@ -1,0 +1,163 @@
+<template>
+  <!-- Dark glass dialog; see ageTrackerDialogStyles for the shared theme. -->
+  <lightning-modal-body>
+    <div class="panel">
+      <header class="head">
+        <span class="head__icon" aria-hidden="true">⚖️</span>
+        <div>
+          <h2 class="head__title">{label}</h2>
+          <p class="head__sub">
+            Pick two people to see who is older and the exact difference.
+          </p>
+        </div>
+      </header>
+
+      <div class="pickers">
+        <div class="slot">
+          <label class="sublabel" for="person-a">Person 1</label>
+          <div class="select">
+            <select
+              id="person-a"
+              class="input"
+              data-slot="a"
+              data-id="person-a"
+              onchange={handleChoose}
+            >
+              <option value="" disabled selected={noneA}>
+                Choose a person
+              </option>
+              <template for:each={optionsA} for:item="o">
+                <option
+                  key={o.value}
+                  value={o.value}
+                  selected={o.selected}
+                  disabled={o.disabled}
+                >
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+          <template lwc:if={personA}>
+            <div class={personA.cardClass}>
+              <span class="avatar avatar_small" aria-hidden="true"
+                >{personA.initials}</span
+              >
+              <span class="who__text">
+                <span class="who__name">{personA.name}</span>
+                <span class="who__meta">{personA.bornLabel}</span>
+                <span class="who__age">{personA.ageLabel}</span>
+              </span>
+            </div>
+          </template>
+          <template lwc:else>
+            <div class="who who_empty">No one chosen yet</div>
+          </template>
+        </div>
+
+        <button
+          class="glass glass_icon swap"
+          data-id="swap"
+          title="Swap the two people"
+          aria-label="Swap the two people"
+          disabled={swapDisabled}
+          onclick={handleSwap}
+        >
+          ⇄
+        </button>
+
+        <div class="slot">
+          <label class="sublabel" for="person-b">Person 2</label>
+          <div class="select">
+            <select
+              id="person-b"
+              class="input"
+              data-slot="b"
+              data-id="person-b"
+              onchange={handleChoose}
+            >
+              <option value="" disabled selected={noneB}>
+                Choose a person
+              </option>
+              <template for:each={optionsB} for:item="o">
+                <option
+                  key={o.value}
+                  value={o.value}
+                  selected={o.selected}
+                  disabled={o.disabled}
+                >
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+          <template lwc:if={personB}>
+            <div class={personB.cardClass}>
+              <span class="avatar avatar_small" aria-hidden="true"
+                >{personB.initials}</span
+              >
+              <span class="who__text">
+                <span class="who__name">{personB.name}</span>
+                <span class="who__meta">{personB.bornLabel}</span>
+                <span class="who__age">{personB.ageLabel}</span>
+              </span>
+            </div>
+          </template>
+          <template lwc:else>
+            <div class="who who_empty">No one chosen yet</div>
+          </template>
+        </div>
+      </div>
+
+      <!-- The answer. aria-live so screen readers hear it when it changes. -->
+      <section class="result" aria-live="polite" data-id="result">
+        <template lwc:if={hasResult}>
+          <template lwc:if={result.same}>
+            <p class="result__emoji" aria-hidden="true">👯</p>
+            <p class="result__headline">{result.headline}</p>
+            <p class="result__line">{result.detail}</p>
+          </template>
+          <template lwc:else>
+            <p class="result__headline" data-id="headline">{result.headline}</p>
+            <div class="gap">
+              <div class="gap__part">
+                <span class="gap__value" data-unit="years">{result.years}</span>
+                <span class="gap__unit">{result.yearsUnit}</span>
+              </div>
+              <div class="gap__part">
+                <span class="gap__value" data-unit="months"
+                  >{result.months}</span
+                >
+                <span class="gap__unit">{result.monthsUnit}</span>
+              </div>
+              <div class="gap__part">
+                <span class="gap__value" data-unit="days">{result.days}</span>
+                <span class="gap__unit">{result.daysUnit}</span>
+              </div>
+            </div>
+            <p class="result__facts" data-id="facts">{result.facts}</p>
+            <ul class="result__lines">
+              <li>{result.bornLine}</li>
+              <template lwc:if={result.ratioLine}>
+                <li>{result.ratioLine}</li>
+              </template>
+            </ul>
+          </template>
+        </template>
+        <template lwc:else>
+          <p class="result__hint" data-id="hint">{hint}</p>
+        </template>
+      </section>
+
+      <footer class="actions">
+        <button
+          class="glass glass_primary"
+          data-id="done"
+          onclick={handleClose}
+        >
+          Done
+        </button>
+      </footer>
+    </div>
+  </lightning-modal-body>
+</template>

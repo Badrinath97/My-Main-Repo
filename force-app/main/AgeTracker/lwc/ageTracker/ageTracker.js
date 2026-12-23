@@ -5,6 +5,7 @@ import getProfiles from "@salesforce/apex/AgeTrackerController.getProfiles";
 import getRelationships from "@salesforce/apex/AgeTrackerController.getRelationships";
 import deleteProfile from "@salesforce/apex/AgeTrackerController.deleteProfile";
 import AgeProfileForm from "c/ageProfileForm";
+import AgeCompareModal from "c/ageCompareModal";
 import {
   birthdayProgress,
   calculateAge,
@@ -301,6 +302,21 @@ export default class AgeTracker extends LightningElement {
     return Boolean(this.searchTerm.trim() || this.relationFilter);
   }
 
+  /** Comparing needs at least two people. */
+  get canCompare() {
+    return this.people.length >= 2;
+  }
+
+  get compareDisabled() {
+    return !this.canCompare;
+  }
+
+  get compareTitle() {
+    return this.canCompare
+      ? "Compare the ages of two people"
+      : "Add at least two people to compare their ages";
+  }
+
   get showAddButton() {
     return !this.hideAddButton;
   }
@@ -411,6 +427,26 @@ export default class AgeTracker extends LightningElement {
     event.stopPropagation();
     this.openMenuId = undefined;
     this.deletePerson(event.currentTarget.dataset.id);
+  }
+
+  handleCompare() {
+    this.openCompare();
+  }
+
+  /** From a card's menu: open the comparison with that person already chosen. */
+  handleCompareWith(event) {
+    event.stopPropagation();
+    this.openMenuId = undefined;
+    this.openCompare(event.currentTarget.dataset.id);
+  }
+
+  openCompare(firstId) {
+    AgeCompareModal.open({
+      size: "small",
+      label: "Compare ages",
+      people: this.profiles,
+      firstId
+    });
   }
 
   editPerson(id) {

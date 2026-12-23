@@ -102,7 +102,7 @@ export default class AgeProfileForm extends LightningModal {
   get monthOptions() {
     return MONTHS.map((label, i) => {
       const value = String(i + 1);
-      return { label, value, selected: value === this.draft.month };
+      return { label, value, selected: boolAttr(value === this.draft.month) };
     });
   }
 
@@ -110,16 +110,16 @@ export default class AgeProfileForm extends LightningModal {
     return (this.relationships || []).map(({ label, value }) => ({
       label,
       value,
-      selected: value === this.draft.relationship
+      selected: boolAttr(value === this.draft.relationship)
     }));
   }
 
   get noRelationSelected() {
-    return !this.draft.relationship;
+    return boolAttr(!this.draft.relationship);
   }
 
   get noMonthSelected() {
-    return !this.draft.month;
+    return boolAttr(!this.draft.month);
   }
 
   get currentYear() {
@@ -306,4 +306,13 @@ export default class AgeProfileForm extends LightningModal {
       notes: d.notes.trim() || null
     };
   }
+}
+
+/**
+ * Value for a boolean attribute on a native <option>: true, or null to leave
+ * it out. LWC writes false as the text "false", which the browser still
+ * reads as present.
+ */
+function boolAttr(on) {
+  return on ? true : null;
 }

@@ -1,0 +1,223 @@
+/*
+ * Compare dialog. Theme, fields and buttons come from the shared dialog
+ * styles; this file holds the two pickers and the result.
+ */
+@import "c/ageTrackerDialogStyles";
+
+.head__icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.375rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--violet-rgb), 0.16);
+  border: 1px solid rgba(var(--violet-rgb), 0.5);
+  box-shadow: 0 0 20px -6px rgba(var(--violet-rgb), 0.8);
+}
+
+/* ------------------------------------------------------------- pickers */
+
+.pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.glass_icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.125rem;
+}
+
+.swap {
+  margin-top: 1.5rem;
+}
+
+/* The chosen person, under their picker. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background:
+    radial-gradient(
+      14rem 6rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.16),
+      transparent 70%
+    ),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(var(--tone-rgb), 0.35);
+}
+
+.who_empty {
+  justify-content: center;
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+}
+
+.avatar_small {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.8125rem;
+}
+
+.who__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.who__name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who__meta {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.who__age {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tone);
+}
+
+/* -------------------------------------------------------------- result */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1.25rem;
+  min-height: 9rem;
+  justify-content: center;
+  text-align: center;
+  border-radius: 1.125rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 40px -16px rgba(var(--accent-rgb), 0.75);
+}
+
+.result__hint {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.result__emoji {
+  font-size: 2.25rem;
+}
+
+.result__headline {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.gap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 6.5rem));
+  gap: 0.75rem;
+}
+
+.gap__part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem 0.5rem;
+  border-radius: 0.875rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.gap__value {
+  font-size: 2.25rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  text-shadow: 0 0 22px rgba(var(--accent-rgb), 0.5);
+}
+
+.gap__unit {
+  margin-top: 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.result__facts {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.result__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  width: 100%;
+}
+
+.result__line {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 30em) {
+  .pickers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .swap {
+    margin: 0 auto;
+    transform: rotate(90deg);
+  }
+  .gap__value {
+    font-size: 1.75rem;
+  }
+}
