@@ -1,204 +1,315 @@
 <template>
-  <lightning-modal-header label={label}></lightning-modal-header>
-
+  <!--
+    Dark glass dialog, the same look as the Age Tracker's: only
+    lightning-modal-body is used; the title and buttons are drawn inside the
+    panel, and the fields are plain <input>/<select> so the dark styles apply
+    fully (see expenseTrackerDialogStyles). Validation is done in JS (errors).
+  -->
   <lightning-modal-body>
-    <template lwc:if={error}>
-      <div
-        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-        role="alert"
-      >
-        {error}
-      </div>
-    </template>
-    <!-- After "Save & add another" the modal stays open, so this confirms
-         the previous entry was saved (role="status" announces it politely). -->
-    <template lwc:if={notice}>
-      <div class="notice slds-m-bottom_small" role="status">{notice}</div>
-    </template>
+    <div class="panel">
+      <header>
+        <h2 class="head__title">{label}</h2>
+        <p class="head__sub">{subheading}</p>
+      </header>
 
-    <div class="types" role="group" aria-label="Transaction type">
-      <template for:each={typeButtons} for:item="type">
-        <button
-          key={type.value}
-          class={type.className}
-          style={type.style}
-          data-value={type.value}
-          aria-pressed={type.pressed}
-          onclick={handleTypeClick}
-        >
-          <lightning-icon
-            icon-name={type.iconName}
-            size="xx-small"
-          ></lightning-icon>
-          {type.label}
-        </button>
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
       </template>
-    </div>
+      <!-- After "Save & add another" the modal stays open, so this confirms
+           the previous entry was saved (role="status" announces it politely). -->
+      <template lwc:if={notice}>
+        <div class="notice" role="status">{notice}</div>
+      </template>
 
-    <div class="grid">
-      <!-- Amounts are always positive; the type says which way money moved,
-           so there is no sign to get wrong. -->
-      <lightning-input
-        data-field="amount"
-        type="number"
-        label="Amount"
-        required
-        min="0.01"
-        step="0.01"
-        message-when-range-underflow="Enter an amount greater than zero."
-        value={draft.amount}
-        onchange={handleChange}
-      ></lightning-input>
-      <lightning-input
-        data-field="transactionDate"
-        type="date"
-        label="Date"
-        required
-        value={draft.transactionDate}
-        onchange={handleChange}
-      ></lightning-input>
-    </div>
-
-    <!-- 80 = Name field length on Expense_Transaction__c; longer detail
-         belongs in Notes. -->
-    <lightning-input
-      data-field="description"
-      label="Description"
-      placeholder="e.g. Eggs (1 tray), Airtel WiFi bill"
-      required
-      max-length="80"
-      value={draft.description}
-      onchange={handleChange}
-    ></lightning-input>
-
-    <lightning-combobox
-      data-field="category"
-      label="Category"
-      options={categoryOptions}
-      value={draft.category}
-      onchange={handleChange}
-    ></lightning-combobox>
-
-    <div class="grid">
-      <lightning-combobox
-        data-field="paymentMethod"
-        label={methodLabel}
-        options={methodOptions}
-        value={draft.paymentMethod}
-        onchange={handleChange}
-      ></lightning-combobox>
-      <lightning-combobox
-        data-field="accountId"
-        label={accountLabel}
-        options={accountOptions}
-        value={draft.accountId}
-        required={accountRequired}
-        field-level-help={accountHelp}
-        onchange={handleChange}
-      ></lightning-combobox>
-    </div>
-
-    <!-- Only for types configured with Uses To Account (Transfer, Investment);
-         hidden otherwise so everyday expenses keep a short form. -->
-    <template lwc:if={showToAccount}>
-      <lightning-combobox
-        data-field="toAccountId"
-        label="To account"
-        options={toAccountOptions}
-        value={draft.toAccountId}
-        required={toAccountRequired}
-        field-level-help="Where the money went, e.g. the card being paid off or your brokerage account."
-        onchange={handleChange}
-      ></lightning-combobox>
-    </template>
-
-    <!-- Inline "+ Add a Credit Card" when the chosen method has no account to
-         pick, so the user is never stuck on a required "None"-only list. -->
-    <template lwc:if={noMatchingAccounts}>
-      <div class="add-account">
-        <span class="hint slds-text-body_small">{noMatchingAccountsText}</span>
-        <button
-          class="chip"
-          data-id="add-account"
-          onclick={handleAddAccount}
-          disabled={isSaving}
-        >
-          + {addAccountLabel}
-        </button>
-      </div>
-    </template>
-
-    <lightning-input
-      data-field="tag"
-      label="Tag"
-      placeholder="Who or what it was for, e.g. a family member or trip"
-      max-length="80"
-      value={draft.tag}
-      onchange={handleChange}
-    ></lightning-input>
-    <!-- Tags are free text; one-click suggestions of recent tags keep the
-         spelling consistent ("Bujji" vs "bujji"), so tag totals add up. -->
-    <template lwc:if={hasTagSuggestions}>
-      <div class="tags" aria-label="Recent tags">
-        <template for:each={tagSuggestions} for:item="tag">
+      <div class="types" role="group" aria-label="Transaction type">
+        <template for:each={typeButtons} for:item="type">
           <button
-            key={tag.value}
-            class="chip"
-            data-value={tag.value}
-            onclick={handleTagSuggestion}
+            key={type.value}
+            type="button"
+            class={type.className}
+            style={type.style}
+            data-value={type.value}
+            aria-pressed={type.pressed}
+            onclick={handleTypeClick}
           >
-            {tag.label}
+            <lightning-icon
+              icon-name={type.iconName}
+              size="xx-small"
+            ></lightning-icon>
+            {type.label}
           </button>
         </template>
       </div>
-    </template>
 
-    <lightning-textarea
-      data-field="notes"
-      label="Notes"
-      max-length="255"
-      value={draft.notes}
-      onchange={handleChange}
-    ></lightning-textarea>
-  </lightning-modal-body>
+      <div class="grid">
+        <!-- Amounts are always positive; the type says which way money moved,
+             so there is no sign to get wrong. -->
+        <div class={fields.amount.className}>
+          <label class="label" for="amount"
+            >Amount<span class="req" aria-hidden="true">*</span></label
+          >
+          <input
+            id="amount"
+            class="input"
+            data-field="amount"
+            type="number"
+            inputmode="decimal"
+            min="0.01"
+            step="0.01"
+            autocomplete="off"
+            required
+            value={draft.amount}
+            aria-invalid={fields.amount.invalid}
+            oninput={handleChange}
+          />
+          <template lwc:if={fields.amount.error}>
+            <p class="error">{fields.amount.error}</p>
+          </template>
+        </div>
+        <div class={fields.transactionDate.className}>
+          <label class="label" for="date"
+            >Date<span class="req" aria-hidden="true">*</span></label
+          >
+          <input
+            id="date"
+            class="input"
+            data-field="transactionDate"
+            type="date"
+            required
+            value={draft.transactionDate}
+            aria-invalid={fields.transactionDate.invalid}
+            onchange={handleChange}
+          />
+          <template lwc:if={fields.transactionDate.error}>
+            <p class="error">{fields.transactionDate.error}</p>
+          </template>
+        </div>
+      </div>
 
-  <lightning-modal-footer>
-    <!-- All buttons are disabled while saving to prevent double submits. -->
-    <div class="footer-actions">
-      <button
-        class="gloss gbtn"
-        data-id="cancel"
-        onclick={handleCancel}
-        disabled={isSaving}
-      >
-        Close
-      </button>
-      <template lwc:if={showAddAnother}>
+      <!-- 80 = Name field length on Expense_Transaction__c; longer detail
+           belongs in Notes. -->
+      <div class={fields.description.className}>
+        <label class="label" for="description"
+          >Description<span class="req" aria-hidden="true">*</span></label
+        >
+        <input
+          id="description"
+          class="input"
+          data-field="description"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          required
+          placeholder="e.g. Eggs (1 tray), Airtel WiFi bill"
+          value={draft.description}
+          aria-invalid={fields.description.invalid}
+          oninput={handleChange}
+        />
+        <template lwc:if={fields.description.error}>
+          <p class="error">{fields.description.error}</p>
+        </template>
+      </div>
+
+      <div class="field">
+        <label class="label" for="category">Category</label>
+        <div class="select">
+          <select
+            id="category"
+            class="input"
+            data-field="category"
+            onchange={handleChange}
+          >
+            <template for:each={categoryChoices} for:item="o">
+              <option key={o.value} value={o.value} selected={o.selected}>
+                {o.label}
+              </option>
+            </template>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label class="label" for="method">{methodLabel}</label>
+          <div class="select">
+            <select
+              id="method"
+              class="input"
+              data-field="paymentMethod"
+              onchange={handleChange}
+            >
+              <template for:each={methodChoices} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+        </div>
+        <div class={fields.accountId.className}>
+          <label class="label" for="account"
+            >{accountLabel}<template lwc:if={accountRequired}
+              ><span class="req" aria-hidden="true">*</span></template
+            ></label
+          >
+          <div class="select">
+            <select
+              id="account"
+              class="input"
+              data-field="accountId"
+              aria-invalid={fields.accountId.invalid}
+              onchange={handleChange}
+            >
+              <template for:each={accountChoiceList} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+          <template lwc:if={fields.accountId.error}>
+            <p class="error">{fields.accountId.error}</p>
+          </template>
+          <p class="help">{accountHelp}</p>
+        </div>
+      </div>
+
+      <!-- Only for types configured with Uses To Account (Transfer, Investment);
+           hidden otherwise so everyday expenses keep a short form. -->
+      <template lwc:if={showToAccount}>
+        <div class={fields.toAccountId.className}>
+          <label class="label" for="to-account"
+            >To account<template lwc:if={toAccountRequired}
+              ><span class="req" aria-hidden="true">*</span></template
+            ></label
+          >
+          <div class="select">
+            <select
+              id="to-account"
+              class="input"
+              data-field="toAccountId"
+              aria-invalid={fields.toAccountId.invalid}
+              onchange={handleChange}
+            >
+              <template for:each={toAccountChoices} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+          <template lwc:if={fields.toAccountId.error}>
+            <p class="error">{fields.toAccountId.error}</p>
+          </template>
+          <p class="help">
+            Where the money went, e.g. the card being paid off or your brokerage
+            account.
+          </p>
+        </div>
+      </template>
+
+      <!-- Inline "+ Add a Credit Card" when the chosen method has no account to
+           pick, so the user is never stuck on a required "None"-only list. -->
+      <template lwc:if={noMatchingAccounts}>
+        <div class="add-account">
+          <span class="help">{noMatchingAccountsText}</span>
+          <button
+            type="button"
+            class="chip"
+            data-id="add-account"
+            onclick={handleAddAccount}
+            disabled={isSaving}
+          >
+            + {addAccountLabel}
+          </button>
+        </div>
+      </template>
+
+      <div class="field">
+        <label class="label" for="tag">Tag</label>
+        <input
+          id="tag"
+          class="input"
+          data-field="tag"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Who or what it was for, e.g. a family member or trip"
+          value={draft.tag}
+          oninput={handleChange}
+        />
+        <!-- Tags are free text; one-click suggestions of recent tags keep the
+             spelling consistent ("Bujji" vs "bujji"), so tag totals add up. -->
+        <template lwc:if={hasTagSuggestions}>
+          <div class="tags" aria-label="Recent tags">
+            <template for:each={tagSuggestions} for:item="tag">
+              <button
+                key={tag.value}
+                type="button"
+                class="chip"
+                data-value={tag.value}
+                onclick={handleTagSuggestion}
+              >
+                {tag.label}
+              </button>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <div class="field">
+        <label class="label" for="notes">Notes</label>
+        <textarea
+          id="notes"
+          class="input"
+          data-field="notes"
+          maxlength="255"
+          rows="3"
+          value={draft.notes}
+          oninput={handleChange}
+        ></textarea>
+      </div>
+
+      <!-- All buttons are disabled while saving to prevent double submits. -->
+      <div class="actions">
         <button
-          class="gloss gbtn gloss_add"
-          data-id="save-new"
-          onclick={handleSaveAndNew}
+          type="button"
+          class="gloss gbtn"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Close
+        </button>
+        <template lwc:if={showAddAnother}>
+          <button
+            type="button"
+            class="gloss gbtn gloss_add"
+            data-id="save-new"
+            onclick={handleSaveAndNew}
+            disabled={isSaving}
+          >
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+            ></lightning-icon>
+            Save &amp; add another
+          </button>
+        </template>
+        <button
+          type="button"
+          class="gloss gbtn gloss_save"
+          data-id="save"
+          onclick={handleSave}
           disabled={isSaving}
         >
           <lightning-icon
-            icon-name="utility:add"
+            icon-name="utility:check"
             size="x-small"
           ></lightning-icon>
-          Save &amp; add another
+          {saveLabel}
         </button>
-      </template>
-      <button
-        class="gloss gbtn gloss_save"
-        data-id="save"
-        onclick={handleSave}
-        disabled={isSaving}
-      >
-        <lightning-icon
-          icon-name="utility:check"
-          size="x-small"
-        ></lightning-icon>
-        {saveLabel}
-      </button>
+      </div>
     </div>
-  </lightning-modal-footer>
+  </lightning-modal-body>
 </template>

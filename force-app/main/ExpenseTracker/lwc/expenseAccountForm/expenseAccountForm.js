@@ -3,6 +3,16 @@ import LightningModal from "lightning/modal";
 import saveAccount from "@salesforce/apex/ExpenseTrackerController.saveAccount";
 import { findOption, reduceErrors } from "c/expenseTrackerUtils";
 
+// Fields that can be invalid, in screen order: Save focuses the first one.
+const FIELD_ORDER = [
+  "name",
+  "accountType",
+  "openingBalance",
+  "creditLimit",
+  "statementDay",
+  "paymentDueDay"
+];
+
 /**
  * Create / edit a financial account. Usage:
  *   const saved = await ExpenseAccountForm.open({ size: 'small', label, record, accountTypes });
@@ -22,6 +32,8 @@ export default class ExpenseAccountForm extends LightningModal {
   @api accountTypes = [];
 
   draft = {};
+  /** Field errors only show after the first Save attempt. */
+  submitted = false;
   isSaving = false;
   error;
 
@@ -76,13 +88,84 @@ export default class ExpenseAccountForm extends LightningModal {
     return this.isSaving ? "Saving..." : "Save";
   }
 
+  get subheading() {
+    return this.draft.id
+      ? "Change the account details and save."
+      : "A card, bank account, wallet or investment account to track.";
+  }
+
+  get activeHelp() {
+    return this.draft.isActive
+      ? "Offered for new transactions"
+      : "Hidden from new transactions, history kept";
+  }
+
+  get typeChoices() {
+    return this.typeOptions.map((o) => ({
+      ...o,
+      // Native <option selected> needs true or no attribute at all (null).
+      selected: o.value === this.draft.accountType ? true : null
+    }));
+  }
+
+  /**
+   * The rules the base components enforced before (required name and type,
+   * limit not negative, days 1-31), checked on the draft. Fields are native,
+   * so this replaces reportValidity(). Apex validates again on save.
+   */
+  get errors() {
+    const d = this.draft;
+    const errors = {};
+    const blank = (v) => v === null || v === undefined || `${v}`.trim() === "";
+    const isDay = (v) => /^\d+$/.test(`${v}`.trim()) && +v >= 1 && +v <= 31;
+    if (!(d.name || "").trim()) {
+      errors.name = "Enter a name for the account.";
+    }
+    if (!d.accountType) {
+      errors.accountType = "Choose the account type.";
+    }
+    if (!blank(d.openingBalance) && Number.isNaN(Number(d.openingBalance))) {
+      errors.openingBalance = "Enter a number.";
+    }
+    if (this.isCredit) {
+      if (
+        !blank(d.creditLimit) &&
+        (Number.isNaN(Number(d.creditLimit)) || Number(d.creditLimit) < 0)
+      ) {
+        errors.creditLimit = "Enter zero or more.";
+      }
+      if (!blank(d.statementDay) && !isDay(d.statementDay)) {
+        errors.statementDay = "Enter a day from 1 to 31.";
+      }
+      if (!blank(d.paymentDueDay) && !isDay(d.paymentDueDay)) {
+        errors.paymentDueDay = "Enter a day from 1 to 31.";
+      }
+    }
+    return errors;
+  }
+
+  /** Per field: wrapper class, message and aria-invalid, shown after Save. */
+  get fields() {
+    const errors = this.submitted ? this.errors : {};
+    return Object.fromEntries(
+      FIELD_ORDER.map((name) => [
+        name,
+        {
+          className: errors[name] ? "field field_invalid" : "field",
+          error: errors[name],
+          invalid: errors[name] ? "true" : "false"
+        }
+      ])
+    );
+  }
+
   handleChange(event) {
     const field = event.target.dataset.field;
-    // Toggles report `checked`, every other input reports `value`.
+    // Native fields: the checkbox reports `checked`, the rest `value`.
     const value =
-      event.target.type === "toggle" || event.target.type === "checkbox"
-        ? event.detail.checked
-        : event.detail.value;
+      event.target.type === "checkbox"
+        ? event.target.checked
+        : event.target.value;
     this.draft = { ...this.draft, [field]: value };
   }
 
@@ -91,11 +174,11 @@ export default class ExpenseAccountForm extends LightningModal {
   }
 
   async handleSave() {
-    const valid = [...this.template.querySelectorAll("[data-field]")]
-      .filter((input) => typeof input.reportValidity === "function")
-      .map((input) => input.reportValidity())
-      .every(Boolean);
-    if (!valid) {
+    // Show every message at once and focus the first problem.
+    this.submitted = true;
+    const firstInvalid = FIELD_ORDER.find((f) => this.errors[f]);
+    if (firstInvalid) {
+      this.template.querySelector(`[data-field="${firstInvalid}"]`)?.focus();
       return;
     }
     this.isSaving = true;

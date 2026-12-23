@@ -1,4 +1,6 @@
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 /* auto-fit: as many tiles per row as fit, so new tiles (Home-Salary, tags)
    wrap naturally on narrow screens without breakpoints. */
@@ -45,7 +47,7 @@
 }
 
 .tile:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 2px;
 }
 
@@ -74,7 +76,7 @@
 
 /* Same pink as tag chips in the ledger, so a tag tile reads as "a tag". */
 .tile_tag {
-  --tile-accent: #db2777;
+  --tile-accent: #f472b6;
 }
 
 /* Fallback only: the inline style from the category's Color__c overrides it. */
@@ -83,7 +85,7 @@
 }
 
 .tile_net {
-  --tile-accent: #0ea5e9;
+  --tile-accent: #38bdf8;
 }
 
 .tile-head {
@@ -100,7 +102,7 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--tile-accent) 14%, white);
+  background: color-mix(in srgb, var(--tile-accent) 20%, transparent);
 }
 
 .tile-label {
@@ -142,7 +144,7 @@
 /* Amber warning tucked under the tiles (negative margin offsets their gap). */
 .partial {
   margin: -0.5rem 0 1rem;
-  color: #92400e;
+  color: #fcd34d;
 }
 
 @media (prefers-reduced-motion: reduce) {

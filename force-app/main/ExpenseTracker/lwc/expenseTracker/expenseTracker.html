@@ -3,230 +3,237 @@
     Container markup only: every view is a child component and all state lives
     in expenseTracker.js, so children stay reusable and easy to test.
   -->
-  <lightning-card title={cardTitle} icon-name="standard:pricebook">
-    <!-- Plain <button> (not lightning-button) so the shared "gloss" styles apply. -->
-    <template lwc:if={showAddButton}>
-      <button
-        class="gloss gbtn gloss_add"
-        slot="actions"
-        data-id="add"
-        onclick={handleAdd}
-      >
-        <lightning-icon icon-name="utility:add" size="x-small"></lightning-icon>
-        Add
-      </button>
-    </template>
-
-    <div class="surface">
-      <div class="toolbar glass">
-        <div class="period">
-          <button
-            class="gloss"
-            data-id="previous"
-            title={previousLabel}
-            aria-label={previousLabel}
-            onclick={handlePrevious}
-          >
-            <lightning-icon
-              icon-name="utility:chevronleft"
-              size="x-small"
-            ></lightning-icon>
-          </button>
-          <!-- aria-live: screen readers announce the new month after prev/next. -->
-          <h2 class="period-label" aria-live="polite">{periodLabel}</h2>
-          <button
-            class="gloss"
-            data-id="next"
-            title={nextLabel}
-            aria-label={nextLabel}
-            onclick={handleNext}
-          >
-            <lightning-icon
-              icon-name="utility:chevronright"
-              size="x-small"
-            ></lightning-icon>
-          </button>
-          <button
-            class="gloss gbtn gloss_small"
-            data-id="today"
-            onclick={handleToday}
-            disabled={isCurrentPeriod}
-          >
-            {todayLabel}
-          </button>
-        </div>
-
-        <!-- Hidden when an instance offers a single view (visibleViews). -->
-        <template lwc:if={showViewToggle}>
-          <div class="views" role="group" aria-label="Views">
-            <template for:each={viewOptions} for:item="option">
-              <button
-                key={option.value}
-                class={option.className}
-                data-view={option.value}
-                aria-pressed={option.pressed}
-                title={option.label}
-                onclick={handleViewChange}
-              >
-                <lightning-icon
-                  icon-name={option.iconName}
-                  size="xx-small"
-                ></lightning-icon>
-                <span class="view-label">{option.label}</span>
-              </button>
-            </template>
-          </div>
-        </template>
-      </div>
-
-      <template lwc:if={error}>
-        <div
-          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-          role="alert"
+  <!-- Matte black shell (Age Tracker look): the card sits on it with its own
+       background switched off by styling hooks in expenseTracker.css. -->
+  <div class="shell">
+    <lightning-card title={cardTitle} icon-name="standard:pricebook">
+      <!-- Plain <button> (not lightning-button) so the shared "gloss" styles apply. -->
+      <template lwc:if={showAddButton}>
+        <button
+          class="gloss gbtn gloss_add"
+          slot="actions"
+          data-id="add"
+          onclick={handleAdd}
         >
-          {error}
-        </div>
+          <lightning-icon
+            icon-name="utility:add"
+            size="x-small"
+          ></lightning-icon>
+          Add
+        </button>
       </template>
 
-      <!-- slds-is-relative keeps the spinner overlay inside this area, not the page. -->
-      <div class="slds-is-relative content">
-        <template lwc:if={showSpinner}>
-          <lightning-spinner
-            size="small"
-            alternative-text="Loading"
-          ></lightning-spinner>
-        </template>
-
-        <!--
-          Tiles show whole-month totals (user filters don't change them) and act
-          as quick filters via focusselect. tile-names limits category tiles to
-          this instance's scope; tag-tiles comes from the App Builder property.
-        -->
-        <template lwc:if={showSummary}>
-          <c-expense-month-summary
-            summary={summary}
-            currency-code={currencyCode}
-            active-focus={filter.focus}
-            tile-names={summaryTileNames}
-            tag-tiles={tagTileList}
-            onfocusselect={handleFocusSelect}
-          ></c-expense-month-summary>
-        </template>
-
-        <!-- Per-card split, only while the "On credit cards" tile is active. -->
-        <template lwc:if={showCreditSplit}>
-          <c-expense-credit-split
-            buckets={creditBuckets}
-            accounts={accounts}
-            currency-code={currencyCode}
-            month-label={monthLabelText}
-            active-account-id={filter.accountId}
-            onselect={handleCreditCardSelect}
-          ></c-expense-credit-split>
-        </template>
-
-        <template lwc:if={isDailyView}>
-          <!-- Scoped config: dropdowns only offer values this instance can show. -->
-          <c-expense-filter-bar
-            config={scopedConfig}
-            accounts={accounts}
-            tags={tags}
-            filter={filter}
-            sort-direction={sortDirection}
-            onfilterchange={handleFilterChange}
-            onsorttoggle={handleSortToggle}
-            onclear={handleClearFilters}
-          ></c-expense-filter-bar>
-
-          <!--
-            Full (unscoped) config: rows may use values outside this instance's
-            scope (e.g. an old category) and still need their label and icon.
-          -->
-          <template lwc:if={hasDays}>
-            <c-expense-ledger
-              days={days}
-              config={config}
-              currency-code={currencyCode}
-              onedit={handleEdit}
-              onduplicate={handleDuplicate}
-              ondelete={handleDelete}
-              onaddforday={handleAddForDay}
-              onchipselect={handleChipSelect}
-            ></c-expense-ledger>
-          </template>
-          <template lwc:elseif={showEmptyState}>
-            <div class="empty-state glass">
+      <div class="surface">
+        <div class="toolbar glass">
+          <div class="period">
+            <button
+              class="gloss"
+              data-id="previous"
+              title={previousLabel}
+              aria-label={previousLabel}
+              onclick={handlePrevious}
+            >
               <lightning-icon
-                icon-name="utility:moneybag"
-                size="large"
+                icon-name="utility:chevronleft"
+                size="x-small"
               ></lightning-icon>
-              <p class="slds-m-vertical_small">{emptyMessage}</p>
-              <template lwc:if={showAddButton}>
+            </button>
+            <!-- aria-live: screen readers announce the new month after prev/next. -->
+            <h2 class="period-label" aria-live="polite">{periodLabel}</h2>
+            <button
+              class="gloss"
+              data-id="next"
+              title={nextLabel}
+              aria-label={nextLabel}
+              onclick={handleNext}
+            >
+              <lightning-icon
+                icon-name="utility:chevronright"
+                size="x-small"
+              ></lightning-icon>
+            </button>
+            <button
+              class="gloss gbtn gloss_small"
+              data-id="today"
+              onclick={handleToday}
+              disabled={isCurrentPeriod}
+            >
+              {todayLabel}
+            </button>
+          </div>
+
+          <!-- Hidden when an instance offers a single view (visibleViews). -->
+          <template lwc:if={showViewToggle}>
+            <div class="views" role="group" aria-label="Views">
+              <template for:each={viewOptions} for:item="option">
                 <button
-                  class="gloss gbtn gloss_add"
-                  data-id="add-empty"
-                  onclick={handleAdd}
+                  key={option.value}
+                  class={option.className}
+                  data-view={option.value}
+                  aria-pressed={option.pressed}
+                  title={option.label}
+                  onclick={handleViewChange}
                 >
                   <lightning-icon
-                    icon-name="utility:add"
-                    size="x-small"
+                    icon-name={option.iconName}
+                    size="xx-small"
                   ></lightning-icon>
-                  Add transaction
+                  <span class="view-label">{option.label}</span>
                 </button>
               </template>
             </div>
           </template>
-        </template>
+        </div>
 
-        <!-- One generic breakdown per INSIGHT_PANELS entry (see expenseTrackerUtils). -->
-        <template lwc:elseif={isInsightsView}>
-          <div class="insights">
-            <template for:each={insightPanels} for:item="panel">
-              <c-expense-breakdown
-                key={panel.key}
-                title={panel.title}
-                icon-name={panel.iconName}
-                buckets={panel.buckets}
-                dimension={panel.dimension}
-                focus={panel.focus}
-                show-budget={panel.showBudget}
-                empty-message={panel.emptyMessage}
-                currency-code={currencyCode}
-                onselect={handleBreakdownSelect}
-              ></c-expense-breakdown>
-            </template>
+        <template lwc:if={error}>
+          <div
+            class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
+            role="alert"
+          >
+            {error}
           </div>
         </template>
 
-        <template lwc:elseif={isAccountsView}>
-          <c-expense-account-list
-            accounts={accounts}
-            currency-code={currencyCode}
-            month-label={monthLabelText}
-            onadd={handleAddAccount}
-            onedit={handleEditAccount}
-            ondelete={handleDeleteAccount}
-            onselect={handleAccountSelect}
-          ></c-expense-account-list>
-        </template>
+        <!-- slds-is-relative keeps the spinner overlay inside this area, not the page. -->
+        <div class="slds-is-relative content">
+          <template lwc:if={showSpinner}>
+            <lightning-spinner
+              size="small"
+              alternative-text="Loading"
+            ></lightning-spinner>
+          </template>
 
-        <template lwc:elseif={isYearView}>
-          <c-expense-year-view
-            year-data={yearData}
-            separate-label={separateLabel}
-            currency-code={currencyCode}
-            active-month={month}
-            onmonthselect={handleMonthSelect}
-          ></c-expense-year-view>
-        </template>
+          <!--
+          Tiles show whole-month totals (user filters don't change them) and act
+          as quick filters via focusselect. tile-names limits category tiles to
+          this instance's scope; tag-tiles comes from the App Builder property.
+        -->
+          <template lwc:if={showSummary}>
+            <c-expense-month-summary
+              summary={summary}
+              currency-code={currencyCode}
+              active-focus={filter.focus}
+              tile-names={summaryTileNames}
+              tag-tiles={tagTileList}
+              onfocusselect={handleFocusSelect}
+            ></c-expense-month-summary>
+          </template>
+
+          <!-- Per-card split, only while the "On credit cards" tile is active. -->
+          <template lwc:if={showCreditSplit}>
+            <c-expense-credit-split
+              buckets={creditBuckets}
+              accounts={accounts}
+              currency-code={currencyCode}
+              month-label={monthLabelText}
+              active-account-id={filter.accountId}
+              onselect={handleCreditCardSelect}
+            ></c-expense-credit-split>
+          </template>
+
+          <template lwc:if={isDailyView}>
+            <!-- Scoped config: dropdowns only offer values this instance can show. -->
+            <c-expense-filter-bar
+              config={scopedConfig}
+              accounts={accounts}
+              tags={tags}
+              filter={filter}
+              sort-direction={sortDirection}
+              onfilterchange={handleFilterChange}
+              onsorttoggle={handleSortToggle}
+              onclear={handleClearFilters}
+            ></c-expense-filter-bar>
+
+            <!--
+            Full (unscoped) config: rows may use values outside this instance's
+            scope (e.g. an old category) and still need their label and icon.
+          -->
+            <template lwc:if={hasDays}>
+              <c-expense-ledger
+                days={days}
+                config={config}
+                currency-code={currencyCode}
+                onedit={handleEdit}
+                onduplicate={handleDuplicate}
+                ondelete={handleDelete}
+                onaddforday={handleAddForDay}
+                onchipselect={handleChipSelect}
+              ></c-expense-ledger>
+            </template>
+            <template lwc:elseif={showEmptyState}>
+              <div class="empty-state glass">
+                <lightning-icon
+                  icon-name="utility:moneybag"
+                  size="large"
+                ></lightning-icon>
+                <p class="slds-m-vertical_small">{emptyMessage}</p>
+                <template lwc:if={showAddButton}>
+                  <button
+                    class="gloss gbtn gloss_add"
+                    data-id="add-empty"
+                    onclick={handleAdd}
+                  >
+                    <lightning-icon
+                      icon-name="utility:add"
+                      size="x-small"
+                    ></lightning-icon>
+                    Add transaction
+                  </button>
+                </template>
+              </div>
+            </template>
+          </template>
+
+          <!-- One generic breakdown per INSIGHT_PANELS entry (see expenseTrackerUtils). -->
+          <template lwc:elseif={isInsightsView}>
+            <div class="insights">
+              <template for:each={insightPanels} for:item="panel">
+                <c-expense-breakdown
+                  key={panel.key}
+                  title={panel.title}
+                  icon-name={panel.iconName}
+                  buckets={panel.buckets}
+                  dimension={panel.dimension}
+                  focus={panel.focus}
+                  show-budget={panel.showBudget}
+                  empty-message={panel.emptyMessage}
+                  currency-code={currencyCode}
+                  onselect={handleBreakdownSelect}
+                ></c-expense-breakdown>
+              </template>
+            </div>
+          </template>
+
+          <template lwc:elseif={isAccountsView}>
+            <c-expense-account-list
+              accounts={accounts}
+              currency-code={currencyCode}
+              month-label={monthLabelText}
+              onadd={handleAddAccount}
+              onedit={handleEditAccount}
+              ondelete={handleDeleteAccount}
+              onselect={handleAccountSelect}
+            ></c-expense-account-list>
+          </template>
+
+          <template lwc:elseif={isYearView}>
+            <c-expense-year-view
+              year-data={yearData}
+              separate-label={separateLabel}
+              currency-code={currencyCode}
+              active-month={month}
+              onmonthselect={handleMonthSelect}
+            ></c-expense-year-view>
+          </template>
+        </div>
       </div>
-    </div>
 
-    <!-- Tells the user when a month was cut at maxRecords (list is partial). -->
-    <template lwc:if={footerText}>
-      <p slot="footer" class="slds-text-body_small slds-text-color_weak">
-        {footerText}
-      </p>
-    </template>
-  </lightning-card>
+      <!-- Tells the user when a month was cut at maxRecords (list is partial). -->
+      <template lwc:if={footerText}>
+        <p slot="footer" class="slds-text-body_small slds-text-color_weak">
+          {footerText}
+        </p>
+      </template>
+    </lightning-card>
+  </div>
 </template>

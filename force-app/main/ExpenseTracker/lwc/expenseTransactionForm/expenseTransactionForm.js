@@ -14,6 +14,25 @@ import {
 // without the chips wrapping into a wall of buttons.
 const MAX_TAG_SUGGESTIONS = 8;
 
+// Fields that can be invalid, in screen order: Save focuses the first one.
+const FIELD_ORDER = [
+  "amount",
+  "transactionDate",
+  "description",
+  "accountId",
+  "toAccountId"
+];
+
+// Native <option selected> needs true or no attribute at all (null).
+const boolAttr = (on) => (on ? true : null);
+
+// Marks the chosen value in a [{ label, value }] list for a native <select>.
+const withSelected = (options, value) =>
+  options.map((o) => ({
+    ...o,
+    selected: boolAttr(o.value === (value || ""))
+  }));
+
 /**
  * Create / edit / duplicate a transaction. Usage:
  *   const result = await ExpenseTransactionForm.open({
@@ -43,6 +62,8 @@ export default class ExpenseTransactionForm extends LightningModal {
   @api tags = [];
 
   draft = {};
+  /** Field errors only show after the first Save, not while typing a new entry. */
+  submitted = false;
   isSaving = false;
   error;
   notice;
@@ -250,6 +271,79 @@ export default class ExpenseTransactionForm extends LightningModal {
       : "No accounts yet.";
   }
 
+  // ------------------------------------------- native field bindings
+
+  get subheading() {
+    return this.isEdit
+      ? "Change the details and save."
+      : "Record money spent, received, invested or moved.";
+  }
+
+  get categoryChoices() {
+    return withSelected(this.categoryOptions, this.draft.category);
+  }
+
+  get methodChoices() {
+    return withSelected(this.methodOptions, this.draft.paymentMethod);
+  }
+
+  get accountChoiceList() {
+    return withSelected(this.accountOptions, this.draft.accountId);
+  }
+
+  get toAccountChoices() {
+    return withSelected(this.toAccountOptions, this.draft.toAccountId);
+  }
+
+  /**
+   * The same rules the base components enforced before (required, amount
+   * above zero, account required for e.g. Credit Card), checked on the
+   * draft. Apex validates again on save.
+   */
+  get errors() {
+    const d = this.draft;
+    const errors = {};
+    const text =
+      d.amount === null || d.amount === undefined ? "" : `${d.amount}`;
+    const amount = text.trim() === "" ? NaN : Number(text);
+    if (Number.isNaN(amount)) {
+      errors.amount = "Enter the amount.";
+    } else if (amount <= 0) {
+      errors.amount = "Enter an amount greater than zero.";
+    } else if (!/^\d*(\.\d{0,2})?$/.test(text.trim())) {
+      // Checked on the text: 1.1 * 100 is not exactly 110 in floating point.
+      errors.amount = "Use at most 2 decimal places.";
+    }
+    if (!d.transactionDate) {
+      errors.transactionDate = "Choose the date.";
+    }
+    if (!(d.description || "").trim()) {
+      errors.description = "Enter a description.";
+    }
+    if (this.accountRequired && !d.accountId) {
+      errors.accountId = `Choose which account was used for ${this.selectedMethod.label}.`;
+    }
+    if (this.showToAccount && this.toAccountRequired && !d.toAccountId) {
+      errors.toAccountId = "Choose where the money went.";
+    }
+    return errors;
+  }
+
+  /** Per field: wrapper class, message and aria-invalid, shown after Save. */
+  get fields() {
+    const errors = this.submitted ? this.errors : {};
+    return Object.fromEntries(
+      FIELD_ORDER.map((name) => [
+        name,
+        {
+          className: errors[name] ? "field field_invalid" : "field",
+          error: errors[name],
+          invalid: errors[name] ? "true" : "false"
+        }
+      ])
+    );
+  }
+
   // "Save & add another" is for entering a batch of new entries; it makes no
   // sense when editing one existing record.
   get showAddAnother() {
@@ -266,15 +360,11 @@ export default class ExpenseTransactionForm extends LightningModal {
     this.update({ transactionType: event.currentTarget.dataset.value });
   }
 
-  // One handler for every input: data-field names the draft key. Base
-  // components put the value in event.detail; native inputs on event.target.
+  // One handler for every input: data-field names the draft key. The fields
+  // are native <input>/<select>/<textarea>, so the value is on event.target.
   handleChange(event) {
     const field = event.target.dataset.field;
-    const value =
-      event.detail.value !== undefined
-        ? event.detail.value
-        : event.target.value;
-    this.update({ [field]: value });
+    this.update({ [field]: event.target.value });
   }
 
   handleTagSuggestion(event) {
@@ -377,13 +467,12 @@ export default class ExpenseTransactionForm extends LightningModal {
   }
 
   async save(addAnother) {
-    // Run every input's built-in validation (required, min, max length) and
-    // show all messages at once; map before every() so none is skipped.
-    const valid = [...this.template.querySelectorAll("[data-field]")]
-      .filter((input) => typeof input.reportValidity === "function")
-      .map((input) => input.reportValidity())
-      .every(Boolean);
-    if (!valid) {
+    // Show every field's message at once (see errors) and move focus to the
+    // first problem, instead of the browser's one-at-a-time bubbles.
+    this.submitted = true;
+    const firstInvalid = FIELD_ORDER.find((f) => this.errors[f]);
+    if (firstInvalid) {
+      this.template.querySelector(`[data-field="${firstInvalid}"]`)?.focus();
       return;
     }
     this.isSaving = true;
@@ -416,6 +505,8 @@ export default class ExpenseTransactionForm extends LightningModal {
           tag: ""
         };
         this.notice = `Saved "${saved.description}". Add the next one.`;
+        // The cleared fields must not show "required" before the next try.
+        this.submitted = false;
         this.disableClose = false;
         this.isSaving = false;
         // Focus Amount for the next entry. Wait a frame so the re-render with

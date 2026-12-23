@@ -1,4 +1,6 @@
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 /* Custom elements are inline by default; block lets the margin separate it
    from the filter bar below. */
@@ -113,7 +115,7 @@
 }
 
 .row:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 1px;
 }
 

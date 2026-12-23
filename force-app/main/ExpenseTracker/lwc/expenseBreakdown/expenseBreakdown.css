@@ -1,4 +1,6 @@
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 /* Panels sit in the container's Insights grid; min-width: 0 lets a grid item
    shrink below its content so long labels ellipsize instead of overflowing. */
@@ -54,11 +56,11 @@
 }
 
 .row_selectable:hover {
-  background: rgba(99, 102, 241, 0.07);
+  background: rgba(167, 139, 250, 0.12);
 }
 
 .row:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 1px;
 }
 

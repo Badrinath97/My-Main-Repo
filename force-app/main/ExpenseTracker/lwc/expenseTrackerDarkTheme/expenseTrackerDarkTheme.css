@@ -1,0 +1,227 @@
+/*
+ * Expense Tracker - glossy matte black theme (same look as the Age Tracker).
+ * Import AFTER the shared module, in the main page components only:
+ *   @import "c/expenseTrackerStyles";
+ *   @import "c/expenseTrackerDarkTheme";
+ *
+ * Why a separate module rather than changing expenseTrackerStyles:
+ * the add/edit dialogs (expenseTransactionForm, expenseAccountForm) also
+ * import the shared module, and they are full of lightning-input /
+ * lightning-combobox whose labels and internals keep their light-theme
+ * colours. Making the shared tokens dark would put light text on the white
+ * dialog. So the dialogs stay light and only the page turns dark.
+ *
+ * Same names, later rules: everything here overrides a token or class from
+ * expenseTrackerStyles, so component CSS and markup need no new classes.
+ *
+ * Layers, back to front (as in ageTracker.css):
+ *   .shell (expenseTracker) matte black with a top sheen and corner glows
+ *   .glass                  smoked glass cards over the black
+ *   .gloss                  partial glass buttons, tinted per variant
+ */
+
+/* ------------------------------------------------------------- tokens */
+/*
+ * Brighter hues than the light theme: the 600-shades used on white are too
+ * dark to read on black. *-soft tokens become translucent tints (they back
+ * pills and selected rows), so they sit on the black instead of glowing.
+ */
+:host {
+  --x-income: #34d399;
+  --x-income-soft: rgba(52, 211, 153, 0.14);
+  --x-spent: #fb7185;
+  --x-spent-soft: rgba(251, 113, 133, 0.14);
+  --x-saved: #818cf8;
+  --x-saved-soft: rgba(129, 140, 248, 0.16);
+  --x-transfer: #a1a1aa;
+  --x-transfer-soft: rgba(255, 255, 255, 0.07);
+  --x-credit: #fbbf24;
+  --x-credit-soft: rgba(251, 191, 36, 0.14);
+  --x-separate: #2dd4bf;
+  --x-separate-soft: rgba(45, 212, 191, 0.14);
+  --x-ink: #f4f4f5;
+  --x-ink-soft: #a1a1aa;
+  --x-ink-faint: #71717a;
+  --x-line: rgba(255, 255, 255, 0.08);
+  --x-track: rgba(255, 255, 255, 0.1);
+
+  /*
+   * SLDS styling hooks for the base components on the page (search box,
+   * filter dropdowns, row menus). Custom properties inherit into their
+   * internals, which plain CSS cannot reach.
+   */
+  --slds-c-input-color-background: rgba(255, 255, 255, 0.06);
+  --slds-c-input-color-background-focus: rgba(255, 255, 255, 0.1);
+  --slds-c-input-text-color: #f4f4f5;
+  --slds-c-input-text-color-focus: #f4f4f5;
+  --slds-c-input-color-border: rgba(255, 255, 255, 0.16);
+  --slds-c-input-color-border-focus: rgba(167, 139, 250, 0.9);
+  --slds-c-input-shadow-focus: 0 0 0 1px rgba(167, 139, 250, 0.9);
+  --slds-c-input-radius-border: 0.75rem;
+  --slds-c-button-color-background: rgba(255, 255, 255, 0.06);
+  --slds-c-button-color-background-hover: rgba(255, 255, 255, 0.12);
+  --slds-c-button-color-border: rgba(255, 255, 255, 0.16);
+  --slds-c-button-color-border-hover: rgba(255, 255, 255, 0.3);
+  --slds-c-button-text-color: #d4d4d8;
+  --slds-c-button-text-color-hover: #ffffff;
+}
+
+/*
+ * The dropdown lists of comboboxes and row menus stay white (SLDS draws
+ * them), but they inherit the text colour from here. Dark text keeps their
+ * options readable; the closed field itself uses --slds-c-input-text-color.
+ */
+lightning-combobox,
+lightning-button-menu {
+  color: #181818;
+}
+
+/* ------------------------------------------------------------- glass */
+/*
+ * Smoked glass: a faint highlight on the upper half over a translucent
+ * white, like the Age Tracker's tiles. backdrop-filter is kept from the
+ * shared rule, so the dropdown z-index fix (.glass:focus-within) still holds.
+ */
+.glass {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 50%
+    ),
+    rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 14px 30px -18px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--x-ink);
+}
+
+/* -------------------------------------------------------- chips/badges */
+/* Mixed with transparent (not white) so the tint sits on the black, and the
+   text is lightened instead of darkened so it stays readable. */
+.chip {
+  border-color: color-mix(in srgb, var(--chip-color) 45%, transparent);
+  background: color-mix(in srgb, var(--chip-color) 18%, transparent);
+  color: color-mix(in srgb, var(--chip-color) 45%, white);
+}
+
+.icon-badge {
+  --slds-c-icon-color-foreground-default: color-mix(
+    in srgb,
+    var(--chip-color) 70%,
+    white
+  );
+  background: color-mix(in srgb, var(--chip-color) 20%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--chip-color) 40%, transparent);
+}
+
+.pill_warn {
+  color: #fcd34d;
+}
+
+.pill_over {
+  color: #fda4af;
+}
+
+/* ---------------------------------------------------- glass buttons */
+/*
+ * Age Tracker's "partial glass": a bright reflection on the upper half that
+ * stops at the middle, over a tint of the button's colour (--glass-rgb).
+ * Variants only change --glass-rgb / --glass-tint, so one rule set serves
+ * every colour. The shared shine (::before) is replaced by the gradient.
+ */
+.gloss {
+  --glass-rgb: 255, 255, 255;
+  --glass-tint: 0.08;
+  --glass-hover: 0.16;
+  --slds-c-icon-color-foreground-default: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.06) 48%,
+    rgba(255, 255, 255, 0) 52%
+  );
+  background-color: rgba(var(--glass-rgb), var(--glass-tint));
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.gloss::before {
+  display: none;
+}
+
+.gloss:hover {
+  filter: none;
+  background-color: rgba(var(--glass-rgb), var(--glass-hover));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.gloss:focus-visible {
+  outline-color: rgba(167, 139, 250, 0.9);
+}
+
+.gloss:disabled {
+  opacity: 0.45;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.gloss_save,
+.gloss_add,
+.gloss_primary {
+  text-shadow: none;
+}
+
+/* Selected toggle and primary: violet, the Age Tracker's compare colour. */
+.gloss_on,
+.gloss_primary {
+  --glass-rgb: 167, 139, 250;
+  --glass-tint: 0.32;
+  --glass-hover: 0.42;
+  border-color: rgba(167, 139, 250, 0.6);
+}
+
+.gloss_add,
+.gloss_plus {
+  --glass-rgb: 52, 211, 153;
+  --glass-tint: 0.2;
+  --glass-hover: 0.3;
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
+.gloss_save {
+  --glass-rgb: 56, 189, 248;
+  --glass-tint: 0.22;
+  --glass-hover: 0.32;
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.gloss_danger {
+  --glass-rgb: 248, 113, 113;
+  --glass-tint: 0.16;
+  --glass-hover: 0.26;
+  --slds-c-icon-color-foreground-default: #fecaca;
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gloss {
+    transition: none;
+  }
+}

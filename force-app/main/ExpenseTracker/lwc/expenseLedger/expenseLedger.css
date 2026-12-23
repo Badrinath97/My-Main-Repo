@@ -1,4 +1,6 @@
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 .ledger {
   display: flex;
@@ -27,9 +29,11 @@
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.875rem;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
   color: #fff;
-  box-shadow: 0 6px 14px -8px rgba(79, 70, 229, 0.8);
+  box-shadow:
+    0 6px 16px -8px rgba(236, 72, 153, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .day-num {
@@ -90,17 +94,17 @@
    transfer grey, Home-Salary teal) so the same kind reads the same everywhere. */
 .total_spent {
   background: var(--x-spent-soft);
-  color: #9f1239;
+  color: #fda4af;
 }
 
 .total_saved {
   background: var(--x-saved-soft);
-  color: #3730a3;
+  color: #c7d2fe;
 }
 
 .total_income {
   background: var(--x-income-soft);
-  color: #166534;
+  color: #86efac;
 }
 
 .total_transfer {
@@ -110,7 +114,7 @@
 
 .total_separate {
   background: var(--x-separate-soft);
-  color: #115e59;
+  color: #5eead4;
 }
 
 .rows {
@@ -157,12 +161,12 @@
 }
 
 .row-desc:hover {
-  color: #4f46e5;
+  color: #c4b5fd;
   text-decoration: underline;
 }
 
 .row-desc:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 2px;
 }
 

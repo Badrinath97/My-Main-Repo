@@ -3,37 +3,73 @@
  * styles leaking between components, so each bundle imports the shared module.
  */
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 /*
- * Tinted backdrop so the frosted panels stand out: backdrop-filter on .glass
- * only shows when there is colour behind it.
+ * Glossy matte black shell, as in ageTracker.css: black base with faint
+ * violet / pink glows in the corners. The glass cards are translucent, so
+ * the glows show through them (backdrop-filter needs colour behind it).
  */
-.surface {
-  margin: 0 0.75rem;
-  padding: 1rem;
+.shell {
+  position: relative;
+  isolation: isolate;
+  color: var(--x-ink);
   border-radius: 1.25rem;
   background:
     radial-gradient(
-      640px circle at 0% 0%,
-      rgba(129, 140, 248, 0.28),
-      transparent 70%
+      60rem 22rem at 0% 0%,
+      rgba(167, 139, 250, 0.12),
+      transparent 60%
     ),
     radial-gradient(
-      560px circle at 100% 0%,
-      rgba(52, 211, 153, 0.2),
-      transparent 70%
+      50rem 24rem at 100% 100%,
+      rgba(244, 114, 182, 0.08),
+      transparent 60%
     ),
-    radial-gradient(
-      640px circle at 100% 100%,
-      rgba(251, 113, 133, 0.16),
-      transparent 70%
-    ),
-    radial-gradient(
-      640px circle at 0% 100%,
-      rgba(96, 165, 250, 0.22),
-      transparent 70%
-    ),
-    linear-gradient(180deg, #f5f6ff, #f6f9f8);
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 45%, #050506 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 30px 60px -30px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* lightning-card styling hooks: no white panel, border or shadow of its
+     own, light header text, so the card reads as part of the shell. */
+  --slds-c-card-color-background: transparent;
+  --slds-c-card-color-border: transparent;
+  --slds-c-card-shadow: none;
+  --slds-c-card-text-color: #f4f4f5;
+  --slds-c-card-heading-font-weight: 800;
+  --slds-c-card-footer-color-border: rgba(255, 255, 255, 0.08);
+  --slds-g-color-surface-container-1: transparent;
+  --slds-g-color-on-surface-3: #f4f4f5;
+}
+
+/* Gloss: a soft reflection across the top of the black surface. */
+.shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14rem;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* The card's title inherits this colour (styling hooks differ by theme). */
+lightning-card {
+  color: var(--x-ink);
+}
+
+.surface {
+  margin: 0 0.75rem;
+  padding: 0.25rem 0.25rem 0.5rem;
 }
 
 .toolbar {

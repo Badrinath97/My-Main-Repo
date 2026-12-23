@@ -1,4 +1,6 @@
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 .totals {
   display: grid;
@@ -104,11 +106,11 @@
 
 .column:hover,
 .column_active {
-  background: rgba(99, 102, 241, 0.09);
+  background: rgba(167, 139, 250, 0.14);
 }
 
 .column:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 1px;
 }
 
@@ -168,11 +170,11 @@ button.table-row {
 
 button.table-row:hover,
 .table-row_active {
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(167, 139, 250, 0.12);
 }
 
 button.table-row:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 1px;
 }
 

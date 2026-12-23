@@ -1,4 +1,6 @@
 @import "c/expenseTrackerStyles";
+/* Matte black page theme (dialogs stay light, see the module). */
+@import "c/expenseTrackerDarkTheme";
 
 .head {
   display: flex;
@@ -82,12 +84,12 @@
 }
 
 .card-name:hover {
-  color: #4f46e5;
+  color: #c4b5fd;
   text-decoration: underline;
 }
 
 .card-name:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 2px;
 }
 
