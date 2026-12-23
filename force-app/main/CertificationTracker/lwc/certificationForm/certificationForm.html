@@ -1,287 +1,438 @@
 <template>
-  <lightning-modal-header label={label}></lightning-modal-header>
-
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole dialog can carry the dark glass theme of the tracker (see
+    certificationForm.js). Fields are plain <input>/<select>.
+  -->
   <lightning-modal-body>
-    <template lwc:if={error}>
-      <div
-        class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-        role="alert"
-      >
-        {error}
-      </div>
-    </template>
-
-    <!-- 1. What -->
-    <section class="step">
-      <h3 class="step__title">
-        <span class="step__no" aria-hidden="true">1</span>Certification
-      </h3>
-      <lightning-input
-        class="gap"
-        data-field="name"
-        label="Certification name"
-        placeholder="e.g. Salesforce Certified Platform Developer I"
-        required
-        max-length="80"
-        value={draft.name}
-        onchange={handleChange}
-      ></lightning-input>
-      <div class="grid">
-        <lightning-combobox
-          data-field="platform"
-          label="Platform"
-          placeholder="Who issued it?"
-          required
-          options={options.platforms}
-          value={draft.platform}
-          onchange={handleChange}
-        ></lightning-combobox>
-        <lightning-combobox
-          data-field="areaOfExpertise"
-          label="Area of expertise"
-          placeholder="Choose an area"
-          required
-          options={options.areas}
-          value={draft.areaOfExpertise}
-          onchange={handleChange}
-        ></lightning-combobox>
-      </div>
-
-      <!-- Optional badge image, previewed as you paste the link. -->
-      <div class="image">
-        <div class="image__field">
-          <lightning-input
-            data-field="badgeImageUrl"
-            type="url"
-            label="Badge image URL (optional)"
-            placeholder="https://..."
-            field-level-help="Paste a link to the badge image, e.g. from your Salesforce credential email. It must start with https://."
-            pattern="https://\S+"
-            message-when-pattern-mismatch="The link must start with https:// and have no spaces."
-            max-length="255"
-            value={draft.badgeImageUrl}
-            onchange={handleImageUrl}
-          ></lightning-input>
-          <template lwc:if={imageHint}>
-            <p class={imageHintClass} data-id="image-hint">{imageHint}</p>
-          </template>
-        </div>
-        <div class="image__preview" data-id="image-preview">
-          <template lwc:if={showImagePreview}>
-            <img
-              src={previewUrl}
-              alt="Badge preview"
-              onload={handleImageLoad}
-              onerror={handleImageError}
-            />
+    <form class="panel" style={toneStyle} novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class="medal" data-id="head-medal">
+          <template lwc:if={showHeadImage}>
+            <img class="medal__img" src={previewUrl} alt="" />
           </template>
           <template lwc:else>
-            <lightning-icon
-              icon-name="utility:image"
-              size="small"
-              alternative-text="No badge image"
-            ></lightning-icon>
+            <span class="medal__badge" aria-hidden="true">{headBadge}</span>
+          </template>
+        </span>
+        <div class="head__text">
+          <h2 class="head__title">{heading}</h2>
+          <p class="head__sub" data-id="subheading">{subheading}</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <!-- 1. What -->
+      <section class="step">
+        <h3 class="step__title">
+          <span class="step__no" aria-hidden="true">1</span>Certification
+        </h3>
+
+        <div class={cls.name}>
+          <label class="label" for="name">
+            Certification name <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="name"
+            class="input"
+            data-field="name"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="e.g. Salesforce Certified Platform Developer I"
+            value={draft.name}
+            aria-invalid={invalid.name}
+            oninput={handleInput}
+          />
+          <template lwc:if={err.name}>
+            <p class="error">{err.name}</p>
           </template>
         </div>
-      </div>
-    </section>
 
-    <!-- 2. Role and level -->
-    <section class="step">
-      <h3 class="step__title">
-        <span class="step__no" aria-hidden="true">2</span>Role and level
-      </h3>
-      <lightning-combobox
-        class="gap"
-        data-field="role"
-        label="Role"
-        placeholder="Who is it for?"
-        required
-        options={options.roles}
-        value={draft.role}
-        onchange={handleChange}
-      ></lightning-combobox>
-      <!-- Own button set rather than lightning-radio-group: with seven
-           levels the base component's single row overflows the dialog,
-           while these wrap onto a second line. -->
-      <fieldset class="levels" data-id="level-group">
-        <legend class="slds-form-element__label levels__legend">
-          <abbr class="slds-required" title="required">* </abbr>Level
-        </legend>
-        <div class="levels__options">
-          <template for:each={levelChoices} for:item="l">
-            <button
-              key={l.value}
-              type="button"
-              class={l.className}
-              aria-pressed={l.pressed}
-              data-value={l.value}
-              onclick={handleLevel}
+        <div class="grid">
+          <div class={cls.platform}>
+            <label class="label" for="platform">
+              Platform <span class="req" aria-hidden="true">*</span>
+            </label>
+            <div class="select">
+              <select
+                id="platform"
+                class="input"
+                data-field="platform"
+                aria-invalid={invalid.platform}
+                onchange={handleInput}
+              >
+                <option value="" disabled selected={noPlatform}>
+                  Who issued it?
+                </option>
+                <template for:each={platformOptions} for:item="o">
+                  <option key={o.value} value={o.value} selected={o.selected}>
+                    {o.label}
+                  </option>
+                </template>
+              </select>
+            </div>
+            <template lwc:if={err.platform}>
+              <p class="error">{err.platform}</p>
+            </template>
+          </div>
+          <div class={cls.areaOfExpertise}>
+            <label class="label" for="area">
+              Area of expertise <span class="req" aria-hidden="true">*</span>
+            </label>
+            <div class="select">
+              <select
+                id="area"
+                class="input"
+                data-field="areaOfExpertise"
+                aria-invalid={invalid.areaOfExpertise}
+                onchange={handleInput}
+              >
+                <option value="" disabled selected={noArea}>
+                  Choose an area
+                </option>
+                <template for:each={areaOptions} for:item="o">
+                  <option key={o.value} value={o.value} selected={o.selected}>
+                    {o.label}
+                  </option>
+                </template>
+              </select>
+            </div>
+            <template lwc:if={err.areaOfExpertise}>
+              <p class="error">{err.areaOfExpertise}</p>
+            </template>
+          </div>
+        </div>
+
+        <!-- Optional badge image, previewed as you paste the link. -->
+        <div class="image">
+          <div class={cls.badgeImageUrl}>
+            <label class="label" for="badge">
+              Badge image link <span class="optional">(optional)</span>
+            </label>
+            <input
+              id="badge"
+              class="input"
+              data-field="badgeImageUrl"
+              type="url"
+              maxlength="255"
+              autocomplete="off"
+              placeholder="https://..."
+              value={draft.badgeImageUrl}
+              aria-invalid={invalid.badgeImageUrl}
+              oninput={handleImageUrl}
+            />
+            <template lwc:if={err.badgeImageUrl}>
+              <p class="error">{err.badgeImageUrl}</p>
+            </template>
+            <template lwc:elseif={imageHint}>
+              <p class={imageHintClass} data-id="image-hint">{imageHint}</p>
+            </template>
+            <template lwc:else>
+              <p class="help">
+                Paste a link to the badge image, e.g. from your credential
+                email. It must start with https://
+              </p>
+            </template>
+          </div>
+          <div class="image__preview" data-id="image-preview">
+            <template lwc:if={showImagePreview}>
+              <img
+                src={previewUrl}
+                alt="Badge preview"
+                onload={handleImageLoad}
+                onerror={handleImageError}
+              />
+            </template>
+            <template lwc:else>
+              <span class="image__empty" aria-hidden="true">🖼️</span>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Role and level -->
+      <section class="step">
+        <h3 class="step__title">
+          <span class="step__no" aria-hidden="true">2</span>Role and level
+        </h3>
+        <div class={cls.role}>
+          <label class="label" for="role">
+            Role <span class="req" aria-hidden="true">*</span>
+          </label>
+          <div class="select">
+            <select
+              id="role"
+              class="input"
+              data-field="role"
+              aria-invalid={invalid.role}
+              onchange={handleInput}
             >
-              {l.label}
-            </button>
+              <option value="" disabled selected={noRole}>
+                Who is it for?
+              </option>
+              <template for:each={roleOptions} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+          <template lwc:if={err.role}>
+            <p class="error">{err.role}</p>
           </template>
         </div>
-        <template lwc:if={showLevelError}>
-          <p class="hint hint_error" data-id="level-error">Choose a level.</p>
-        </template>
-      </fieldset>
-    </section>
 
-    <!-- 3. When -->
-    <fieldset class="step">
-      <legend class="step__title">
-        <span class="step__no" aria-hidden="true">3</span>Date earned
-      </legend>
-      <div class="grid grid_date">
-        <lightning-input
-          data-field="day"
-          type="number"
-          label="Day"
-          placeholder="DD"
-          required
-          min="1"
-          max="31"
-          step="1"
-          value={draft.day}
-          onchange={handleChange}
-        ></lightning-input>
-        <lightning-combobox
-          data-field="month"
-          label="Month"
-          placeholder="Month"
-          required
-          options={monthOptions}
-          value={draft.month}
-          onchange={handleChange}
-        ></lightning-combobox>
-        <lightning-input
-          data-field="year"
-          type="number"
-          label="Year"
-          placeholder="YYYY"
-          required
-          min="1980"
-          max={currentYear}
-          step="1"
-          value={draft.year}
-          onchange={handleChange}
-        ></lightning-input>
-      </div>
-      <div class="quick">
+        <!-- Glass pills that wrap: every level visible, one click. -->
+        <fieldset class={cls.level} data-id="level-group">
+          <legend class="label">
+            Level <span class="req" aria-hidden="true">*</span>
+          </legend>
+          <div class="pills">
+            <template for:each={levelChoices} for:item="l">
+              <button
+                key={l.value}
+                type="button"
+                class={l.className}
+                aria-pressed={l.pressed}
+                data-value={l.value}
+                onclick={handleLevel}
+              >
+                {l.label}
+              </button>
+            </template>
+          </div>
+          <template lwc:if={err.level}>
+            <p class="error" data-id="level-error">{err.level}</p>
+          </template>
+        </fieldset>
+      </section>
+
+      <!-- 3. When -->
+      <fieldset class="step">
+        <legend class="step__title">
+          <span class="step__no" aria-hidden="true">3</span>Date earned
+        </legend>
+        <div class={cls.date}>
+          <div class="date__row">
+            <div class="date__part date__part_day">
+              <label class="sublabel" for="day">Day</label>
+              <input
+                id="day"
+                class="input input_center"
+                data-field="day"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+                placeholder="DD"
+                value={draft.day}
+                oninput={handleInput}
+              />
+            </div>
+            <div class="date__part date__part_month">
+              <label class="sublabel" for="month">Month</label>
+              <div class="select">
+                <select
+                  id="month"
+                  class="input"
+                  data-field="month"
+                  onchange={handleInput}
+                >
+                  <option value="" disabled selected={noMonth}>Month</option>
+                  <template for:each={monthOptions} for:item="m">
+                    <option key={m.value} value={m.value} selected={m.selected}>
+                      {m.label}
+                    </option>
+                  </template>
+                </select>
+              </div>
+            </div>
+            <div class="date__part date__part_year">
+              <label class="sublabel" for="year">Year</label>
+              <input
+                id="year"
+                class="input input_center"
+                data-field="year"
+                type="text"
+                inputmode="numeric"
+                maxlength="4"
+                autocomplete="off"
+                placeholder="YYYY"
+                value={draft.year}
+                oninput={handleInput}
+              />
+            </div>
+            <button
+              type="button"
+              class="glass glass_small"
+              data-id="today"
+              onclick={handleToday}
+            >
+              Today
+            </button>
+          </div>
+          <template lwc:if={err.date}>
+            <p class="error" data-id="date-problem">{err.date}</p>
+          </template>
+          <template lwc:elseif={datePreview}>
+            <p class="good" data-id="date-preview">{datePreview}</p>
+          </template>
+        </div>
+      </fieldset>
+
+      <!-- 4. Cost -->
+      <section class="step step_last">
+        <h3 class="step__title">
+          <span class="step__no" aria-hidden="true">4</span>Cost
+        </h3>
+        <div class="field">
+          <span class="label" id="cost-label">Was it free or paid?</span>
+          <div class="segmented" role="group" aria-labelledby="cost-label">
+            <template for:each={costTypeButtons} for:item="c">
+              <button
+                key={c.value}
+                type="button"
+                class={c.className}
+                aria-pressed={c.pressed}
+                data-value={c.value}
+                data-id="cost-type"
+                onclick={handleCostType}
+              >
+                {c.glyph} {c.label}
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <template lwc:if={isPaid}>
+          <div class="grid" data-id="money">
+            <div class={cls.costUsd}>
+              <label class="label" for="usd">
+                Cost in US dollars ($)
+                <span class="req" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="usd"
+                class="input"
+                data-field="costUsd"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="e.g. 200"
+                value={draft.costUsd}
+                aria-invalid={invalid.costUsd}
+                oninput={handleInput}
+              />
+              <template lwc:if={err.costUsd}>
+                <p class="error">{err.costUsd}</p>
+              </template>
+            </div>
+            <div class={cls.costInr}>
+              <label class="label" for="inr">
+                Amount you spent in rupees (₹)
+                <span class="req" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="inr"
+                class="input"
+                data-field="costInr"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="e.g. 17150"
+                value={draft.costInr}
+                aria-invalid={invalid.costInr}
+                oninput={handleInput}
+              />
+              <template lwc:if={err.costInr}>
+                <p class="error">{err.costInr}</p>
+              </template>
+              <template lwc:else>
+                <p class="help">Including conversion fees and GST.</p>
+              </template>
+            </div>
+          </div>
+          <template lwc:if={rateHint}>
+            <p class="good" data-id="rate">{rateHint}</p>
+          </template>
+
+          <label class={reimburseClass}>
+            <input
+              type="checkbox"
+              class="check"
+              data-id="reimbursed"
+              checked={draft.reimbursed}
+              onchange={handleReimbursed}
+            />
+            <span class="reimburse__text">
+              <span class="reimburse__title"
+                >This amount was reimbursed to me</span
+              >
+              <span class="reimburse__note" data-id="reimburse-note"
+                >{reimburseNote}</span
+              >
+            </span>
+          </label>
+        </template>
+        <template lwc:else>
+          <div class={cls.regularPriceUsd}>
+            <label class="label" for="regular">
+              Regular price after the free period ($)
+              <span class="optional">(optional)</span>
+            </label>
+            <input
+              id="regular"
+              class="input input_short"
+              data-field="regularPriceUsd"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="e.g. 200"
+              value={draft.regularPriceUsd}
+              aria-invalid={invalid.regularPriceUsd}
+              oninput={handleInput}
+            />
+            <template lwc:if={err.regularPriceUsd}>
+              <p class="error">{err.regularPriceUsd}</p>
+            </template>
+            <template lwc:else>
+              <p class="help">
+                Only if it is free for a limited time and costs money later.
+              </p>
+            </template>
+          </div>
+          <p class="free" data-id="free-hint">{freeHint}</p>
+        </template>
+      </section>
+
+      <footer class="actions">
         <button
           type="button"
-          class="quick__btn"
-          data-id="today"
-          onclick={handleToday}
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
         >
-          Today
+          Cancel
         </button>
-      </div>
-      <template lwc:if={dateProblem}>
-        <p class="hint hint_error" data-id="date-problem">{dateProblem}</p>
-      </template>
-      <template lwc:elseif={datePreview}>
-        <p class="hint" data-id="date-preview">{datePreview}</p>
-      </template>
-    </fieldset>
-
-    <!-- 4. Cost -->
-    <section class="step step_last">
-      <h3 class="step__title">
-        <span class="step__no" aria-hidden="true">4</span>Cost
-      </h3>
-      <lightning-radio-group
-        class="choice gap"
-        data-field="costType"
-        label="Was it free or paid?"
-        type="button"
-        required
-        options={costTypeOptions}
-        value={draft.costType}
-        onchange={handleChange}
-      ></lightning-radio-group>
-
-      <template lwc:if={isPaid}>
-        <div class="grid money" data-id="money">
-          <lightning-input
-            data-field="costUsd"
-            type="number"
-            label="Cost in US dollars ($)"
-            placeholder="e.g. 200"
-            required
-            min="0.01"
-            step="0.01"
-            message-when-range-underflow="Enter an amount above 0."
-            value={draft.costUsd}
-            onchange={handleChange}
-          ></lightning-input>
-          <lightning-input
-            data-field="costInr"
-            type="number"
-            label="Amount you spent in rupees (₹)"
-            placeholder="e.g. 17,150"
-            field-level-help="What was actually charged to you, including conversion fees and GST."
-            required
-            min="0.01"
-            step="0.01"
-            message-when-range-underflow="Enter an amount above 0."
-            value={draft.costInr}
-            onchange={handleChange}
-          ></lightning-input>
-        </div>
-        <template lwc:if={rateHint}>
-          <p class="hint" data-id="rate">{rateHint}</p>
-        </template>
-
-        <div class={reimburseClass}>
-          <lightning-input
-            type="checkbox"
-            data-id="reimbursed"
-            label="This amount was reimbursed to me"
-            checked={draft.reimbursed}
-            onchange={handleReimbursed}
-          ></lightning-input>
-          <p class="reimburse__note" data-id="reimburse-note">
-            {reimburseNote}
-          </p>
-        </div>
-      </template>
-      <template lwc:else>
-        <div class="regular">
-          <lightning-input
-            data-field="regularPriceUsd"
-            type="number"
-            label="Regular price after the free period ($)"
-            placeholder="Optional, e.g. 200"
-            field-level-help="Only if this certification is free for a limited time and costs money later. Leave it empty if it is always free."
-            min="0.01"
-            step="0.01"
-            message-when-range-underflow="Enter an amount above 0, or leave it empty."
-            value={draft.regularPriceUsd}
-            onchange={handleChange}
-          ></lightning-input>
-        </div>
-        <p class="hint hint_free" data-id="free-hint">{freeHint}</p>
-      </template>
-    </section>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
   </lightning-modal-body>
-
-  <lightning-modal-footer>
-    <lightning-button
-      label="Cancel"
-      data-id="cancel"
-      onclick={handleCancel}
-      disabled={isSaving}
-    ></lightning-button>
-    <lightning-button
-      class="slds-m-left_x-small"
-      variant="brand"
-      icon-name="utility:check"
-      label={saveLabel}
-      data-id="save"
-      onclick={handleSave}
-      disabled={isSaving}
-    ></lightning-button>
-  </lightning-modal-footer>
 </template>

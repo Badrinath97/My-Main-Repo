@@ -238,6 +238,31 @@ export function platformColour(platform = "") {
   return FALLBACK[hash % FALLBACK.length];
 }
 
+/** "#0176d3" -> [1, 118, 211]. */
+export function hexToRgb(hex = "") {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) {
+    return [161, 161, 170]; // neutral grey
+  }
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * CSS custom properties for a platform's colour on the dark theme:
+ * --tone (the brand colour), --tone-rgb (for translucent glows) and
+ * --tone-text (lifted towards white so it stays readable on black).
+ */
+export function toneStyle(platform) {
+  const rgb = hexToRgb(platformColour(platform));
+  const lifted = rgb.map((c) => Math.round(c + (255 - c) * 0.45));
+  return [
+    `--tone:${platformColour(platform)}`,
+    `--tone-rgb:${rgb.join(", ")}`,
+    `--tone-text:rgb(${lifted.join(", ")})`
+  ].join(";");
+}
+
 /** 1-MAX_LEVEL; unknown levels count as 1. */
 export function levelRank(level) {
   return LEVEL_RANK[level] || 1;
@@ -344,4 +369,13 @@ export function reduceErrors(error) {
 export function isImageUrl(value) {
   const url = (value || "").trim();
   return /^https:\/\/[^\s/?#]+\.[^\s]+$/i.test(url) && url.length <= 255;
+}
+
+/**
+ * Value for a boolean HTML attribute such as <option selected>: true, or
+ * null to leave it out. LWC writes false as the text "false", which the
+ * browser still reads as present (and would select that option).
+ */
+export function boolAttr(on) {
+  return on ? true : null;
 }

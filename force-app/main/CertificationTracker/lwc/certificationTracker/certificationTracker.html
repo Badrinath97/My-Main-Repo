@@ -1,140 +1,133 @@
 <template>
-  <lightning-card title={cardTitle} icon-name="standard:education">
-    <template lwc:if={showAddButton}>
-      <lightning-button
-        slot="actions"
-        variant="brand"
-        icon-name="utility:add"
-        label="Add certification"
-        data-id="add"
-        onclick={handleAdd}
-      ></lightning-button>
-    </template>
-
-    <div class="surface">
-      <template lwc:if={error}>
-        <div
-          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_small"
-          role="alert"
-        >
-          {error}
+  <!--
+    Dark "glossy matte black" theme, like the Age Tracker. Controls are plain
+    HTML (not lightning-* base components) so the glass styles in
+    certificationTracker.css apply fully; the base components render
+    light-theme internals that cannot be restyled.
+  -->
+  <article class="shell" onkeydown={handleKeydown}>
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={hasTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub" data-id="subtitle">
+          <span class="live-dot" aria-hidden="true"></span>
+          {subtitle}
+        </p>
+      </div>
+      <template lwc:if={showAddButton}>
+        <div class="header__actions">
+          <button
+            type="button"
+            class="glass glass_primary"
+            data-id="add"
+            onclick={handleAdd}
+          >
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add certification
+          </button>
         </div>
       </template>
+    </header>
 
-      <template lwc:if={hasCertifications}>
-        <!-- At a glance -->
-        <ul class="stats" data-id="stats">
-          <template for:each={stats} for:item="s">
-            <li key={s.key} class="stat" data-stat={s.key}>
-              <span class="stat__icon" aria-hidden="true">
-                <lightning-icon
-                  icon-name={s.icon}
-                  size="x-small"
-                  variant="inverse"
-                ></lightning-icon>
-              </span>
-              <div class="stat__text">
-                <span class="stat__label">{s.label}</span>
-                <span class="stat__value">{s.value}</span>
-                <span class="stat__detail">{s.detail}</span>
-                <template lwc:if={s.note}>
-                  <span class="stat__note">
-                    <lightning-icon
-                      icon-name="utility:check"
-                      size="xx-small"
-                      variant="success"
-                    ></lightning-icon>
-                    {s.note}
-                  </span>
-                </template>
-              </div>
-            </li>
-          </template>
-        </ul>
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
 
-        <!-- Platform chips: a one-click filter -->
-        <div class="chips" role="group" aria-label="Filter by platform">
-          <template for:each={platformChips} for:item="chip">
-            <button
-              key={chip.key}
-              type="button"
-              class={chip.className}
-              aria-pressed={chip.pressed}
-              data-value={chip.value}
-              data-id="platform-chip"
-              onclick={handlePlatformChip}
-            >
-              <template lwc:if={chip.hasDot}>
-                <span
-                  class="chip__dot"
-                  style={chip.dotStyle}
-                  aria-hidden="true"
-                ></span>
+    <template lwc:if={hasCertifications}>
+      <!-- At a glance -->
+      <ul class="stats" data-id="stats">
+        <template for:each={stats} for:item="s">
+          <li key={s.key} class={s.tileClass} data-stat={s.key}>
+            <span class="stat__icon" aria-hidden="true">{s.glyph}</span>
+            <div class="stat__text">
+              <span class="stat__label">{s.label}</span>
+              <span class="stat__value">{s.value}</span>
+              <span class="stat__detail">{s.detail}</span>
+              <template lwc:if={s.note}>
+                <span class="stat__note">{s.note}</span>
               </template>
-              <span class="chip__label">{chip.label}</span>
-              <span class="chip__count">{chip.count}</span>
-            </button>
-          </template>
-        </div>
+            </div>
+          </li>
+        </template>
+      </ul>
 
-        <div class="toolbar">
-          <lightning-input
-            class="toolbar__search"
+      <!-- Platform chips: a one-click filter -->
+      <div class="chips" role="group" aria-label="Filter by platform">
+        <template for:each={platformChips} for:item="chip">
+          <button
+            key={chip.key}
+            type="button"
+            class={chip.className}
+            style={chip.toneStyle}
+            aria-pressed={chip.pressed}
+            data-value={chip.value}
+            data-id="platform-chip"
+            onclick={handlePlatformChip}
+          >
+            <span class="chip__dot" aria-hidden="true"></span>
+            <span class="chip__label">{chip.label}</span>
+            <span class="chip__count">{chip.count}</span>
+          </button>
+        </template>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <lightning-icon
+            icon-name="utility:search"
+            size="x-small"
+            variant="inverse"
+            class="search__icon"
+          ></lightning-icon>
+          <span class="assistive">Search</span>
+          <input
+            class="search__input"
             type="search"
-            label="Search"
-            variant="label-hidden"
             placeholder="Search name, platform, area, role or level"
             value={searchTerm}
-            onchange={handleSearch}
+            oninput={handleSearch}
             data-id="search"
-          ></lightning-input>
-          <lightning-combobox
-            label="Level"
-            variant="label-hidden"
-            options={levelFilterOptions}
-            value={levelFilter}
-            onchange={handleLevelFilter}
-            data-id="level-filter"
-          ></lightning-combobox>
-          <lightning-combobox
-            label="Cost"
-            variant="label-hidden"
-            options={costFilterOptions}
-            value={costFilter}
-            onchange={handleCostFilter}
-            data-id="cost-filter"
-          ></lightning-combobox>
-          <lightning-combobox
-            label="Sort by"
-            variant="label-hidden"
-            options={sortOptions}
-            value={sortBy}
-            onchange={handleSort}
-            data-id="sort"
-          ></lightning-combobox>
-          <div class="views" role="group" aria-label="Layout">
-            <template for:each={viewButtons} for:item="v">
-              <button
-                key={v.value}
-                type="button"
-                class={v.className}
-                aria-pressed={v.pressed}
-                title={v.label}
-                data-view={v.value}
-                data-id="view"
-                onclick={handleView}
-              >
-                <lightning-icon
-                  icon-name={v.icon}
-                  size="x-small"
-                  class="views__icon"
-                ></lightning-icon>
-                <span class="views__label">{v.label}</span>
-              </button>
-            </template>
-          </div>
+          />
+        </label>
+        <div class="toolbar__filters">
+          <label class="select">
+            <span class="assistive">Level</span>
+            <select
+              class="select__input"
+              data-id="level-filter"
+              onchange={handleLevelFilter}
+            >
+              <template for:each={levelFilterOptions} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </label>
+          <label class="select">
+            <span class="assistive">Cost</span>
+            <select
+              class="select__input"
+              data-id="cost-filter"
+              onchange={handleCostFilter}
+            >
+              <template for:each={costFilterOptions} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </label>
         </div>
+      </div>
 
+      <div class="toolbar toolbar_second">
         <div class="results">
           <span class="results__count" data-id="count">{countLabel}</span>
           <template lwc:if={isFiltered}>
@@ -148,183 +141,76 @@
             </button>
           </template>
         </div>
-      </template>
-
-      <template lwc:if={isLoading}>
-        <lightning-spinner
-          alternative-text="Loading"
-          size="small"
-        ></lightning-spinner>
-      </template>
-
-      <template lwc:if={hasVisibleCards}>
-        <template for:each={groups} for:item="g">
-          <section key={g.key} class="group">
-            <template lwc:if={g.hasHeading}>
-              <h3 class="group__head" data-id="year">
-                <span class="group__year">{g.heading}</span>
-                <span class="group__count">{g.countLabel}</span>
-              </h3>
+        <div class="toolbar__right">
+          <div class="segmented" role="group" aria-label="Sort by">
+            <template for:each={sortButtons} for:item="s">
+              <button
+                key={s.value}
+                type="button"
+                class={s.className}
+                aria-pressed={s.pressed}
+                data-sort={s.value}
+                data-id="sort"
+                onclick={handleSort}
+              >
+                {s.label}
+              </button>
             </template>
-
-            <!-- Cards -->
-            <template lwc:if={isCardView}>
-              <ul class="certs">
-                <template for:each={g.cards} for:item="c">
-                  <li key={c.id} class={c.cardClass} data-id={c.id}>
-                    <span
-                      class="cert__stripe"
-                      style={c.colourStyle}
-                      aria-hidden="true"
-                    ></span>
-                    <header class="cert__head">
-                      <span class="medal">
-                        <template lwc:if={c.showImage}>
-                          <img
-                            class="badge-img"
-                            src={c.badgeImageUrl}
-                            alt={c.imageAlt}
-                            loading="lazy"
-                            data-id={c.id}
-                            onerror={handleImageError}
-                          />
-                        </template>
-                        <template lwc:else>
-                          <span
-                            class="badge"
-                            style={c.colourStyle}
-                            aria-hidden="true"
-                            >{c.badge}</span
-                          >
-                        </template>
-                      </span>
-                      <div class="cert__who">
-                        <p class="cert__platform">
-                          <span
-                            class="cert__dot"
-                            style={c.colourStyle}
-                            aria-hidden="true"
-                          ></span>
-                          <span class="cert__platform-name">{c.platform}</span>
-                          <template lwc:if={c.isNew}>
-                            <span class="pill-new" data-id="new">New</span>
-                          </template>
-                        </p>
-                        <h4 class="cert__title">
-                          <button
-                            type="button"
-                            class="cert__open"
-                            title={c.editLabel}
-                            data-id={c.id}
-                            onclick={handleEdit}
-                          >
-                            <span class="cert__name">{c.name}</span>
-                          </button>
-                        </h4>
-                      </div>
-                      <lightning-button-menu
-                        class="cert__menu"
-                        icon-name="utility:threedots_vertical"
-                        icon-size="small"
-                        variant="bare"
-                        menu-alignment="right"
-                        alternative-text={c.menuLabel}
-                        title={c.menuLabel}
-                        data-id={c.id}
-                        data-action="menu"
-                        onselect={handleMenu}
-                      >
-                        <lightning-menu-item
-                          value="edit"
-                          label="Edit"
-                          prefix-icon-name="utility:edit"
-                        ></lightning-menu-item>
-                        <lightning-menu-item
-                          value="delete"
-                          label="Delete"
-                          prefix-icon-name="utility:delete"
-                        ></lightning-menu-item>
-                      </lightning-button-menu>
-                    </header>
-
-                    <div class="tags">
-                      <span class="tag tag_area">{c.areaOfExpertise}</span>
-                      <span class="tag">{c.role}</span>
-                    </div>
-
-                    <dl class="facts">
-                      <div class="fact">
-                        <dt class="fact__label">Level</dt>
-                        <dd class="level" title={c.levelLabel}>
-                          <span class="level__name">{c.level}</span>
-                          <span class="level__dots" aria-hidden="true">
-                            <template for:each={c.levelDots} for:item="d">
-                              <span key={d.key} class={d.className}></span>
-                            </template>
-                          </span>
-                        </dd>
-                      </div>
-                      <div class="fact">
-                        <dt class="fact__label">Earned</dt>
-                        <dd class="earned">
-                          <strong class="earned__date">{c.earnedLabel}</strong>
-                          <span class="earned__ago">{c.agoLabel}</span>
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <footer class="cost" data-id="cost">
-                      <template lwc:if={c.paid}>
-                        <div class={c.amountsClass}>
-                          <span class="cost__usd" data-id="usd"
-                            >{c.usdLabel}</span
-                          >
-                          <span class="cost__inr" data-id="inr"
-                            >{c.inrLabel} spent</span
-                          >
-                          <template lwc:if={c.reimbursed}>
-                            <span class="cost__paidback" data-id="reimbursed">
-                              <lightning-icon
-                                icon-name="utility:check"
-                                size="xx-small"
-                                variant="success"
-                              ></lightning-icon>
-                              {c.paidBackLabel}
-                            </span>
-                          </template>
-                        </div>
-                        <template lwc:if={c.rateLabel}>
-                          <span class="cost__rate" data-id="rate"
-                            >{c.rateLabel}</span
-                          >
-                        </template>
-                      </template>
-                      <template lwc:else>
-                        <div class="cost__amounts">
-                          <span class="cost__free" data-id="free">Free</span>
-                          <template lwc:if={c.regularLabel}>
-                            <span class="cost__regular" data-id="regular"
-                              >{c.regularLabel}</span
-                            >
-                          </template>
-                        </div>
-                      </template>
-                    </footer>
-                  </li>
-                </template>
-              </ul>
+          </div>
+          <div class="segmented" role="group" aria-label="Layout">
+            <template for:each={viewButtons} for:item="v">
+              <button
+                key={v.value}
+                type="button"
+                class={v.className}
+                aria-pressed={v.pressed}
+                title={v.label}
+                data-view={v.value}
+                data-id="view"
+                onclick={handleView}
+              >
+                <span aria-hidden="true">{v.glyph}</span>
+                <span class="segmented__label">{v.label}</span>
+              </button>
             </template>
+          </div>
+        </div>
+      </div>
+    </template>
 
-            <!-- Compact list -->
-            <template lwc:else>
-              <ul class="rows" data-id="list">
-                <template for:each={g.cards} for:item="c">
-                  <li key={c.id} class="row" data-id={c.id}>
-                    <span class="row__stripe" style={c.colourStyle}></span>
-                    <span class="row__medal">
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={hasVisibleCards}>
+      <template for:each={groups} for:item="g">
+        <section key={g.key} class="group">
+          <template lwc:if={g.hasHeading}>
+            <h3 class="group__head" data-id="year">
+              <span class="group__year">{g.heading}</span>
+              <span class="group__count">{g.countLabel}</span>
+            </h3>
+          </template>
+
+          <!-- Cards -->
+          <template lwc:if={isCardView}>
+            <ul class="certs">
+              <template for:each={g.cards} for:item="c">
+                <li
+                  key={c.id}
+                  class={c.cardClass}
+                  style={c.toneStyle}
+                  data-id={c.id}
+                >
+                  <header class="cert__head">
+                    <span class="medal">
                       <template lwc:if={c.showImage}>
                         <img
-                          class="badge-img badge-img_small"
+                          class="badge-img"
                           src={c.badgeImageUrl}
                           alt={c.imageAlt}
                           loading="lazy"
@@ -333,113 +219,308 @@
                         />
                       </template>
                       <template lwc:else>
-                        <span
-                          class="badge badge_small"
-                          style={c.colourStyle}
-                          aria-hidden="true"
-                          >{c.badge}</span
-                        >
+                        <span class="badge" aria-hidden="true">{c.badge}</span>
                       </template>
                     </span>
-                    <div class="row__main">
-                      <button
-                        type="button"
-                        class="cert__open"
-                        title={c.editLabel}
-                        data-id={c.id}
-                        onclick={handleEdit}
-                      >
-                        <span class="cert__name">{c.name}</span>
-                      </button>
-                      <span class="row__sub">
-                        {c.platform} · {c.areaOfExpertise} · {c.role}
+                    <div class="cert__who">
+                      <p class="cert__platform">
+                        <span class="cert__platform-name">{c.platform}</span>
                         <template lwc:if={c.isNew}>
                           <span class="pill-new" data-id="new">New</span>
                         </template>
-                      </span>
+                      </p>
+                      <h4 class="cert__title">
+                        <button
+                          type="button"
+                          class="cert__open"
+                          title={c.editLabel}
+                          data-id={c.id}
+                          onclick={handleEdit}
+                        >
+                          <span class="cert__name">{c.name}</span>
+                        </button>
+                      </h4>
                     </div>
-                    <span class="row__level" title={c.levelLabel}>
-                      <span class="level__name">{c.level}</span>
-                      <span class="level__dots" aria-hidden="true">
-                        <template for:each={c.levelDots} for:item="d">
-                          <span key={d.key} class={d.className}></span>
+                    <div class="menu">
+                      <button
+                        type="button"
+                        class="glass glass_icon"
+                        data-id={c.id}
+                        data-action="menu"
+                        aria-haspopup="true"
+                        aria-expanded={c.menuExpanded}
+                        aria-label={c.menuLabel}
+                        title={c.menuLabel}
+                        onclick={handleMenuToggle}
+                      >
+                        <lightning-icon
+                          icon-name="utility:threedots_vertical"
+                          size="xx-small"
+                          variant="inverse"
+                        ></lightning-icon>
+                      </button>
+                      <template lwc:if={c.menuOpen}>
+                        <div class="menu__list" role="menu">
+                          <button
+                            type="button"
+                            class="menu__item"
+                            role="menuitem"
+                            data-id={c.id}
+                            data-action="edit"
+                            onclick={handleMenuEdit}
+                          >
+                            <lightning-icon
+                              icon-name="utility:edit"
+                              size="xx-small"
+                              variant="inverse"
+                            ></lightning-icon>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            class="menu__item menu__item_danger"
+                            role="menuitem"
+                            data-id={c.id}
+                            data-action="delete"
+                            onclick={handleMenuDelete}
+                          >
+                            <lightning-icon
+                              icon-name="utility:delete"
+                              size="xx-small"
+                              variant="inverse"
+                            ></lightning-icon>
+                            Delete
+                          </button>
+                        </div>
+                      </template>
+                    </div>
+                  </header>
+
+                  <div class="tags">
+                    <span class="tag tag_area">{c.areaOfExpertise}</span>
+                    <span class="tag">{c.role}</span>
+                  </div>
+
+                  <dl class="facts">
+                    <div class="fact">
+                      <dt class="fact__label">Level</dt>
+                      <dd class="level" title={c.levelLabel}>
+                        <span class="level__name">{c.level}</span>
+                        <span class="level__dots" aria-hidden="true">
+                          <template for:each={c.levelDots} for:item="d">
+                            <span key={d.key} class={d.className}></span>
+                          </template>
+                        </span>
+                      </dd>
+                    </div>
+                    <div class="fact">
+                      <dt class="fact__label">Earned</dt>
+                      <dd class="earned">
+                        <strong class="earned__date">{c.earnedLabel}</strong>
+                        <span class="earned__ago">{c.agoLabel}</span>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <footer class="cost" data-id="cost">
+                    <template lwc:if={c.paid}>
+                      <div class={c.amountsClass}>
+                        <span class="cost__usd" data-id="usd"
+                          >{c.usdLabel}</span
+                        >
+                        <span class="cost__inr" data-id="inr"
+                          >{c.inrLabel} spent</span
+                        >
+                        <template lwc:if={c.reimbursed}>
+                          <span class="cost__paidback" data-id="reimbursed"
+                            >{c.paidBackLabel}</span
+                          >
                         </template>
-                      </span>
+                      </div>
+                      <template lwc:if={c.rateLabel}>
+                        <span class="cost__rate" data-id="rate"
+                          >{c.rateLabel}</span
+                        >
+                      </template>
+                    </template>
+                    <template lwc:else>
+                      <div class="cost__amounts">
+                        <span class="cost__free" data-id="free">Free</span>
+                        <template lwc:if={c.regularLabel}>
+                          <span class="cost__regular" data-id="regular"
+                            >{c.regularLabel}</span
+                          >
+                        </template>
+                      </div>
+                    </template>
+                  </footer>
+                </li>
+              </template>
+            </ul>
+          </template>
+
+          <!-- Compact list -->
+          <template lwc:else>
+            <ul class="rows" data-id="list">
+              <template for:each={g.cards} for:item="c">
+                <li
+                  key={c.id}
+                  class={c.rowClass}
+                  style={c.toneStyle}
+                  data-id={c.id}
+                >
+                  <span class="row__medal">
+                    <template lwc:if={c.showImage}>
+                      <img
+                        class="badge-img badge-img_small"
+                        src={c.badgeImageUrl}
+                        alt={c.imageAlt}
+                        loading="lazy"
+                        data-id={c.id}
+                        onerror={handleImageError}
+                      />
+                    </template>
+                    <template lwc:else>
+                      <span class="badge badge_small" aria-hidden="true"
+                        >{c.badge}</span
+                      >
+                    </template>
+                  </span>
+                  <div class="row__main">
+                    <button
+                      type="button"
+                      class="cert__open"
+                      title={c.editLabel}
+                      data-id={c.id}
+                      onclick={handleEdit}
+                    >
+                      <span class="cert__name">{c.name}</span>
+                    </button>
+                    <span class="row__sub">
+                      <span class="row__platform">{c.platform}</span>
+                      <span>· {c.areaOfExpertise} · {c.role}</span>
+                      <template lwc:if={c.isNew}>
+                        <span class="pill-new" data-id="new">New</span>
+                      </template>
                     </span>
-                    <span class="row__earned">
-                      <strong>{c.earnedLabel}</strong>
-                      <span class="earned__ago">{c.agoLabel}</span>
+                  </div>
+                  <span class="row__level" title={c.levelLabel}>
+                    <span class="level__name">{c.level}</span>
+                    <span class="level__dots" aria-hidden="true">
+                      <template for:each={c.levelDots} for:item="d">
+                        <span key={d.key} class={d.className}></span>
+                      </template>
                     </span>
-                    <span class={c.rowCostClass} data-id="row-cost">
-                      <strong>{c.costHeadline}</strong>
-                      <span class="row__cost-detail">{c.costDetail}</span>
-                    </span>
-                    <lightning-button-menu
-                      class="cert__menu"
-                      icon-name="utility:threedots_vertical"
-                      icon-size="small"
-                      variant="bare"
-                      menu-alignment="right"
-                      alternative-text={c.menuLabel}
-                      title={c.menuLabel}
+                  </span>
+                  <span class="row__earned">
+                    <strong>{c.earnedLabel}</strong>
+                    <span class="earned__ago">{c.agoLabel}</span>
+                  </span>
+                  <span class={c.rowCostClass} data-id="row-cost">
+                    <strong>{c.costHeadline}</strong>
+                    <span class="row__cost-detail">{c.costDetail}</span>
+                  </span>
+                  <div class="menu">
+                    <button
+                      type="button"
+                      class="glass glass_icon"
                       data-id={c.id}
                       data-action="menu"
-                      onselect={handleMenu}
+                      aria-haspopup="true"
+                      aria-expanded={c.menuExpanded}
+                      aria-label={c.menuLabel}
+                      title={c.menuLabel}
+                      onclick={handleMenuToggle}
                     >
-                      <lightning-menu-item
-                        value="edit"
-                        label="Edit"
-                        prefix-icon-name="utility:edit"
-                      ></lightning-menu-item>
-                      <lightning-menu-item
-                        value="delete"
-                        label="Delete"
-                        prefix-icon-name="utility:delete"
-                      ></lightning-menu-item>
-                    </lightning-button-menu>
-                  </li>
-                </template>
-              </ul>
-            </template>
-          </section>
+                      <lightning-icon
+                        icon-name="utility:threedots_vertical"
+                        size="xx-small"
+                        variant="inverse"
+                      ></lightning-icon>
+                    </button>
+                    <template lwc:if={c.menuOpen}>
+                      <div class="menu__list" role="menu">
+                        <button
+                          type="button"
+                          class="menu__item"
+                          role="menuitem"
+                          data-id={c.id}
+                          data-action="edit"
+                          onclick={handleMenuEdit}
+                        >
+                          <lightning-icon
+                            icon-name="utility:edit"
+                            size="xx-small"
+                            variant="inverse"
+                          ></lightning-icon>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="menu__item menu__item_danger"
+                          role="menuitem"
+                          data-id={c.id}
+                          data-action="delete"
+                          onclick={handleMenuDelete}
+                        >
+                          <lightning-icon
+                            icon-name="utility:delete"
+                            size="xx-small"
+                            variant="inverse"
+                          ></lightning-icon>
+                          Delete
+                        </button>
+                      </div>
+                    </template>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </template>
+        </section>
+      </template>
+    </template>
+    <template lwc:elseif={hasCertifications}>
+      <div class="empty" data-id="no-match">
+        <p class="empty__icon" aria-hidden="true">🔍</p>
+        <p class="empty__title">No certification matches your filters</p>
+        <p>Try another word, or show everything again.</p>
+        <template lwc:if={isFiltered}>
+          <button
+            type="button"
+            class="glass"
+            data-id="clear"
+            onclick={handleClearFilters}
+          >
+            Clear filters
+          </button>
         </template>
-      </template>
-      <template lwc:elseif={hasCertifications}>
-        <div class="empty" data-id="no-match">
-          <p class="empty__icon" aria-hidden="true">🔍</p>
-          <p class="empty__title">No certification matches your filters</p>
-          <p>Try another word, or show everything again.</p>
-          <template lwc:if={isFiltered}>
-            <lightning-button
-              class="slds-m-top_small"
-              variant="neutral"
-              label="Clear filters"
-              data-id="clear"
-              onclick={handleClearFilters}
-            ></lightning-button>
-          </template>
-        </div>
-      </template>
-      <template lwc:elseif={showEmptyState}>
-        <div class="empty" data-id="empty">
-          <p class="empty__icon" aria-hidden="true">🎓</p>
-          <p class="empty__title">No certifications yet</p>
-          <p>
-            Add your first certification to see your achievements, the platforms
-            you know and what you have invested, all in one place.
-          </p>
-          <template lwc:if={showAddButton}>
-            <lightning-button
-              class="slds-m-top_small"
-              variant="brand"
+      </div>
+    </template>
+    <template lwc:elseif={showEmptyState}>
+      <div class="empty" data-id="empty">
+        <p class="empty__icon" aria-hidden="true">🎓</p>
+        <p class="empty__title">No certifications yet</p>
+        <p>
+          Add your first certification to see your achievements, the platforms
+          you know and what you have invested, all in one place.
+        </p>
+        <template lwc:if={showAddButton}>
+          <button
+            type="button"
+            class="glass glass_primary"
+            data-id="add-first"
+            onclick={handleAdd}
+          >
+            <lightning-icon
               icon-name="utility:add"
-              label="Add your first certification"
-              data-id="add-first"
-              onclick={handleAdd}
-            ></lightning-button>
-          </template>
-        </div>
-      </template>
-    </div>
-  </lightning-card>
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add your first certification
+          </button>
+        </template>
+      </div>
+    </template>
+  </article>
 </template>

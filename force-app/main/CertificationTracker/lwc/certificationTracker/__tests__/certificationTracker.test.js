@@ -109,10 +109,17 @@ const statText = (el, key, part) => {
   const node = $(el, `[data-stat="${key}"] .stat__${part}`);
   return node ? node.textContent.trim() : null;
 };
-const openMenu = (el, id, value) =>
-  $(el, `li[data-id="${id}"] [data-action="menu"]`).dispatchEvent(
-    new CustomEvent("select", { detail: { value } })
-  );
+/** Opens a certification's ⋮ menu and picks an item (edit or delete). */
+const openMenu = async (el, id, action) => {
+  $(el, `li[data-id="${id}"] [data-action="menu"]`).click();
+  await flush();
+  $(el, `li[data-id="${id}"] [data-action="${action}"]`).click();
+};
+/** Native controls: set the value, then fire the event the component listens to. */
+const setValue = (node, value, type) => {
+  node.value = value;
+  node.dispatchEvent(new CustomEvent(type));
+};
 
 describe("c-certification-tracker", () => {
   beforeEach(() => {
@@ -202,16 +209,12 @@ describe("c-certification-tracker", () => {
 
     $$(el, '[data-id="platform-chip"]')[0].click();
     const cost = $(el, '[data-id="cost-filter"]');
-    cost.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "Free" } })
-    );
+    setValue(cost, "Free", "change");
     await flush();
     expect(names(el)).toEqual(["AI Associate"]);
 
     const search = $(el, '[data-id="search"]');
-    search.dispatchEvent(
-      new CustomEvent("change", { detail: { value: "aws" } })
-    );
+    setValue(search, "aws", "input");
     await flush();
     expect($(el, '[data-id="no-match"]')).not.toBeNull();
     $(el, '[data-id="clear"]').click();
@@ -318,9 +321,7 @@ describe("c-certification-tracker", () => {
     it("can be filtered on", async () => {
       const el = mount();
       await flush();
-      $(el, '[data-id="cost-filter"]').dispatchEvent(
-        new CustomEvent("change", { detail: { value: "Reimbursed" } })
-      );
+      setValue($(el, '[data-id="cost-filter"]'), "Reimbursed", "change");
       await flush();
       expect(names(el)).toEqual(["Azure Developer"]);
     });
@@ -395,7 +396,7 @@ describe("c-certification-tracker", () => {
     deleteCertification.mockResolvedValue();
     const el = mount();
     await flush();
-    openMenu(el, "a01000000000003", "delete");
+    await openMenu(el, "a01000000000003", "delete");
     await flush();
     expect(deleteCertification).toHaveBeenCalledWith({
       recordId: "a01000000000003"
@@ -406,7 +407,7 @@ describe("c-certification-tracker", () => {
     LightningConfirm.open.mockResolvedValue(false);
     const el = mount();
     await flush();
-    openMenu(el, "a01000000000003", "delete");
+    await openMenu(el, "a01000000000003", "delete");
     await flush();
     expect(deleteCertification).not.toHaveBeenCalled();
   });
@@ -421,7 +422,7 @@ describe("c-certification-tracker", () => {
       expect.objectContaining({ label: "Edit Platform Developer I" })
     );
 
-    openMenu(el, "a01000000000003", "edit");
+    await openMenu(el, "a01000000000003", "edit");
     await flush();
     expect(CertificationForm.open).toHaveBeenLastCalledWith(
       expect.objectContaining({ label: "Edit Cloud Practitioner" })
@@ -471,5 +472,69 @@ describe("c-certification-tracker", () => {
     const el = mount({ defaultView: "list" });
     await flush();
     expect($(el, '[data-id="list"]')).not.toBeNull();
+  });
+
+  it("closes the ⋮ menu on a click elsewhere or Escape", async () => {
+    const el = mount();
+    await flush();
+    const button = () =>
+      $(el, 'li[data-id="a01000000000003"] [data-action="menu"]');
+    button().click();
+    await flush();
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    expect($(el, '[role="menu"]')).not.toBeNull();
+
+    document.body.click();
+    await flush();
+    expect($(el, '[role="menu"]')).toBeNull();
+
+    button().click();
+    await flush();
+    $(el, "article").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape" })
+    );
+    await flush();
+    expect($(el, '[role="menu"]')).toBeNull();
+  });
+
+  it("sorts from the segmented control and shows the title and summary", async () => {
+    const el = mount();
+    await flush();
+    expect($(el, ".header__title").textContent).toBe("Certification Tracker");
+    expect($(el, '[data-id="subtitle"]').textContent.trim()).toBe(
+      "3 certifications · 2 earned in 2026"
+    );
+    const byName = $$(el, '[data-id="sort"]').find(
+      (b) => b.dataset.sort === "name"
+    );
+    byName.click();
+    await flush();
+    expect(byName.getAttribute("aria-pressed")).toBe("true");
+    expect(names(el)).toEqual([
+      "AI Associate",
+      "Cloud Practitioner",
+      "Platform Developer I"
+    ]);
+    expect($(el, ".group__year")).toBeNull();
+  });
+
+  it("tints each card with its platform colour", async () => {
+    const el = mount();
+    await flush();
+    const style = $(el, 'li[data-id="a01000000000003"]').getAttribute("style");
+    expect(style).toContain("--tone:#ff9900");
+    expect(style).toContain("--tone-rgb:255, 153, 0");
+  });
+
+  it("marks only the chosen filter option as selected", async () => {
+    const el = mount();
+    await flush();
+    const cost = $(el, '[data-id="cost-filter"]');
+    setValue(cost, "Paid", "change");
+    await flush();
+    const selected = [...cost.querySelectorAll("option[selected]")].map(
+      (o) => o.value
+    );
+    expect(selected).toEqual(["Paid"]);
   });
 });

@@ -16,7 +16,9 @@ import {
   toIsoDate,
   isImageUrl,
   isReimbursed,
-  outOfPocket
+  outOfPocket,
+  hexToRgb,
+  toneStyle
 } from "c/certificationTrackerUtils";
 
 const d = (year, month, day) => ({ year, month, day });
@@ -215,5 +217,21 @@ describe("regular price of free certifications", () => {
       { costType: "Paid", costUsd: 100, costInr: 8500, regularPriceUsd: 400 }
     ];
     expect(summarise(certs, TODAY).savedUsd).toBe(299.5);
+  });
+});
+
+describe("platform tones for the dark theme", () => {
+  it("turns hex colours into RGB", () => {
+    expect(hexToRgb("#0176d3")).toEqual([1, 118, 211]);
+    expect(hexToRgb("nonsense")).toEqual([161, 161, 170]);
+  });
+
+  it("gives every platform a tone, a glow colour and readable text", () => {
+    expect(toneStyle("Salesforce")).toBe(
+      "--tone:#0176d3;--tone-rgb:1, 118, 211;--tone-text:rgb(115, 180, 231)"
+    );
+    expect(toneStyle("Veltris Academy")).toMatch(
+      /^--tone:#[0-9a-f]{6};--tone-rgb:\d+, \d+, \d+;--tone-text:rgb\(/
+    );
   });
 });
