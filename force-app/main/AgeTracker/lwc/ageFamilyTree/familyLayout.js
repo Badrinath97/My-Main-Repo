@@ -22,6 +22,9 @@ const LANE_STEP = 14;
 const LANE_MARGIN = 16;
 // How far below the parents' row the first lane runs.
 const BUS_OFFSET = 30;
+// An only child is joined by one straight line when the drop point is this
+// far inside their card.
+const STRAIGHT_MARGIN = 24;
 // One colour per family connector, so crossing lines stay readable.
 const FAMILY_COLOURS = [
   "#38bdf8",
@@ -85,9 +88,37 @@ export function layoutFamily(people, kinship) {
     return partner ? partner.id : null;
   };
 
-  const generations = [
-    ...new Set(family.map((p) => kin(p.id).generation))
-  ].sort((a, b) => b - a);
+  // Rows: start from the generation of the shortest path to me, then make
+  // sure every parent sits above all of their children and couples share a
+  // row. Without this, families that marry across generations (e.g. a
+  // woman's brother marrying her daughter) put someone's parents on the
+  // same row as them.
+  const rowOf = new Map(family.map((p) => [p.id, kin(p.id).generation]));
+  for (let round = 0; round < family.length * 2; round++) {
+    let changed = false;
+    for (const p of family) {
+      for (const parentId of [p.fatherId, p.motherId]) {
+        if (byId.has(parentId) && rowOf.get(parentId) < rowOf.get(p.id) + 1) {
+          rowOf.set(parentId, rowOf.get(p.id) + 1);
+          changed = true;
+        }
+      }
+      const spouse = p.spouseId;
+      if (byId.has(spouse) && rowOf.get(spouse) !== rowOf.get(p.id)) {
+        const row = Math.max(rowOf.get(spouse), rowOf.get(p.id));
+        rowOf.set(spouse, row);
+        rowOf.set(p.id, row);
+        changed = true;
+      }
+    }
+    if (!changed) {
+      break;
+    }
+  }
+  const genOf = (id) => rowOf.get(id);
+  const generations = [...new Set(family.map((p) => genOf(p.id)))].sort(
+    (a, b) => b - a
+  );
   const centre = new Map(); // id -> x of the card's centre
   const couples = [];
   const childrenOf = (id) =>
@@ -102,7 +133,7 @@ export function layoutFamily(people, kinship) {
     couples.length = 0;
     generations.forEach((generation) => {
       const ids = family
-        .filter((p) => kin(p.id).generation === generation)
+        .filter((p) => genOf(p.id) === generation)
         .map((p) => p.id)
         .sort((a, b) => birth(a).localeCompare(birth(b)));
       const inRow = new Set(ids);
@@ -163,7 +194,16 @@ export function layoutFamily(people, kinship) {
         } else if (childXs.length) {
           aim = mean(childXs);
         }
-        return { members, aim, lean };
+        // The card that should sit exactly under the parents (the relative,
+        // not the spouse who married in), so a single child's line is straight.
+        const anchor = closest ? members.indexOf(closest) : -1;
+        const width =
+          members.length * NODE_W + (members.length - 1) * COUPLE_GAP;
+        const wantLeft =
+          anchor >= 0
+            ? aim - NODE_W / 2 - anchor * (NODE_W + COUPLE_GAP)
+            : aim - width / 2;
+        return { members, aim, lean, wantLeft, width };
       });
       aims.sort(
         (a, b) =>
@@ -176,18 +216,17 @@ export function layoutFamily(people, kinship) {
       let cursor = -Infinity;
       const placed = [];
       for (const unit of aims) {
-        const width =
-          unit.members.length * NODE_W + (unit.members.length - 1) * COUPLE_GAP;
-        const left = Math.max(unit.aim - width / 2, cursor + H_GAP);
+        const left = Math.max(unit.wantLeft, cursor + H_GAP);
         unit.members.forEach((id, i) => {
           centre.set(id, left + NODE_W / 2 + i * (NODE_W + COUPLE_GAP));
         });
-        placed.push({ unit, centreX: left + width / 2 });
-        cursor = left + width;
+        placed.push({ unit, left });
+        cursor = left + unit.width;
       }
-      // Re-centre the row on where it wanted to be, so pushing goes both ways.
+      // Re-centre the row on where it wanted to be, so pushing goes both
+      // ways. With no collisions this is 0 and everyone is exactly in place.
       const shift =
-        placed.reduce((sum, p) => sum + (p.unit.aim - p.centreX), 0) /
+        placed.reduce((sum, p) => sum + (p.unit.wantLeft - p.left), 0) /
         placed.length;
       for (const { unit } of placed) {
         for (const id of unit.members) {
@@ -211,49 +250,63 @@ export function layoutFamily(people, kinship) {
   const lefts = [...centre.values()].map((x) => x - NODE_W / 2);
   const offset = PAD + LABEL_W - Math.min(...lefts);
   const xOf = (id) => Math.round(centre.get(id) - NODE_W / 2 + offset);
-  const genOf = (id) => kin(id).generation;
   const coupleKeys = new Set(couples.map(([a, b]) => `${a}|${b}`));
   const isCouple = (a, b) =>
     coupleKeys.has(`${a}|${b}`) || coupleKeys.has(`${b}|${a}`);
 
   // Families: children grouped by the parents they have in the tree. Each
-  // family gets one connector: a drop from the middle of the couple, a bar
-  // over just its own children, and a line down to each child.
+  // family gets one connector: a drop from the middle of the couple, a bar in
+  // the gap just under the parents' row over just its own children, and a
+  // line down to each child. An only child standing under the drop point gets
+  // a single straight line instead.
   const byKey = new Map();
   for (const p of family) {
     const parents = [p.fatherId, p.motherId].filter((id) => byId.has(id));
     if (!parents.length) {
       continue;
     }
-    const key = `${parents.join("+")}@${genOf(p.id)}`;
+    const key = parents.join("+");
     if (!byKey.has(key)) {
-      byKey.set(key, { key, parents, children: [], childGen: genOf(p.id) });
+      byKey.set(key, { key, parents, children: [] });
     }
     byKey.get(key).children.push(p.id);
   }
+  // The row right under a parent row: its gap holds that family's bar.
+  const rowBelow = (generation) =>
+    generations[generations.indexOf(generation) + 1];
   const families = [...byKey.values()].map((f) => {
     const [a, b] = f.parents;
-    const dropX =
-      b && isCouple(a, b)
-        ? Math.min(xOf(a), xOf(b)) + NODE_W + COUPLE_GAP / 2
-        : mean(f.parents.map((id) => xOf(id) + NODE_W / 2));
+    const coupled = Boolean(b) && isCouple(a, b);
+    const dropX = coupled
+      ? Math.min(xOf(a), xOf(b)) + NODE_W + COUPLE_GAP / 2
+      : mean(f.parents.map((id) => xOf(id) + NODE_W / 2));
     const childXs = f.children.map((id) => xOf(id) + NODE_W / 2);
+    const only = f.children.length === 1 ? f.children[0] : null;
+    const straight =
+      only !== null &&
+      dropX > xOf(only) + STRAIGHT_MARGIN &&
+      dropX < xOf(only) + NODE_W - STRAIGHT_MARGIN;
     return {
       ...f,
+      coupled,
       dropX,
       childXs,
+      straight,
+      gapGen: rowBelow(Math.max(...f.parents.map(genOf))),
       from: Math.min(dropX, ...childXs),
       to: Math.max(dropX, ...childXs)
     };
   });
-  families.sort((p, q) => q.childGen - p.childGen || p.from - q.from);
+  families.sort((p, q) => q.gapGen - p.gapGen || p.from - q.from);
 
   // Families whose bars would overlap get separate lanes (heights) in the
-  // gap above their children, so no two families share a line.
-  const lanesAbove = new Map(); // child generation -> lanes used
+  // gap, so no two families share a line.
+  const lanesAbove = new Map(); // row under the gap -> lanes used
   for (const generation of generations) {
     const ends = [];
-    for (const f of families.filter((x) => x.childGen === generation)) {
+    for (const f of families.filter(
+      (x) => x.gapGen === generation && !x.straight
+    )) {
       let lane = ends.findIndex((end) => end + LANE_MARGIN <= f.from);
       if (lane < 0) {
         lane = ends.length;
@@ -283,22 +336,31 @@ export function layoutFamily(people, kinship) {
   }));
   const at = new Map(nodes.map((n) => [n.id, n]));
 
+  const r = Math.round;
   const links = families.map((f, i) => {
-    const childTop = rowTop.get(f.childGen);
-    const busY =
-      childTop - gapAbove(f.childGen) + BUS_OFFSET + f.lane * LANE_STEP;
-    const [a, b] = f.parents;
+    const [a] = f.parents;
     // From the marriage line for a couple, else from under the parent.
-    const startY =
-      b && isCouple(a, b)
-        ? at.get(a).y + NODE_H / 2
-        : Math.max(...f.parents.map((id) => at.get(id).y)) + NODE_H;
-    const r = Math.round;
-    const parts = [
-      `M ${r(f.dropX)} ${r(startY)} V ${r(busY)}`,
-      `M ${r(f.from)} ${r(busY)} H ${r(f.to)}`,
-      ...f.childXs.map((x) => `M ${r(x)} ${r(busY)} V ${childTop}`)
-    ];
+    const startY = f.coupled
+      ? at.get(a).y + NODE_H / 2
+      : Math.max(...f.parents.map((id) => at.get(id).y)) + NODE_H;
+    const topOf = (id) => at.get(id).y;
+    let parts;
+    if (f.straight) {
+      parts = [`M ${r(f.dropX)} ${r(startY)} V ${topOf(f.children[0])}`];
+    } else {
+      const busY =
+        rowTop.get(f.gapGen) -
+        gapAbove(f.gapGen) +
+        BUS_OFFSET +
+        f.lane * LANE_STEP;
+      parts = [
+        `M ${r(f.dropX)} ${r(startY)} V ${r(busY)}`,
+        `M ${r(f.from)} ${r(busY)} H ${r(f.to)}`,
+        ...f.children.map(
+          (id, k) => `M ${r(f.childXs[k])} ${r(busY)} V ${topOf(id)}`
+        )
+      ];
+    }
     return {
       key: `family-${f.key}`,
       d: parts.join(" "),

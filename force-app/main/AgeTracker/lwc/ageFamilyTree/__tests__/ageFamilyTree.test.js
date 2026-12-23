@@ -281,6 +281,74 @@ describe("layoutFamily", () => {
     expect(clashes).toEqual([]);
   });
 
+  it("keeps parents above all their children when generations cross", () => {
+    // Nanamma's brother marries Nanamma's daughter: by the shortest path
+    // their parents would be on Nanamma's row.
+    const people = [
+      {
+        id: "me",
+        gender: "Male",
+        birthDate: "1997-01-01",
+        relationship: "Self",
+        spouseId: "wife"
+      },
+      {
+        id: "wife",
+        gender: "Female",
+        birthDate: "1999-01-01",
+        spouseId: "me",
+        motherId: "alekhya"
+      },
+      {
+        id: "alekhya",
+        gender: "Female",
+        birthDate: "1975-01-01",
+        fatherId: "uncle",
+        motherId: "laxmi"
+      },
+      {
+        id: "laxmi",
+        gender: "Female",
+        birthDate: "1955-01-01",
+        motherId: "nanamma",
+        spouseId: "uncle"
+      },
+      {
+        id: "uncle",
+        gender: "Male",
+        birthDate: "1950-01-01",
+        fatherId: "gf",
+        motherId: "gm",
+        spouseId: "laxmi"
+      },
+      {
+        id: "nanamma",
+        gender: "Female",
+        birthDate: "1935-01-01",
+        fatherId: "gf",
+        motherId: "gm"
+      },
+      { id: "gf", gender: "Male", birthDate: "1910-01-01", spouseId: "gm" },
+      { id: "gm", gender: "Female", birthDate: "1915-01-01", spouseId: "gf" }
+    ];
+    const result = layoutFamily(people, computeKinship(people));
+    const y = new Map(result.nodes.map((n) => [n.id, n.y]));
+    expect(y.get("gf")).toBeLessThan(y.get("nanamma"));
+    expect(y.get("nanamma")).toBeLessThan(y.get("laxmi"));
+    expect(y.get("laxmi")).toBe(y.get("uncle"));
+    expect(result.rows).toHaveLength(5);
+  });
+
+  it("joins an only child with one straight line", () => {
+    const amma = layout.links.find((l) => l.children.includes("amma"));
+    // Ammamma -> Amma and Mavayya: a bar. Make Amma an only child.
+    const people = FAMILY.filter((p) => p.id !== "mavayya");
+    const result = layoutFamily(people, computeKinship(people));
+    const only = result.links.find((l) => l.children.includes("amma"));
+    expect(amma.d).toContain(" H ");
+    expect(only.d).toMatch(/^M (\d+) \d+ V \d+$/);
+  });
+
   it("leaves out people who are not linked", () => {
     expect(at.has("friend")).toBe(false);
   });
