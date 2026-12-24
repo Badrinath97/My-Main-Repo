@@ -1,0 +1,165 @@
+<template>
+  <!-- As in workCompanyForm, only lightning-modal-body is used. -->
+  <lightning-modal-body>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class="avatar tone_up" aria-hidden="true">📈</span>
+        <div>
+          <h2 class="head__title">{label}</h2>
+          <p class="head__sub">{subheading}</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <div class="field">
+        <label class="label" for="effectiveDate">
+          Effective from <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="effectiveDate"
+          class="input input_date"
+          data-field="effectiveDate"
+          type="date"
+          min={experience.joiningDate}
+          max={maxDate}
+          value={draft.effectiveDate}
+          onchange={handleDate}
+        />
+      </div>
+
+      <div class="field">
+        <label class="label" for="designation">
+          New designation
+          <span class="optional">(only if you were promoted)</span>
+        </label>
+        <input
+          id="designation"
+          class="input"
+          data-field="designation"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          placeholder={before.designation}
+          value={draft.designation}
+          oninput={handleInput}
+        />
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="hike">Hike (%)</label>
+          <input
+            id="hike"
+            class="input"
+            data-field="hike"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 12.5"
+            value={draft.hike}
+            disabled={hikeDisabled}
+            oninput={handleHike}
+          />
+          <span class="hint">{hikeHint}</span>
+        </div>
+        <div class="field">
+          <label class="label" for="annualCtc">Revised annual CTC (₹)</label>
+          <input
+            id="annualCtc"
+            class="input"
+            data-field="annualCtc"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 7,50,000"
+            value={draft.annualCtc}
+            oninput={handleCtc}
+          />
+          <span class="hint">{ctcHint}</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="monthlyTakeHome">
+          Revised monthly take-home (₹)
+        </label>
+        <input
+          id="monthlyTakeHome"
+          class="input"
+          data-field="monthlyTakeHome"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="e.g. 52,000"
+          value={draft.monthlyTakeHome}
+          oninput={handleInput}
+        />
+        <span class="hint">{takeHomeHint}</span>
+      </div>
+
+      <div class="field">
+        <label class="label" for="notes">
+          Notes <span class="optional">(optional)</span>
+        </label>
+        <input
+          id="notes"
+          class="input"
+          data-field="notes"
+          type="text"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="e.g. FY 2025-26 cycle, rating 4/5"
+          value={draft.notes}
+          oninput={handleInput}
+        />
+      </div>
+
+      <template lwc:if={showProblem}>
+        <p class="error error_block" role="alert" data-id="problem">
+          {problem}
+        </p>
+      </template>
+
+      <template lwc:if={preview}>
+        <div class={preview.className} data-id="preview">
+          <span class="preview__salaries">
+            {preview.from}
+            <span aria-hidden="true">→</span>
+            <strong>{preview.to}</strong>
+          </span>
+          <span class="preview__hike" data-id="preview-hike"
+            >{preview.hike}</span
+          >
+        </div>
+      </template>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
+</template>

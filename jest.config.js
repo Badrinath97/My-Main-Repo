@@ -22,6 +22,8 @@ module.exports = {
     "^c/leaveTrackerDialogStyles$":
       "<rootDir>/force-app/main/LeaveTracker/lwc/leaveTrackerDialogStyles/leaveTrackerDialogStyles.css",
     "^c/cycleTrackerDialogStyles$":
-      "<rootDir>/force-app/main/CycleTracker/lwc/cycleTrackerDialogStyles/cycleTrackerDialogStyles.css"
+      "<rootDir>/force-app/main/CycleTracker/lwc/cycleTrackerDialogStyles/cycleTrackerDialogStyles.css",
+    "^c/workTrackerDialogStyles$":
+      "<rootDir>/force-app/main/WorkTracker/lwc/workTrackerDialogStyles/workTrackerDialogStyles.css"
   }
 };

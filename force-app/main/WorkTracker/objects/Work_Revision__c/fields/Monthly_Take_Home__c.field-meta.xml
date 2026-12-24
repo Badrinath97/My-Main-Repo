@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Monthly_Take_Home__c</fullName><label
+  >Revised Monthly Take-Home (INR)</label><description
+  >Salary credited each month after this revision, in rupees. Blank when not known.</description><precision
+  >14</precision><scale>2</scale><required>false</required><trackHistory
+  >false</trackHistory><type>Number</type><unique>false</unique></CustomField>

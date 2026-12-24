@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Work_Experience__c</fullName><label>Work Experience</label><description
+  >The company this appraisal or promotion happened at.</description><referenceTo
+  >Work_Experience__c</referenceTo><relationshipLabel
+  >Work Revisions</relationshipLabel><relationshipName
+  >Revisions</relationshipName><relationshipOrder
+  >0</relationshipOrder><reparentableMasterDetail
+  >false</reparentableMasterDetail><writeRequiresMasterRead
+  >false</writeRequiresMasterRead><trackHistory>false</trackHistory><type
+  >MasterDetail</type></CustomField>

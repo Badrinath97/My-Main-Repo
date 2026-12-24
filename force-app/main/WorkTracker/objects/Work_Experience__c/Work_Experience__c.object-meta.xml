@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+<label>Work Experience</label><pluralLabel
+  >Work Experiences</pluralLabel><description
+  >A company you worked for: joining and relieving dates, and the designation and salary you joined with. Private to its owner.</description>
+<nameField><label>Company</label><type>Text</type></nameField>
+<deploymentStatus>Deployed</deploymentStatus><sharingModel
+  >Private</sharingModel><externalSharingModel>Private</externalSharingModel>
+<enableActivities>false</enableActivities><enableHistory
+  >false</enableHistory><enableReports>true</enableReports><enableSearch
+  >false</enableSearch><enableFeeds>false</enableFeeds><enableBulkApi
+  >true</enableBulkApi><enableSharing>true</enableSharing><enableStreamingApi
+  >true</enableStreamingApi><allowInChatterGroups
+  >false</allowInChatterGroups><compactLayoutAssignment
+  >SYSTEM</compactLayoutAssignment><visibility>Public</visibility>
+</CustomObject>

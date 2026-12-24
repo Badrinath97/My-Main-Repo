@@ -1,0 +1,819 @@
+/*
+ * Work Tracker - glossy matte black theme (same look as the other trackers).
+ *
+ * Layers, back to front:
+ *   .shell     matte black base with a soft sheen across the top and faint
+ *              coloured glows in the corners (the "glossy" part)
+ *   cards      smoked glass: translucent white over the black, blurred
+ *   buttons    partial glass: a bright highlight on the upper half only
+ *
+ * Tones (--tone, --tone-rgb), set by a .tone_<kind> class:
+ *   c0 - c4   one per company, the same in the strip and on its card
+ *   company   violet     pay   sky     up   teal (hike)     down   orange
+ */
+:host {
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --glass: rgba(255, 255, 255, 0.045);
+  --accent: #f472b6;
+  --accent-rgb: 244, 114, 182;
+  --violet-rgb: 167, 139, 250;
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+  display: block;
+}
+
+.tone_company,
+.tone_c0 {
+  --tone: #a78bfa;
+  --tone-rgb: 167, 139, 250;
+}
+.tone_pay,
+.tone_c1 {
+  --tone: #38bdf8;
+  --tone-rgb: 56, 189, 248;
+}
+.tone_c2 {
+  --tone: #f472b6;
+  --tone-rgb: 244, 114, 182;
+}
+.tone_c3 {
+  --tone: #fbbf24;
+  --tone-rgb: 251, 191, 36;
+}
+.tone_c4 {
+  --tone: #a3e635;
+  --tone-rgb: 163, 230, 53;
+}
+.tone_up {
+  --tone: #2dd4bf;
+  --tone-rgb: 45, 212, 191;
+}
+.tone_down {
+  --tone: #fb923c;
+  --tone-rgb: 251, 146, 60;
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.shell {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  min-height: 8rem;
+  background:
+    radial-gradient(
+      60rem 22rem at 0% 0%,
+      rgba(var(--violet-rgb), 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 24rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.09),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 45%, #050506 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 30px 60px -30px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Gloss: a soft reflection across the top of the black surface. */
+.shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14rem;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.header__title {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.header__sub {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  margin-top: 0.25rem;
+}
+
+.header__sub strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+/* A small pulsing dot: the experience total is live. */
+.live-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  animation: pulse 2.4s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 0.45rem rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.section-title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.625rem;
+}
+
+/* --------------------------------------------------------- glass buttons */
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+/*
+ * Partial glass: the upper half carries a bright reflection that stops at
+ * the middle, over a translucent tint, so it reads as a glass lozenge
+ * sitting on the black.
+ */
+.glass {
+  --glass-rgb: 255, 255, 255;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.glass:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: rgba(var(--glass-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.glass:active {
+  transform: translateY(0);
+}
+
+.glass:disabled {
+  cursor: default;
+  opacity: 0.45;
+  transform: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.glass__glyph {
+  font-size: 0.9375rem;
+  line-height: 1;
+}
+
+/* Primary: pink-to-violet tinted glass with a matching glow. */
+.glass_primary {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+.glass_icon {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.glass_small {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.75rem;
+}
+
+.glass_danger:hover:not(:disabled) {
+  --glass-rgb: 239, 68, 68;
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.75rem;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+/* Salary tiles. */
+.tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 50%
+    ),
+    var(--glass);
+  border-left: 3px solid var(--tone);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--tone-rgb), 0.5);
+  border-left-color: var(--tone);
+  box-shadow: 0 14px 30px -18px rgba(var(--tone-rgb), 0.7);
+}
+
+.tile__icon {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 18px -6px rgba(var(--tone-rgb), 0.8);
+}
+
+.tile__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.tile__label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tile__date {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- stats */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.125rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.1rem;
+  background:
+    radial-gradient(
+      14rem 6rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.1),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06),
+      rgba(255, 255, 255, 0.02)
+    );
+}
+
+.stat__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.stat__value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__unit {
+  margin-left: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.stat__sub {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.35);
+  color: var(--tone);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill_soft {
+  background: rgba(var(--tone-rgb), 0.06);
+}
+
+/* ---------------------------------------------------------------- empty */
+
+.empty {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.empty .glass {
+  margin-top: 1.25rem;
+}
+
+.empty__icon {
+  font-size: 2.75rem;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 0 16px rgba(var(--accent-rgb), 0.6));
+}
+
+.empty__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.35rem;
+}
+
+/* ----------------------------------------------------------------- hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.125rem;
+  margin-bottom: 1.125rem;
+}
+
+.total,
+.tile,
+.stat,
+.company {
+  position: relative;
+  border-radius: 1.125rem;
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.tile {
+  border-left: 3px solid var(--tone);
+}
+
+.tile__value {
+  flex: none;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(var(--tone-rgb), 0.45);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.375rem;
+  background:
+    radial-gradient(
+      26rem 12rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.18),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.06),
+      rgba(255, 255, 255, 0.02)
+    );
+  border-color: rgba(var(--tone-rgb), 0.3);
+}
+
+/* A thin glowing line along the top edge. */
+.total::before,
+.stat::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone), transparent);
+  box-shadow: 0 0 14px rgba(var(--tone-rgb), 0.9);
+}
+
+.total__value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.35rem;
+}
+
+.total__part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.total__num {
+  font-size: 3rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 35%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.total__unit {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.total__role {
+  margin: 0.35rem 0 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Career strip: one segment per company, as wide as the time spent there. */
+.strip {
+  display: flex;
+  gap: 3px;
+  height: 1.25rem;
+  padding: 0.3rem;
+  border-radius: 0.75rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.seg {
+  flex: 1 1 0;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--tone);
+  box-shadow: 0 0 8px rgba(var(--tone-rgb), 0.6);
+}
+
+.seg_gap {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+.strip__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+/* ------------------------------------------------------------ companies */
+
+.company {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  background:
+    radial-gradient(
+      24rem 9rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.1),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0.015)
+    );
+  border-left: 3px solid var(--tone);
+}
+
+.company__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.company__avatar {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--tone);
+  background: rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.55);
+  box-shadow: 0 0 18px -6px rgba(var(--tone-rgb), 0.8);
+}
+
+.company__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.company__name {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.company__role {
+  color: var(--ink-soft);
+}
+
+.company__pills,
+.company__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.company__notes {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin: 1.125rem 0 0;
+}
+
+.fact__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+
+.fact__value {
+  margin: 0.1rem 0 0;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Salary history: scrolls sideways inside the card on narrow screens. */
+.table-wrap {
+  margin-top: 1.125rem;
+  overflow-x: auto;
+  border-radius: 0.875rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
+}
+
+.table {
+  width: 100%;
+  min-width: 52rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  background: transparent;
+}
+
+.table th,
+.table td {
+  padding: 0.7rem 0.875rem;
+  text-align: left;
+  vertical-align: middle;
+  background: transparent;
+}
+
+.table th {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table .glass_icon + .glass_icon {
+  margin-left: 0.375rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.table__role {
+  margin-right: 0.4rem;
+  font-weight: 600;
+}
+
+.table__strong {
+  font-weight: 800;
+}
+
+.table__sub {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.hike {
+  font-weight: 700;
+  color: var(--tone);
+}
+
+/* --------------------------------------------------------------- mobile */
+
+@media (max-width: 64em) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 48em) {
+  .shell {
+    padding: 1.125rem;
+    border-radius: 1rem;
+  }
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .total__num {
+    font-size: 2.25rem;
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .tile {
+    transition: none;
+  }
+  .glass:hover:not(:disabled),
+  .tile:hover {
+    transform: none;
+  }
+  .live-dot {
+    animation: none;
+  }
+}

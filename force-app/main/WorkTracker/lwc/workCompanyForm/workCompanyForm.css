@@ -1,0 +1,22 @@
+/*
+ * Add / edit company dialog. Theme, fields and buttons come from the shared
+ * dialog styles; this file holds only the form's own layout.
+ */
+@import "c/workTrackerDialogStyles";
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: -0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.check__box {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}

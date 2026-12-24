@@ -1,0 +1,289 @@
+<template>
+  <!--
+    Dark "glossy matte black" theme, as in the other trackers. Controls are
+    plain HTML (not lightning-* base components) so the glass styles in
+    workTracker.css apply fully.
+  -->
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={cardTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub">
+          <span class="live-dot" aria-hidden="true"></span>
+          As of <strong>{todayLabel}</strong> · updates every day
+        </p>
+      </div>
+      <template lwc:if={canEdit}>
+        <div class="header__actions">
+          <button
+            class="glass glass_primary"
+            data-id="add"
+            onclick={handleAddCompany}
+          >
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add company
+          </button>
+        </div>
+      </template>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={hasCompanies}>
+      <section class="hero" aria-label="Your career so far">
+        <div class="total tone_company">
+          <span class="stat__label">Total experience</span>
+          <div class="total__value" data-id="total">
+            <template for:each={totalParts} for:item="p">
+              <span key={p.unit} class="total__part">
+                <span class="total__num">{p.value}</span>
+                <span class="total__unit">{p.unit}</span>
+              </span>
+            </template>
+          </div>
+          <p class="total__role" data-id="role">{roleLabel}</p>
+          <div class="strip" role="img" aria-label="Companies over time">
+            <template for:each={segments} for:item="s">
+              <span
+                key={s.key}
+                class={s.className}
+                style={s.style}
+                title={s.title}
+              ></span>
+            </template>
+          </div>
+          <div class="strip__labels" aria-hidden="true">
+            <span>{stripStart}</span>
+            <span>Today</span>
+          </div>
+        </div>
+
+        <div class="tiles">
+          <template for:each={tiles} for:item="t">
+            <div key={t.key} class={t.className} data-id={t.key}>
+              <span class="tile__icon" aria-hidden="true">{t.icon}</span>
+              <span class="tile__text">
+                <span class="tile__label">{t.label}</span>
+                <span class="tile__date">{t.sub}</span>
+              </span>
+              <span class="tile__value">{t.value}</span>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Career summary">
+        <template for:each={stats} for:item="s">
+          <div key={s.key} class={s.className} data-id={s.key}>
+            <span class="stat__label">{s.label}</span>
+            <span class="stat__value">{s.value}</span>
+            <span class="stat__sub">{s.sub}</span>
+          </div>
+        </template>
+      </section>
+
+      <h3 class="section-title">Companies</h3>
+      <template for:each={companies} for:item="c">
+        <section
+          key={c.id}
+          class={c.className}
+          data-company={c.id}
+          aria-label={c.company}
+        >
+          <header class="company__head">
+            <span class="company__avatar" aria-hidden="true">{c.initial}</span>
+            <div class="company__text">
+              <h4 class="company__name">{c.company}</h4>
+              <p class="company__role">{c.designation}</p>
+            </div>
+            <span class="company__pills">
+              <template lwc:if={c.isCurrent}>
+                <span class="pill tone_up">{c.currentLabel}</span>
+              </template>
+              <span class="pill" data-id="duration">{c.durationLabel}</span>
+            </span>
+            <template lwc:if={canEdit}>
+              <span class="company__actions">
+                <button
+                  class="glass glass_small"
+                  data-id={c.id}
+                  data-action="add-revision"
+                  onclick={handleAddRevision}
+                >
+                  <lightning-icon
+                    icon-name="utility:add"
+                    size="xx-small"
+                    variant="inverse"
+                  ></lightning-icon>
+                  Appraisal / promotion
+                </button>
+                <button
+                  class="glass glass_icon"
+                  data-id={c.id}
+                  data-action="edit"
+                  aria-label={c.editLabel}
+                  title={c.editLabel}
+                  onclick={handleEditCompany}
+                >
+                  <lightning-icon
+                    icon-name="utility:edit"
+                    size="xx-small"
+                    variant="inverse"
+                  ></lightning-icon>
+                </button>
+                <button
+                  class="glass glass_icon glass_danger"
+                  data-id={c.id}
+                  data-action="delete"
+                  aria-label={c.deleteLabel}
+                  title={c.deleteLabel}
+                  onclick={handleDeleteCompany}
+                >
+                  <lightning-icon
+                    icon-name="utility:delete"
+                    size="xx-small"
+                    variant="inverse"
+                  ></lightning-icon>
+                </button>
+              </span>
+            </template>
+          </header>
+
+          <dl class="facts">
+            <template for:each={c.facts} for:item="f">
+              <div key={f.label} class="fact">
+                <dt class="fact__label">{f.label}</dt>
+                <dd class="fact__value">{f.value}</dd>
+              </div>
+            </template>
+          </dl>
+          <template lwc:if={c.notes}>
+            <p class="company__notes">{c.notes}</p>
+          </template>
+
+          <!-- Salary and designation history, newest first. -->
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Effective</th>
+                  <th scope="col">Designation</th>
+                  <th scope="col" class="num">Previous CTC</th>
+                  <th scope="col" class="num">Hike</th>
+                  <th scope="col" class="num">Difference</th>
+                  <th scope="col" class="num">Revised CTC</th>
+                  <th scope="col" class="num">Take-home / month</th>
+                  <template lwc:if={canEdit}>
+                    <th scope="col">
+                      <span class="slds-assistive-text">Actions</span>
+                    </th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <template for:each={c.rows} for:item="r">
+                  <tr key={r.key} data-row={r.key}>
+                    <td class="nowrap">{r.date}</td>
+                    <td>
+                      <span class="table__role">{r.designation}</span>
+                      <template lwc:if={r.tag}>
+                        <span class={r.tagClass}>{r.tag}</span>
+                      </template>
+                      <template lwc:if={r.notes}>
+                        <span class="table__sub">{r.notes}</span>
+                      </template>
+                    </td>
+                    <td class="num">{r.prevCtc}</td>
+                    <td class="num">
+                      <span class={r.hikeClass}>{r.hike}</span>
+                    </td>
+                    <td class="num">
+                      <span class={r.hikeClass}>{r.difference}</span>
+                    </td>
+                    <td class="num table__strong">{r.ctc}</td>
+                    <td class="num">
+                      {r.takeHome}
+                      <template lwc:if={r.takeHomeChange}>
+                        <span class="table__sub">{r.takeHomeChange}</span>
+                      </template>
+                    </td>
+                    <template lwc:if={canEdit}>
+                      <td class="num nowrap">
+                        <template lwc:if={r.id}>
+                          <button
+                            class="glass glass_icon"
+                            data-id={r.id}
+                            data-company-id={c.id}
+                            data-action="edit-revision"
+                            aria-label={r.editLabel}
+                            title={r.editLabel}
+                            onclick={handleEditRevision}
+                          >
+                            <lightning-icon
+                              icon-name="utility:edit"
+                              size="xx-small"
+                              variant="inverse"
+                            ></lightning-icon>
+                          </button>
+                          <button
+                            class="glass glass_icon glass_danger"
+                            data-id={r.id}
+                            data-action="delete-revision"
+                            aria-label={r.deleteLabel}
+                            title={r.deleteLabel}
+                            onclick={handleDeleteRevision}
+                          >
+                            <lightning-icon
+                              icon-name="utility:delete"
+                              size="xx-small"
+                              variant="inverse"
+                            ></lightning-icon>
+                          </button>
+                        </template>
+                      </td>
+                    </template>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </template>
+    </template>
+    <template lwc:elseif={showEmptyState}>
+      <div class="empty" data-id="empty">
+        <p class="empty__icon" aria-hidden="true">💼</p>
+        <p class="empty__title">Add your first company</p>
+        <p>
+          Enter when you joined, your designation and your salary. Then add each
+          appraisal or promotion to see your total experience and every hike.
+        </p>
+        <template lwc:if={canEdit}>
+          <button class="glass glass_primary" onclick={handleAddCompany}>
+            <lightning-icon
+              icon-name="utility:add"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Add company
+          </button>
+        </template>
+      </div>
+    </template>
+  </article>
+</template>

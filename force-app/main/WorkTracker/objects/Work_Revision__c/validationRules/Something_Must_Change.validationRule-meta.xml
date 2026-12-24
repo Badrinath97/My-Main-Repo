@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Something_Must_Change</fullName><active>true</active><description
+  >A revision records a new designation, CTC or take-home.</description><errorConditionFormula
+  >ISBLANK(Designation__c) &amp;&amp; ISBLANK(Annual_CTC__c) &amp;&amp; ISBLANK(Monthly_Take_Home__c)</errorConditionFormula><errorMessage
+  >Enter a new designation or a revised salary.</errorMessage></ValidationRule>

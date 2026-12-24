@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata"><description
+  >Opens the Work Tracker Lightning page.</description><flexiPage
+  >Work_Tracker</flexiPage><label>Work Tracker</label><motif
+  >Custom24: Building</motif></CustomTab>

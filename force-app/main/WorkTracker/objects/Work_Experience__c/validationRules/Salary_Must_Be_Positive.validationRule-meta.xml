@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Salary_Must_Be_Positive</fullName><active>true</active><description
+  >A salary is either left blank or more than zero.</description><errorConditionFormula
+  >(NOT(ISBLANK(Annual_CTC__c)) &amp;&amp; Annual_CTC__c &lt;= 0) || (NOT(ISBLANK(Monthly_Take_Home__c)) &amp;&amp; Monthly_Take_Home__c &lt;= 0)</errorConditionFormula><errorMessage
+  >Salary amounts must be more than zero.</errorMessage></ValidationRule>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata"><label
+  >Work Tracker User</label><description
+  >Grants access to record companies, designations, salaries and appraisals in the Work Tracker component.</description><hasActivationRequired
+  >false</hasActivationRequired><applicationVisibilities><application
+    >Work_Tracker</application><visible
+    >true</visible></applicationVisibilities><classAccesses><apexClass
+    >WorkTrackerController</apexClass><enabled
+    >true</enabled></classAccesses><fieldPermissions><editable
+    >true</editable><field>Work_Experience__c.Annual_CTC__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field
+    >Work_Experience__c.Monthly_Take_Home__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field>Work_Experience__c.Notes__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field>Work_Experience__c.Relieving_Date__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field>Work_Revision__c.Annual_CTC__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field>Work_Revision__c.Designation__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field
+    >Work_Revision__c.Monthly_Take_Home__c</field><readable
+    >true</readable></fieldPermissions><fieldPermissions><editable
+    >true</editable><field>Work_Revision__c.Notes__c</field><readable
+    >true</readable></fieldPermissions><objectPermissions><allowCreate
+    >true</allowCreate><allowDelete>true</allowDelete><allowEdit
+    >true</allowEdit><allowRead>true</allowRead><modifyAllRecords
+    >false</modifyAllRecords><object>Work_Experience__c</object><viewAllFields
+    >false</viewAllFields><viewAllRecords
+    >false</viewAllRecords></objectPermissions><objectPermissions><allowCreate
+    >true</allowCreate><allowDelete>true</allowDelete><allowEdit
+    >true</allowEdit><allowRead>true</allowRead><modifyAllRecords
+    >false</modifyAllRecords><object>Work_Revision__c</object><viewAllFields
+    >false</viewAllFields><viewAllRecords
+    >false</viewAllRecords></objectPermissions><tabSettings><tab
+    >Work_Experience__c</tab><visibility
+    >Visible</visibility></tabSettings><tabSettings><tab
+    >Work_Tracker</tab><visibility
+    >Visible</visibility></tabSettings></PermissionSet>

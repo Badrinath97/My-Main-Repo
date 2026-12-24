@@ -1,0 +1,181 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole dialog can carry the dark glass theme.
+  -->
+  <lightning-modal-body>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class="avatar tone_company" aria-hidden="true">🏢</span>
+        <div>
+          <h2 class="head__title">{label}</h2>
+          <p class="head__sub" data-id="subheading">{subheading}</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <div class="field">
+        <label class="label" for="company">
+          Company <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="company"
+          class="input"
+          data-field="company"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="e.g. Infosys"
+          value={draft.company}
+          oninput={handleInput}
+        />
+      </div>
+
+      <div class="field">
+        <label class="label" for="designation">
+          Designation on joining <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="designation"
+          class="input"
+          data-field="designation"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          placeholder="e.g. Associate Software Engineer"
+          value={draft.designation}
+          oninput={handleInput}
+        />
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="joiningDate">
+            Joining date <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="joiningDate"
+            class="input input_date"
+            data-field="joiningDate"
+            type="date"
+            max={maxJoining}
+            value={draft.joiningDate}
+            onchange={handleInput}
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="relievingDate">Relieving date</label>
+          <input
+            id="relievingDate"
+            class="input input_date"
+            data-field="relievingDate"
+            type="date"
+            min={draft.joiningDate}
+            value={draft.relievingDate}
+            disabled={stillHere}
+            onchange={handleInput}
+          />
+        </div>
+      </div>
+
+      <label class="check">
+        <input
+          class="check__box"
+          type="checkbox"
+          data-id="still-here"
+          checked={stillHere}
+          onchange={handleStillHere}
+        />
+        I currently work here
+      </label>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="annualCtc">
+            Annual CTC on joining (₹)
+          </label>
+          <input
+            id="annualCtc"
+            class="input"
+            data-field="annualCtc"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 6,00,000"
+            value={draft.annualCtc}
+            oninput={handleInput}
+          />
+          <span class="hint" data-id="ctc-hint">{ctcHint}</span>
+        </div>
+        <div class="field">
+          <label class="label" for="monthlyTakeHome">
+            Monthly take-home (₹)
+          </label>
+          <input
+            id="monthlyTakeHome"
+            class="input"
+            data-field="monthlyTakeHome"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 42,000"
+            value={draft.monthlyTakeHome}
+            oninput={handleInput}
+          />
+          <span class="hint">{takeHomeHint}</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="notes">
+          Notes <span class="optional">(optional)</span>
+        </label>
+        <input
+          id="notes"
+          class="input"
+          data-field="notes"
+          type="text"
+          maxlength="255"
+          autocomplete="off"
+          placeholder="e.g. Hyderabad, banking project"
+          value={draft.notes}
+          oninput={handleInput}
+        />
+      </div>
+
+      <template lwc:if={showProblem}>
+        <p class="error error_block" role="alert" data-id="problem">
+          {problem}
+        </p>
+      </template>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          <lightning-icon
+            icon-name="utility:check"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
+</template>

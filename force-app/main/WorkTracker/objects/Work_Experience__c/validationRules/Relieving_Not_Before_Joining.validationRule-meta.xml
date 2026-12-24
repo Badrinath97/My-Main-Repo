@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Relieving_Not_Before_Joining</fullName><active>true</active><description
+  >You cannot leave a company before joining it.</description><errorConditionFormula
+  >NOT(ISBLANK(Relieving_Date__c)) &amp;&amp; Relieving_Date__c &lt; Joining_Date__c</errorConditionFormula><errorDisplayField
+  >Relieving_Date__c</errorDisplayField><errorMessage
+  >The relieving date cannot be before the joining date.</errorMessage></ValidationRule>
