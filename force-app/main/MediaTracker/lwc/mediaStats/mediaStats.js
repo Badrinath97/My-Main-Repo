@@ -6,6 +6,8 @@ import { statusKey } from "c/mediaTrackerUtils";
  * Favorites tile work as one group of quick filters:
  *   statusselect    -> detail: { status }         ('' = all, from Total)
  *   favoritesselect -> detail: { favoritesOnly }  (toggles)
+ * The type chips filter by media type and combine with the tiles:
+ *   typeselect      -> detail: { mediaType }      ('' = all types; toggles)
  */
 export default class MediaStats extends LightningElement {
   @api stats;
@@ -13,6 +15,8 @@ export default class MediaStats extends LightningElement {
   @api activeStatus = "";
   /** True while only favorites are shown, used to highlight the Favorites tile. */
   @api favoritesOnly = false;
+  /** Currently selected media type filter, used to highlight a chip. */
+  @api activeType = "";
 
   get hasStats() {
     return Boolean(this.stats);
@@ -58,10 +62,17 @@ export default class MediaStats extends LightningElement {
   }
 
   get typeBreakdown() {
-    return (this.stats?.byType || []).map((b) => ({
-      key: b.value,
-      label: `${b.label} · ${b.count}`
-    }));
+    const active = this.activeType || "";
+    return (this.stats?.byType || []).map((b) => {
+      const isActive = b.value === active;
+      return {
+        key: b.value,
+        label: `${b.label} · ${b.count}`,
+        pressed: String(isActive),
+        title: isActive ? "Show all types" : `Show ${b.label} only`,
+        className: `chip${isActive ? " chip_active" : ""}`
+      };
+    });
   }
 
   handleTileClick(event) {
@@ -69,6 +80,14 @@ export default class MediaStats extends LightningElement {
     const next = status === this.activeStatus ? "" : status;
     this.dispatchEvent(
       new CustomEvent("statusselect", { detail: { status: next } })
+    );
+  }
+
+  handleTypeClick(event) {
+    const type = event.currentTarget.dataset.type;
+    const next = type === (this.activeType || "") ? "" : type;
+    this.dispatchEvent(
+      new CustomEvent("typeselect", { detail: { mediaType: next } })
     );
   }
 

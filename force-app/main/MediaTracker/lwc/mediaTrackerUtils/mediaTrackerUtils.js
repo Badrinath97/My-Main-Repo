@@ -98,6 +98,33 @@ export function statusPillClass(status) {
   return `pill pill_${statusKey(status)}`;
 }
 
+/**
+ * Sites that only serve images over plain http. Salesforce pages are https,
+ * so the browser blocks those images; they are loaded through the wsrv.nl
+ * image proxy instead, which serves them over https.
+ */
+const HTTP_ONLY_IMAGE_HOSTS =
+  /^(?:https?:\/\/)?((?:[\w-]+\.)*impawards\.com(?:[/?#]\S*)?)$/i;
+const IMAGE_PROXY = "https://wsrv.nl/?url=";
+
+/**
+ * "http://www.impawards.com/2026/posters/x.jpg"
+ *   -> "https://wsrv.nl/?url=www.impawards.com/2026/posters/x.jpg"
+ * Any other value (including an already-proxied link) is returned trimmed.
+ */
+export function proxyPosterUrl(url) {
+  if (url === null || url === undefined) {
+    return url;
+  }
+  const value = String(url).trim();
+  const match = HTTP_ONLY_IMAGE_HOSTS.exec(value);
+  if (!match) {
+    return value;
+  }
+  // Keep the address readable, but escape what would end wsrv's url= value.
+  return IMAGE_PROXY + match[1].replace(/[?&#]/g, encodeURIComponent);
+}
+
 const POSTER_THEMES = 6;
 
 /** Stable 0..5 theme index for a poster placeholder, so each title keeps its colour. */

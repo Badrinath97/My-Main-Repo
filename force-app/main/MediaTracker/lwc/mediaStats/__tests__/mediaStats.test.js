@@ -73,4 +73,24 @@ describe("c-media-stats", () => {
       ""
     ]);
   });
+
+  it("filters by type from a type chip and clears it on a second click", async () => {
+    const element = render();
+    const handler = jest.fn();
+    element.addEventListener("typeselect", handler);
+    const chip = () =>
+      element.shadowRoot.querySelector('button[data-type="Movie"]');
+    expect(chip().getAttribute("aria-pressed")).toBe("false");
+
+    chip().click();
+    element.activeType = "Movie";
+    await Promise.resolve();
+    expect(chip().classList).toContain("chip_active");
+    chip().click();
+
+    expect(handler.mock.calls.map((c) => c[0].detail.mediaType)).toEqual([
+      "Movie",
+      ""
+    ]);
+  });
 });

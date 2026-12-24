@@ -3,5 +3,5 @@
     <apiVersion>68.0</apiVersion>
     <isExposed>false</isExposed>
     <description
-  >Modal that shows mediaItemDetail with Edit / Open record actions. Used by mediaTracker.</description>
+  >Modal that shows mediaItemDetail with Edit / Delete actions. Used by mediaTracker.</description>
 </LightningComponentBundle>

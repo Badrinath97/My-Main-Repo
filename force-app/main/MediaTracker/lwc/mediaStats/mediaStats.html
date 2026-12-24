@@ -30,7 +30,17 @@
     </div>
     <div class="types">
       <template for:each={typeBreakdown} for:item="type">
-        <span key={type.key} class="chip">{type.label}</span>
+        <button
+          key={type.key}
+          type="button"
+          class={type.className}
+          data-type={type.key}
+          aria-pressed={type.pressed}
+          title={type.title}
+          onclick={handleTypeClick}
+        >
+          {type.label}
+        </button>
       </template>
     </div>
   </template>

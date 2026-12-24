@@ -3,6 +3,7 @@ import {
   customSeasonName,
   formatDate,
   posterTheme,
+  proxyPosterUrl,
   statusKey,
   statusPillClass
 } from "c/mediaTrackerUtils";
@@ -46,6 +47,11 @@ export default class MediaItemDetail extends LightningElement {
 
   // ------------------------------------------------------------- hero
 
+  /** Saved poster link; older impawards links go through the https proxy. */
+  get posterSrc() {
+    return proxyPosterUrl(this.item?.posterUrl);
+  }
+
   get showPoster() {
     return Boolean(this.item?.posterUrl) && !this.posterFailed;
   }
@@ -57,7 +63,7 @@ export default class MediaItemDetail extends LightningElement {
   /** Blurred copy of the poster behind the header. */
   get backdropStyle() {
     return this.showPoster
-      ? `background-image: url(${JSON.stringify(this.item.posterUrl)})`
+      ? `background-image: url(${JSON.stringify(this.posterSrc)})`
       : "";
   }
 

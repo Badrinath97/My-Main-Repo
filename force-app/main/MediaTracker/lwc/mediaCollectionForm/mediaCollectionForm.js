@@ -4,6 +4,7 @@ import saveCollection from "@salesforce/apex/MediaTrackerController.saveCollecti
 import {
   collectionOptions,
   collectionWithDescendants,
+  proxyPosterUrl,
   reduceErrors
 } from "c/mediaTrackerUtils";
 
@@ -155,6 +156,14 @@ export default class MediaCollectionForm extends LightningModal {
     this.draft = { ...this.draft, [field]: value };
   }
 
+  /** On leaving the field, impawards links are rewritten to the https proxy. */
+  handlePosterCommit() {
+    const value = proxyPosterUrl(this.draft.posterUrl);
+    if (value !== this.draft.posterUrl) {
+      this.draft = { ...this.draft, posterUrl: value };
+    }
+  }
+
   handleCancel() {
     this.close();
   }
@@ -183,7 +192,7 @@ export default class MediaCollectionForm extends LightningModal {
           collectionType: collectionType || null,
           parentId: parentId || null,
           description,
-          posterUrl
+          posterUrl: proxyPosterUrl(posterUrl) || null
         }
       });
       this.disableClose = false;

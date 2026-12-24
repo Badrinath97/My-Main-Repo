@@ -7,6 +7,7 @@ import {
   collectionOptions,
   customSeasonName,
   posterTheme,
+  proxyPosterUrl,
   reduceErrors
 } from "c/mediaTrackerUtils";
 
@@ -570,8 +571,13 @@ export default class MediaItemForm extends LightningModal {
   failedPosterUrl;
 
   get showPosterPreview() {
-    const url = this.draft.posterUrl;
+    const url = this.posterSrc;
     return Boolean(url) && url !== this.failedPosterUrl;
+  }
+
+  /** What the preview loads: the poster link, proxied when needed. */
+  get posterSrc() {
+    return proxyPosterUrl(this.draft.posterUrl);
   }
 
   /** The URL is set but the image would not load (bad link or untrusted site). */
@@ -616,7 +622,7 @@ export default class MediaItemForm extends LightningModal {
   }
 
   handlePosterError() {
-    this.failedPosterUrl = this.draft.posterUrl;
+    this.failedPosterUrl = this.posterSrc;
   }
 
   handleFavoriteToggle() {
@@ -633,6 +639,15 @@ export default class MediaItemForm extends LightningModal {
       value = null;
     }
     this.draft = { ...this.draft, [field]: value };
+  }
+
+  /** On leaving the field, impawards links are rewritten to the https proxy. */
+  handlePosterCommit(event) {
+    const field = event.target.dataset.field;
+    const value = proxyPosterUrl(this.draft[field]);
+    if (value !== this.draft[field]) {
+      this.draft = { ...this.draft, [field]: value };
+    }
   }
 
   handleNewCollectionChange(event) {
@@ -758,6 +773,7 @@ export default class MediaItemForm extends LightningModal {
     DATE_FIELDS.forEach((f) => (payload[f] = payload[f] || null));
     payload.language = payload.language || null;
     payload.platformUrl = (payload.platformUrl || "").trim() || null;
+    payload.posterUrl = proxyPosterUrl(payload.posterUrl) || null;
     // "New collection" picked but then hidden by switching type: create nothing.
     payload.collectionId =
       payload.collectionId === NEW_COLLECTION

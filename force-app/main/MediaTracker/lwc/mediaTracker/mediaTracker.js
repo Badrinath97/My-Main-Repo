@@ -1,5 +1,4 @@
 import { LightningElement, api, wire } from "lwc";
-import { NavigationMixin } from "lightning/navigation";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
 import LightningConfirm from "lightning/confirm";
 import { getObjectInfo, getPicklistValues } from "lightning/uiObjectInfoApi";
@@ -48,7 +47,7 @@ const toOptions = (data) =>
  * Drop several instances on different pages with different settings,
  * e.g. an "Anime" tab restricted via mediaTypes="Anime".
  */
-export default class MediaTracker extends NavigationMixin(LightningElement) {
+export default class MediaTracker extends LightningElement {
   @api cardTitle = "My Media Tracker";
   /** Comma-separated Media_Type__c values this instance is limited to. Blank = all. */
   @api mediaTypes = "";
@@ -416,6 +415,12 @@ export default class MediaTracker extends NavigationMixin(LightningElement) {
     this.loadItems(true);
   }
 
+  /** Type chips set the same media type filter as the All types dropdown. */
+  handleTypeSelect(event) {
+    this.filter = { ...this.filter, mediaType: event.detail.mediaType || "" };
+    this.loadItems(true);
+  }
+
   /** The Favorites tile shows every favorite, whatever its status. */
   handleFavoritesSelect(event) {
     const favoritesOnly = event.detail.favoritesOnly === true;
@@ -442,7 +447,7 @@ export default class MediaTracker extends NavigationMixin(LightningElement) {
     this.openForm();
   }
 
-  /** Opens the details window; it can lead on to Edit or the record page. */
+  /** Opens the details window; it can lead on to Edit or Delete. */
   async handleOpen(event) {
     const item = this.items.find((i) => i.id === event.detail.id);
     if (!item) {
@@ -458,15 +463,6 @@ export default class MediaTracker extends NavigationMixin(LightningElement) {
       this.openForm(item);
     } else if (action === "delete") {
       this.deleteItem(item.id);
-    } else if (action === "record") {
-      this[NavigationMixin.Navigate]({
-        type: "standard__recordPage",
-        attributes: {
-          recordId: item.id,
-          objectApiName: "Media_Item__c",
-          actionName: "view"
-        }
-      });
     }
   }
 

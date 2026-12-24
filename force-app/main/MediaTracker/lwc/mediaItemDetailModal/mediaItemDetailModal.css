@@ -1,6 +1,6 @@
 @import "c/mediaTrackerStyles";
 
-/* Record actions on the left, Close/Edit on the right. */
+/* Delete on the left, Close/Edit on the right. */
 .actions_split {
   justify-content: space-between;
 }

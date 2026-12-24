@@ -2,6 +2,7 @@ import { LightningElement, api } from "lwc";
 import {
   customSeasonName,
   posterTheme,
+  proxyPosterUrl,
   statusKey,
   statusPillClass
 } from "c/mediaTrackerUtils";
@@ -38,6 +39,11 @@ export default class MediaCard extends LightningElement {
     return `card card_${this.isGrid ? "grid" : "list"} card_${statusKey(this.item?.status)}${
       this.menuOpen ? " card_menu" : ""
     }`;
+  }
+
+  /** Saved poster link; older impawards links go through the https proxy. */
+  get posterSrc() {
+    return proxyPosterUrl(this.item?.posterUrl);
   }
 
   get showPoster() {

@@ -5,25 +5,10 @@ import getMediaItems from "@salesforce/apex/MediaTrackerController.getMediaItems
 import getStats from "@salesforce/apex/MediaTrackerController.getStats";
 import incrementProgress from "@salesforce/apex/MediaTrackerController.incrementProgress";
 import getCollections from "@salesforce/apex/MediaTrackerController.getCollections";
-import { mockNavigate } from "lightning/navigation";
 import MediaItemForm from "c/mediaItemForm";
 import MediaItemDetailModal from "c/mediaItemDetailModal";
 import deleteMediaItem from "@salesforce/apex/MediaTrackerController.deleteMediaItem";
 import LightningConfirm from "lightning/confirm";
-
-// Records every NavigationMixin.Navigate call so the test can inspect it.
-jest.mock("lightning/navigation", () => {
-  const Navigate = Symbol("Navigate");
-  const navigate = jest.fn();
-  const NavigationMixin = (Base) =>
-    class extends Base {
-      [Navigate](pageReference) {
-        navigate(pageReference);
-      }
-    };
-  NavigationMixin.Navigate = Navigate;
-  return { __esModule: true, NavigationMixin, mockNavigate: navigate };
-});
 
 jest.mock(
   "@salesforce/apex/MediaTrackerController.getTypeConfigs",
@@ -430,7 +415,7 @@ describe("c-media-tracker", () => {
     ]);
   });
 
-  it("opens the details window and continues to edit or the record page", async () => {
+  it("opens the details window and continues to edit", async () => {
     const element = render();
     await flush();
     const card = element.shadowRoot.querySelector("c-media-card");
@@ -450,18 +435,6 @@ describe("c-media-tracker", () => {
     expect(MediaItemForm.open).toHaveBeenCalledWith(
       expect.objectContaining({ item: ITEMS[0] })
     );
-
-    MediaItemDetailModal.open.mockResolvedValueOnce("record");
-    card.dispatchEvent(new CustomEvent("open", { detail: { id: "a01" } }));
-    await flush();
-    expect(mockNavigate).toHaveBeenCalledWith({
-      type: "standard__recordPage",
-      attributes: {
-        recordId: "a01",
-        objectApiName: "Media_Item__c",
-        actionName: "view"
-      }
-    });
   });
 
   it("deletes from the details window after confirmation", async () => {

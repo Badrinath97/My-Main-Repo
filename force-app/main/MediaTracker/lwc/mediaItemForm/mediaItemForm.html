@@ -22,7 +22,7 @@
           <template lwc:if={showPosterPreview}>
             <img
               class="preview"
-              src={draft.posterUrl}
+              src={posterSrc}
               alt={previewTitle}
               onerror={handlePosterError}
             />
@@ -753,6 +753,7 @@
                   aria-invalid={f.posterUrl.invalid}
                   value={v.posterUrl}
                   oninput={handleChange}
+                  onchange={handlePosterCommit}
                 />
                 <template lwc:if={f.posterUrl.error}>
                   <p class="error">{f.posterUrl.error}</p>

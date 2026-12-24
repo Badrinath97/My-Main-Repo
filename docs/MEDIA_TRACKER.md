@@ -127,7 +127,7 @@ Then open Lightning App Builder and drag **Media Tracker** onto an App, Home or 
 
 ### Viewing an item
 
-Click a card's poster or title (or press Enter on a focused poster, or choose **View details** in the card menu) to open the details window on the same page. It shows the poster, status, star rating, overall progress, key facts, a season table with per-season progress and airing dates, the related movies and notes. From there, **Edit** opens the form and **Open record page** goes to the standard record. Fields hidden for a type in the form are hidden in the details window too. When an item has a **Platform link**, the platform name is a link that opens that page in a new tab.
+Click a card's poster or title (or press Enter on a focused poster, or choose **View details** in the card menu) to open the details window on the same page. It shows the poster, status, star rating, overall progress, key facts, a season table with per-season progress and airing dates, the related movies and notes. From there, **Edit** opens the form and **Delete** removes the item after a confirmation. Fields hidden for a type in the form are hidden in the details window too. When an item has a **Platform link**, the platform name is a link that opens that page in a new tab.
 
 Movies show an **Aired date** instead of Started / Completed. It is an opt-in field: a type shows it only when its config lists `airedDate` in **Extra Form Fields** (Movie does; add it to Documentary the same way). When Release year is left blank, Apex fills it from the aired date.
 

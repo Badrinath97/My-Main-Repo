@@ -1,5 +1,5 @@
 import { LightningElement, api } from "lwc";
-import { posterTheme } from "c/mediaTrackerUtils";
+import { posterTheme, proxyPosterUrl } from "c/mediaTrackerUtils";
 
 /**
  * Presentational list of collections (franchises, universes, series), shown
@@ -97,6 +97,7 @@ export default class MediaCollectionList extends LightningElement {
           expanded: String(expanded),
           toggleIcon: expanded ? "utility:chevrondown" : "utility:chevronright",
           toggleLabel: `${expanded ? "Collapse" : "Expand"} ${name}`,
+          posterSrc: proxyPosterUrl(c.posterUrl),
           showPoster: Boolean(c.posterUrl) && !this.failedPosterIds.has(c.id),
           placeholderClass: `thumb thumb_placeholder theme_${posterTheme(name)}`,
           percent,
