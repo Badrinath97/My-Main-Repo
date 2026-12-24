@@ -11,6 +11,8 @@ public with sharing class MediaCollectionService {
   private static MediaCollectionSelector collectionSelector = new MediaCollectionSelector();
   @TestVisible
   private static MediaItemSelector itemSelector = new MediaItemSelector();
+  @TestVisible
+  private static MediaSeasonSelector seasonSelector = new MediaSeasonSelector();
 
   public class MediaCollectionException extends Exception {
   }
@@ -20,7 +22,8 @@ public with sharing class MediaCollectionService {
   /**
    * The running user's collections in tree order: each collection is
    * followed by its sub-collections, siblings sorted by name. Counts include
-   * items of every sub-collection.
+   * items of every sub-collection, plus seasons filed under a collection of
+   * their own (each counts as one entry, completed when fully watched).
    */
   public static List<MediaCollectionData> getCollections() {
     Tree tree = new Tree(collectionSelector.selectAll());
@@ -36,6 +39,19 @@ public with sharing class MediaCollectionService {
       node.itemCount += count;
       if ((String) ar.get('st') == MediaItemService.STATUS_COMPLETED) {
         node.completedCount += count;
+      }
+    }
+    for (Media_Season__c season : seasonSelector.selectWithOwnCollection()) {
+      MediaCollectionData node = tree.byId.get(season.Collection__c);
+      if (node == null) {
+        continue;
+      }
+      node.itemCount++;
+      if (
+        season.Episode_Count__c != null &&
+        (season.Episodes_Watched__c ?? 0) >= season.Episode_Count__c
+      ) {
+        node.completedCount++;
       }
     }
     return tree.ordered();

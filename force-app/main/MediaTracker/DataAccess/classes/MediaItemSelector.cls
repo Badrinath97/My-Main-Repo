@@ -35,7 +35,7 @@ public inherited sharing class MediaItemSelector {
 
   /** Child seasons and movies, ordered, so each item arrives with them in one query. */
   @TestVisible
-  private static final String SEASON_SUBQUERY = '(SELECT Id, Name, Entry_Type__c, Season_Number__c, Episode_Count__c, Episodes_Watched__c, Aired_Date__c, Completed_Date__c FROM Media_Seasons__r ORDER BY Season_Number__c ASC)';
+  private static final String SEASON_SUBQUERY = '(SELECT Id, Name, Entry_Type__c, Season_Number__c, Episode_Count__c, Episodes_Watched__c, Aired_Date__c, Completed_Date__c, Collection__c, Collection__r.Name, Collection_Order__c FROM Media_Seasons__r ORDER BY Season_Number__c ASC)';
 
   private static String selectClause() {
     return 'SELECT ' + String.join(FIELDS, ', ') + ', ' + SEASON_SUBQUERY;
@@ -178,6 +178,42 @@ public inherited sharing class MediaItemSelector {
     ];
   }
 
+  /** Season lookups per collection set, cached for the transaction. */
+  private static final Map<String, Set<Id>> SEASON_ITEM_IDS = new Map<String, Set<Id>>();
+
+  private static Set<Id> itemIdsWithSeasonsIn(List<Id> collectionIds) {
+    List<String> keys = new List<String>();
+    for (Id collectionId : collectionIds) {
+      keys.add(collectionId);
+    }
+    keys.sort();
+    String key = String.join(keys, ',');
+    if (!SEASON_ITEM_IDS.containsKey(key)) {
+      SEASON_ITEM_IDS.put(
+        key,
+        new MediaSeasonSelector()
+          .selectItemIdsByCollections(new Set<Id>(collectionIds))
+      );
+    }
+    return SEASON_ITEM_IDS.get(key);
+  }
+
+  /**
+   * Every item matching the filter, ignoring paging, up to the SOQL OFFSET
+   * limit. Used when the order can't be expressed in SOQL.
+   */
+  public List<Media_Item__c> selectAllByFilter(MediaFilterData filter) {
+    Map<String, Object> binds = new Map<String, Object>();
+    String soql =
+      selectClause() +
+      ' FROM Media_Item__c' +
+      buildWhereClause(filter, binds) +
+      buildOrderBy(filter) +
+      ' LIMIT ' +
+      MediaFilterData.MAX_OFFSET;
+    return Database.queryWithBinds(soql, binds, AccessLevel.USER_MODE);
+  }
+
   @TestVisible
   private static String buildWhereClause(
     MediaFilterData filter,
@@ -199,8 +235,13 @@ public inherited sharing class MediaItemSelector {
       binds.put('languages', filter.languages);
     }
     if (!filter.collectionIds.isEmpty()) {
-      conditions.add('Collection__c IN :collectionIds');
+      // An item also belongs to a collection that one of its seasons is
+      // filed under (SOQL does not allow a semi-join inside OR).
+      conditions.add(
+        '(Collection__c IN :collectionIds OR Id IN :seasonItemIds)'
+      );
       binds.put('collectionIds', filter.collectionIds);
+      binds.put('seasonItemIds', itemIdsWithSeasonsIn(filter.collectionIds));
     }
     if (filter.favoritesOnly) {
       conditions.add('Is_Favorite__c = true');

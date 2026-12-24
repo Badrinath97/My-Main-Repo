@@ -256,6 +256,51 @@
                         </template>
                       </label>
                     </template>
+                    <template lwc:if={visible.collection}>
+                      <label class="cell cell_collection field">
+                        <span class="label">Collection</span>
+                        <span class="select">
+                          <select
+                            class="input"
+                            title="Pick a collection only when this season belongs to a different one than the show, e.g. a later phase."
+                            data-index={row.index}
+                            data-season-field="collectionId"
+                            onchange={handleSeasonChange}
+                          >
+                            <template
+                              for:each={row.collectionOptions}
+                              for:item="opt"
+                            >
+                              <option
+                                key={opt.value}
+                                value={opt.value}
+                                selected={opt.selected}
+                              >
+                                {opt.label}
+                              </option>
+                            </template>
+                          </select>
+                        </span>
+                      </label>
+                      <template lwc:if={row.hasCollection}>
+                        <label class={row.orderCls}>
+                          <span class="label">Order</span>
+                          <input
+                            class="input"
+                            type="number"
+                            min="0"
+                            title="Position of this season in its collection."
+                            data-index={row.index}
+                            data-season-field="collectionOrder"
+                            value={row.orderValue}
+                            oninput={handleSeasonChange}
+                          />
+                          <template lwc:if={row.orderError}>
+                            <span class="error">{row.orderError}</span>
+                          </template>
+                        </label>
+                      </template>
+                    </template>
                     <button
                       type="button"
                       class="season-remove gloss gloss_small gloss_danger"
@@ -274,6 +319,10 @@
                 <p class="help">
                   {seasonSummary}. Leave Episodes blank while a season is still
                   airing.
+                  <template lwc:if={visible.collection}>
+                    Set a season's Collection only when it belongs to a
+                    different one than the show.
+                  </template>
                 </p>
               </template>
               <template lwc:else>

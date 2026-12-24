@@ -340,6 +340,12 @@ export default class MediaItemForm extends LightningModal {
     ) {
       errors.watched = `Max ${s.episodeCount}.`;
     }
+    if (this.visible.collection && s.collectionId) {
+      const order = negativeError(s.collectionOrder);
+      if (order) {
+        errors.order = order;
+      }
+    }
     if (
       this.visible.seasonAiredDate &&
       this.visible.seasonCompletedDate &&
@@ -479,6 +485,14 @@ export default class MediaItemForm extends LightningModal {
         countError: e.count,
         watchedError: e.watched,
         completedError: e.completed,
+        orderError: e.order,
+        hasCollection: Boolean(season.collectionId),
+        orderValue: season.collectionOrder ?? "",
+        collectionOptions: withSelected(
+          this.seasonCollectionOptions,
+          season.collectionId || NONE
+        ),
+        orderCls: cellClass("cell_count", e.order),
         numberCls: cellClass("cell_number", e.number),
         nameCls: cellClass("cell_name"),
         countCls: cellClass("cell_count", e.count),
@@ -487,6 +501,14 @@ export default class MediaItemForm extends LightningModal {
         completedCls: cellClass("cell_date", e.completed)
       };
     });
+  }
+
+  /** A season can sit in another collection than the show (e.g. a later phase). */
+  get seasonCollectionOptions() {
+    return [
+      { label: "Same as show", value: NONE },
+      ...collectionOptions(this.collections)
+    ];
   }
 
   get seasonSummary() {
@@ -684,7 +706,14 @@ export default class MediaItemForm extends LightningModal {
     const index = Number(event.target.dataset.index);
     const field = event.target.dataset.seasonField;
     const seasons = [...this.draft.seasons];
-    seasons[index] = { ...seasons[index], [field]: event.target.value };
+    const value = event.target.value;
+    const change = { [field]: value };
+    if (field === "collectionId" && (value === NONE || value === "")) {
+      // "Same as show": the season has no collection or order of its own.
+      change.collectionId = null;
+      change.collectionOrder = null;
+    }
+    seasons[index] = { ...seasons[index], ...change };
     this.draft = { ...this.draft, seasons };
   }
 
@@ -797,7 +826,12 @@ export default class MediaItemForm extends LightningModal {
         episodeCount: toNumber(s.episodeCount, true),
         episodesWatched: toNumber(s.episodesWatched, true) ?? 0,
         airedDate: s.airedDate || null,
-        completedDate: s.completedDate || null
+        completedDate: s.completedDate || null,
+        // Hidden collection fields for this type: keep what was saved.
+        collectionId: s.collectionId || null,
+        collectionOrder: s.collectionId
+          ? toNumber(s.collectionOrder, true)
+          : null
       }));
     } else {
       delete payload.seasons;

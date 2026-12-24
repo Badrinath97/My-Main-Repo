@@ -104,6 +104,11 @@ mediaTrackerUtils / Styles (shared)     ▼
 - Collections work for **every** media type (MCU films and series, a book saga, a game franchise).
 - Filtering by a collection **includes its sub-collections**, so MCU shows Infinity Saga titles too. Picking a collection switches the sort to **Collection order**: grouped by collection, then by Order in Collection, then by release year.
 - The collections view shows each collection's item and completed counts, **rolled up** from its sub-collections.
+- **Seasons in another collection:** a season can have its own **Collection** and **Order in Collection** (`Media_Season__c.Collection__c` / `Collection_Order__c`) when it belongs somewhere other than the show. Example: _What If...?_ is in Phase 4 (#5) and Season 1 follows it, while Seasons 2 and 3 are set to Phase 5 (#3, #4). Blank = same as the show.
+  - Filtering by Phase 5 lists the show **once**, placed by its earliest Phase 5 season. Phase 4 still lists it through the show's own collection.
+  - Each such season counts as one entry in its collection's counts (completed when every episode is watched).
+  - The details window marks those seasons with a chip ("Phase 5 #3"); the card's collection chip still shows the show's own collection.
+  - Order in Collection is cleared when a season has no collection of its own. Season collections must be the running user's own.
 - A collection can't be moved inside itself or one of its own sub-collections.
 - Deleting a collection **keeps its titles** (they leave the collection) and moves its sub-collections to the top level.
 - Items can only be added to the running user's own collections.
@@ -112,7 +117,7 @@ mediaTrackerUtils / Styles (shared)     ▼
 ### Using collections in the tracker
 
 - **Create:** click the **Collections** view button (layers icon) → **New collection**, or choose **+ New collection...** in an item's Collection field to create it while saving the item.
-- **Assign:** edit a title and set **Collection** and **Order** (e.g. Iron Man = 1).
+- **Assign:** edit a title and set **Collection** and **Order** (e.g. Iron Man = 1). In a season row, pick a **Collection** only when that season belongs to a different one than the show (it defaults to _Same as show_); an **Order** box then appears.
 - **Browse:** click a collection in the Collections view, use the **Collection** filter, or click the collection chip on any card ("Infinity Saga #3").
 - **Language:** set it on the item form; filter with the **Language** filter. It shows in the card subtitle.
 

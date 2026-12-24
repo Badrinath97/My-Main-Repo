@@ -239,9 +239,27 @@ export default class MediaItemDetail extends LightningElement {
         completed: formatDate(s.completedDate) || (known ? "—" : "Airing"),
         rowClass: isCurrent && !s.isComplete ? "row row_current" : "row",
         isComplete: s.isComplete === true,
-        isCurrent: isCurrent && !s.isComplete
+        isCurrent: isCurrent && !s.isComplete,
+        // Only seasons filed under a collection other than the show's.
+        collectionLabel: this.seasonCollectionLabel(s),
+        collectionTitle: s.collectionName
+          ? `This season belongs to ${s.collectionName}`
+          : ""
       };
     });
+  }
+
+  /** "Phase 5 #3", or "" when the season has no collection of its own. */
+  seasonCollectionLabel(season) {
+    if (!season.collectionId || !this.isVisible("collection")) {
+      return "";
+    }
+    const name = season.collectionName || "Other collection";
+    const order =
+      season.collectionOrder === null || season.collectionOrder === undefined
+        ? ""
+        : ` #${season.collectionOrder}`;
+    return `${name}${order}`;
   }
 
   // ----------------------------------------------------------- movies

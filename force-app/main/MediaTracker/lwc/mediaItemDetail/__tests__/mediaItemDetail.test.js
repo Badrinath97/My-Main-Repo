@@ -252,4 +252,35 @@ describe("c-media-item-detail", () => {
     expect(labels).not.toContain("Started");
     expect(labels).not.toContain("Completed");
   });
+
+  it("marks seasons filed under a different collection than the show", () => {
+    const tv = { ...ANIME, value: "TV Series", hiddenFields: [] };
+    const whatIf = {
+      ...NARUTO,
+      mediaType: "TV Series",
+      collectionName: "Phase 4",
+      seasons: [
+        { ...NARUTO.seasons[0], collectionId: null },
+        {
+          ...NARUTO.seasons[1],
+          collectionId: "c05",
+          collectionName: "Phase 5",
+          collectionOrder: 3
+        }
+      ]
+    };
+    const element = render(whatIf, tv);
+    const chips = element.shadowRoot.querySelectorAll(
+      '[data-id="season-collection"]'
+    );
+    expect(chips.length).toBe(1);
+    expect(chips[0].textContent).toBe("Phase 5 #3");
+
+    // Types that hide collections don't show the chip either.
+    document.body.removeChild(element);
+    const anime = render(whatIf, ANIME);
+    expect(
+      anime.shadowRoot.querySelectorAll('[data-id="season-collection"]').length
+    ).toBe(0);
+  });
 });

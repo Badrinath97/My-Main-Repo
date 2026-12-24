@@ -35,13 +35,146 @@ public with sharing class MediaItemService {
         )
       );
     }
-    List<Media_Item__c> records = itemSelector.selectByFilter(normalized);
+    List<Media_Item__c> records = sortsBySeasonCollections(normalized)
+      ? pageInCollectionOrder(normalized)
+      : itemSelector.selectByFilter(normalized);
     Integer totalCount = itemSelector.countByFilter(normalized);
     return new MediaPageData(
       MediaItemData.fromRecords(records),
       totalCount,
       normalized.pageOffset
     );
+  }
+
+  /**
+   * Collection order with a collection picked: an item can be in it through
+   * one of its seasons (e.g. What If...? Season 2 in Phase 5), and then its
+   * place comes from that season. SOQL can't sort that way, so the matching
+   * items are sorted here and the page is cut out afterwards.
+   */
+  private static Boolean sortsBySeasonCollections(MediaFilterData filter) {
+    return filter.sortBy == 'collectionOrder' &&
+      !filter.collectionIds.isEmpty();
+  }
+
+  private static List<Media_Item__c> pageInCollectionOrder(
+    MediaFilterData filter
+  ) {
+    Set<Id> scope = new Set<Id>(filter.collectionIds);
+    List<CollectionPlace> places = new List<CollectionPlace>();
+    for (Media_Item__c rec : itemSelector.selectAllByFilter(filter)) {
+      places.add(
+        new CollectionPlace(rec, scope, filter.sortDirection == 'ASC')
+      );
+    }
+    places.sort();
+    List<Media_Item__c> page = new List<Media_Item__c>();
+    Integer last = Math.min(places.size(), filter.pageOffset + filter.pageSize);
+    for (Integer i = filter.pageOffset; i < last; i++) {
+      page.add(places[i].rec);
+    }
+    return page;
+  }
+
+  /** Where an item sits inside the picked collections: its own entry or its earliest season's. */
+  @TestVisible
+  private class CollectionPlace implements Comparable {
+    public final Media_Item__c rec;
+    @TestVisible
+    private String collectionName;
+    @TestVisible
+    private Decimal position;
+    private final Boolean ascending;
+
+    public CollectionPlace(
+      Media_Item__c rec,
+      Set<Id> scope,
+      Boolean ascending
+    ) {
+      this.rec = rec;
+      this.ascending = ascending;
+      if (scope.contains(rec.Collection__c)) {
+        consider(rec.Collection__r?.Name, rec.Collection_Order__c);
+      }
+      for (
+        Media_Season__c season : rec.Media_Seasons__r ??
+          new List<Media_Season__c>()
+      ) {
+        if (scope.contains(season.Collection__c)) {
+          consider(season.Collection__r?.Name, season.Collection_Order__c);
+        }
+      }
+    }
+
+    private void consider(String name, Decimal order) {
+      String candidate = name ?? '';
+      if (
+        collectionName == null ||
+        compareValues(candidate, order, collectionName, position) < 0
+      ) {
+        collectionName = candidate;
+        position = order;
+      }
+    }
+
+    public Integer compareTo(Object other) {
+      CollectionPlace that = (CollectionPlace) other;
+      Integer result = compareValues(
+        collectionName,
+        position,
+        that.collectionName,
+        that.position
+      );
+      if (result == 0) {
+        result = compareNullsLast(
+          rec.Release_Year__c,
+          that.rec.Release_Year__c
+        );
+      }
+      if (result != 0) {
+        return ascending ? result : -result;
+      }
+      // Stable paging: Id ascending, whatever the direction.
+      return String.valueOf(rec.Id).compareTo(String.valueOf(that.rec.Id));
+    }
+  }
+
+  private static Integer compareValues(
+    String nameA,
+    Decimal orderA,
+    String nameB,
+    Decimal orderB
+  ) {
+    Integer byName = (nameA ?? '')
+      .toLowerCase()
+      .compareTo((nameB ?? '').toLowerCase());
+    return byName != 0 ? byName : compareNullsLast(orderA, orderB);
+  }
+
+  private static Integer compareNullsLast(Decimal a, Decimal b) {
+    if (a == b) {
+      return 0;
+    }
+    if (a == null) {
+      return 1;
+    }
+    if (b == null) {
+      return -1;
+    }
+    return a < b ? -1 : 1;
+  }
+
+  /** A season can sit in its own collection, which must also be the user's. */
+  private static void requireSeasonCollections(List<MediaSeasonData> seasons) {
+    Set<Id> collectionIds = new Set<Id>();
+    for (MediaSeasonData season : seasons ?? new List<MediaSeasonData>()) {
+      if (season?.collectionId != null) {
+        collectionIds.add(season.collectionId);
+      }
+    }
+    for (Id collectionId : collectionIds) {
+      MediaCollectionService.requireCollection(collectionId);
+    }
   }
 
   public static MediaItemData getMediaItem(Id recordId) {
@@ -147,6 +280,7 @@ public with sharing class MediaItemService {
     if (item.collectionId != null) {
       MediaCollectionService.requireCollection(item.collectionId); // must be one of the user's collections
     }
+    requireSeasonCollections(item.seasons);
 
     Media_Item__c rec = item.toRecord();
     if (String.isBlank(rec.Status__c)) {

@@ -225,6 +225,11 @@
   flex: 0 1 10rem;
 }
 
+.cell_collection {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
 .cell .error {
   display: block;
 }

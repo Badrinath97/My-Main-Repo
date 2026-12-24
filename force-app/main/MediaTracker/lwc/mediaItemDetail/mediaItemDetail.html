@@ -118,6 +118,14 @@
                     alternative-text="Finished"
                   ></lightning-icon>
                 </template>
+                <template lwc:if={season.collectionLabel}>
+                  <span
+                    class="coll"
+                    data-id="season-collection"
+                    title={season.collectionTitle}
+                    >{season.collectionLabel}</span
+                  >
+                </template>
               </span>
               <span class="col_progress">
                 <span class="episodes">{season.episodes}</span>

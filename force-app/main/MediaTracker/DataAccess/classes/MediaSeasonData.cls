@@ -29,6 +29,19 @@ public class MediaSeasonData {
   /** Season: finished airing (blank while airing). Always blank for movies. */
   @AuraEnabled
   public Date completedDate { get; set; }
+  /**
+   * Collection this entry belongs to when it differs from the item's, e.g.
+   * What If...? Season 2 in Phase 5 while the show is in Phase 4.
+   * Blank = same collection as the item.
+   */
+  @AuraEnabled
+  public Id collectionId { get; set; }
+  /** Read-only: name of collectionId (ignored when saving). */
+  @AuraEnabled
+  public String collectionName { get; set; }
+  /** Position within collectionId; ignored without a collection. */
+  @AuraEnabled
+  public Integer collectionOrder { get; set; }
 
   public MediaSeasonData() {
     this.episodesWatched = 0;
@@ -44,6 +57,9 @@ public class MediaSeasonData {
     this.episodesWatched = toInteger(rec.Episodes_Watched__c) ?? 0;
     this.airedDate = rec.Aired_Date__c;
     this.completedDate = rec.Completed_Date__c;
+    this.collectionId = rec.Collection__c;
+    this.collectionName = rec.Collection__r?.Name;
+    this.collectionOrder = toInteger(rec.Collection_Order__c);
     this.isComplete =
       this.episodeCount != null &&
       this.episodesWatched >= this.episodeCount;
@@ -68,7 +84,11 @@ public class MediaSeasonData {
       Episode_Count__c = movie ? 1 : this.episodeCount,
       Episodes_Watched__c = movie ? Math.min(1, Math.max(0, watched)) : watched,
       Aired_Date__c = this.airedDate,
-      Completed_Date__c = movie ? null : this.completedDate
+      Completed_Date__c = movie ? null : this.completedDate,
+      Collection__c = this.collectionId,
+      Collection_Order__c = this.collectionId == null
+        ? null
+        : this.collectionOrder
     );
     if (this.id == null) {
       rec.Media_Item__c = mediaItemId;
