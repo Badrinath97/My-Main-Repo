@@ -289,6 +289,28 @@ describe("withDraft", () => {
   });
 });
 
+describe("computeKinship far away", () => {
+  it("keeps everyone linked, however many links away", () => {
+    // me -> father -> his father -> ... ten generations up, then one child down.
+    const people = [
+      person("me", M, "2000-01-01", { relationship: "Self", fatherId: "g1" })
+    ];
+    for (let i = 1; i <= 10; i++) {
+      people.push(
+        person(`g${i}`, M, `${1990 - i * 25}-01-01`, {
+          fatherId: i < 10 ? `g${i + 1}` : null
+        })
+      );
+    }
+    people.push(person("far", F, "1800-01-01", { motherId: "farMom" }));
+    people.push(person("farMom", F, "1780-01-01", { spouseId: "g10" }));
+    const result = computeKinship(people);
+    expect(result.get("g10").connected).toBe(true);
+    expect(result.get("far").connected).toBe(true);
+    expect(result.get("far").generation).toBe(9);
+  });
+});
+
 describe("relationBetween", () => {
   it("names siblings both ways from their birth dates", () => {
     const rel = relationBetween(FAMILY, "akka", "charan");

@@ -31,10 +31,11 @@ export const NOT_FAMILY = ["Friend", "Colleague", "Pet", "Other"];
 /** Id used for a person who is being added and has no record Id yet. */
 export const DRAFT_ID = "__draft__";
 
-// Longest chain followed; anything further away is "not connected".
-const MAX_STEPS = 8;
-// Two relatives can be further apart than either is from me (e.g. through me).
-const PAIR_MAX_STEPS = 2 * MAX_STEPS;
+// No limit on how far a chain may go: everyone linked to me by any chain of
+// Father / Mother / Spouse links is family and belongs in the tree. The
+// search visits each person once, so it always ends. (An earlier limit of 8
+// links left out people such as a great-uncle's wife's sister's children.)
+const MAX_STEPS = Infinity;
 
 // key -> [English, Telugu, Relationship__c category for lists and colours]
 const TERMS = {
@@ -263,11 +264,11 @@ export function relationBetween(people, aId, bId) {
   if (!graph.byId.has(aId) || !graph.byId.has(bId) || aId === bId) {
     return { connected: false };
   }
-  const fromA = chainsFrom(graph, aId, PAIR_MAX_STEPS);
+  const fromA = chainsFrom(graph, aId, MAX_STEPS);
   if (!fromA.has(bId)) {
     return { connected: false };
   }
-  const fromB = chainsFrom(graph, bId, PAIR_MAX_STEPS);
+  const fromB = chainsFrom(graph, bId, MAX_STEPS);
   const forward = fromA.get(bId);
   return {
     connected: true,
