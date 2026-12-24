@@ -74,6 +74,18 @@
 lightning-combobox,
 lightning-button-menu {
   color: #181818;
+  /*
+   * Solid surfaces for the open dropdown / menu. The page shell sets the
+   * SLDS surface hooks to transparent so the card shows the black shell;
+   * the SLDS 2 dark theme draws dropdown panels from the same hooks, so
+   * without this the option list was see-through over the page. Hooks are
+   * inherited, so resetting them here covers just these components.
+   */
+  --slds-g-color-surface-1: #18181b;
+  --slds-g-color-surface-2: #18181b;
+  --slds-g-color-surface-container-1: #18181b;
+  --slds-g-color-surface-container-2: #27272a;
+  --slds-g-color-surface-container-3: #3f3f46;
 }
 
 /* ------------------------------------------------------------- glass */
