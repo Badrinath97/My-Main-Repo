@@ -320,6 +320,16 @@
   position: absolute;
   inset: 0;
   overflow: visible;
+  pointer-events: none;
+}
+
+/* A wide invisible copy of each connector, so a line is easy to point at. */
+.wire-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
 }
 
 /* Family connectors: the colour comes from the layout, one per family. */
@@ -341,13 +351,45 @@
 }
 
 .wire_dim {
-  opacity: 0.12;
+  opacity: 0.06;
 }
 
-.wire_couple {
-  stroke: rgba(251, 113, 133, 0.75);
-  stroke-width: 2;
-  stroke-dasharray: 4 4;
+/* ------------------------------------------------------------- couples */
+
+/* One frame round a married couple's two halves. */
+.ft-couple {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 1.05rem;
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  background: rgba(251, 113, 133, 0.06);
+  box-shadow: 0 0 18px -6px rgba(251, 113, 133, 0.45);
+  transition: opacity 0.15s;
+}
+
+.ft-couple__ring {
+  position: absolute;
+  top: -0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  font-size: 0.625rem;
+  background: #1c1c20;
+  border: 1px solid rgba(251, 113, 133, 0.6);
+  z-index: 2;
+}
+
+.ft-couple_on {
+  border-color: rgba(251, 113, 133, 0.9);
+  box-shadow: 0 0 22px -4px rgba(251, 113, 133, 0.7);
+}
+
+.ft-couple_dim {
+  opacity: 0.12;
 }
 
 .row-label {
@@ -374,11 +416,10 @@
   position: absolute;
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.1rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.875rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.75rem;
+  border-radius: 0.8rem;
   border: 1px solid rgba(var(--tone-rgb), 0.4);
   border-top: 3px solid var(--tone);
   background:
@@ -390,14 +431,16 @@
     ),
     linear-gradient(160deg, #1c1c20, #0e0e11);
   box-shadow: 0 10px 24px -14px rgba(var(--tone-rgb), 0.7);
-  overflow: hidden;
-}
-
-.node {
+  cursor: pointer;
   transition:
     opacity 0.15s,
-    transform 0.15s;
-  cursor: default;
+    filter 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.node:hover {
+  border-color: rgba(var(--tone-rgb), 0.75);
 }
 
 .node:focus-visible {
@@ -405,20 +448,45 @@
   outline-offset: 3px;
 }
 
-/* Pointing at someone: their family stays bright, the rest fades. */
-.node_dim {
-  opacity: 0.3;
+/* A couple's tile: two halves split by a dashed line. */
+.node.node_pair_l {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: 1px dashed rgba(251, 113, 133, 0.55);
+}
+
+.node.node_pair_r {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+}
+
+/*
+ * Pointing at someone (or a line): their family stays bright and the rest
+ * fades right back, so the eye goes to the highlighted people.
+ */
+.node.node_dim {
+  opacity: 0.14;
+  filter: grayscale(1);
+}
+
+.node.node_related {
+  box-shadow:
+    0 0 0 1px rgba(var(--tone-rgb), 0.7),
+    0 0 20px -4px rgba(var(--tone-rgb), 0.75);
 }
 
 .node_focus {
   transform: translateY(-2px);
 }
 
-/* Find relation: cards are clickable; the two picks and the path between them stand out. */
-.node_pickable {
-  cursor: pointer;
+.node.node_selected {
+  box-shadow:
+    0 0 0 2px rgba(var(--violet-rgb), 0.95),
+    0 0 24px -4px rgba(var(--violet-rgb), 0.8);
 }
 
+/* Find relation: the two picks and the path between them stand out. */
 .node_pickable:hover {
   transform: translateY(-2px);
 }
@@ -441,17 +509,18 @@
 
 .node > .node__badge {
   position: absolute;
-  top: 0.4rem;
-  right: 0.5rem;
-  width: 1.4rem;
-  height: 1.4rem;
+  top: 50%;
+  right: 0.4rem;
+  transform: translateY(-50%);
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
   font-size: 0.6875rem;
   font-weight: 800;
   color: #111;
-  overflow: visible;
+  z-index: 3;
 }
 
 .node__badge_a {
@@ -466,12 +535,50 @@
   background: #fbbf24;
 }
 
+/*
+ * Gender: a small blue ♂ or pink ♀ bubble on the tile's top edge, right
+ * where the branch from the parents lands.
+ */
+.node__gender {
+  position: absolute;
+  top: -0.62rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  background: #111114;
+  z-index: 2;
+}
+
+.node__gender_male {
+  color: #7dd3fc;
+  border: 1.5px solid #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+}
+
+.node__gender_female {
+  color: #f9a8d4;
+  border: 1.5px solid #f472b6;
+  box-shadow: 0 0 8px rgba(244, 114, 182, 0.45);
+}
+
 /* Passed away: greyed, so the living stand out. */
 .node_deceased {
   --tone: #a1a1aa;
   --tone-rgb: 161, 161, 170;
   border-top-style: double;
   filter: saturate(0.5);
+}
+
+.node_deceased .node__name::before {
+  content: "🕯️ ";
+  font-size: 0.75rem;
 }
 
 .node_me {
@@ -482,32 +589,135 @@
     0 14px 30px -12px rgba(var(--tone-rgb), 0.9);
 }
 
-.node > span {
+.node__name {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.node__name {
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--ink);
 }
 
-.node__te {
+/* Birth order among brothers and sisters: 1st is the eldest. */
+.node__rank {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.625rem;
   font-weight: 700;
-  font-size: 0.8125rem;
+  color: var(--tone);
+  background: rgba(var(--tone-rgb), 0.14);
+  border: 1px solid rgba(var(--tone-rgb), 0.35);
+}
+
+/* --------------------------------------------------------- details card */
+
+.ft-card {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(var(--tone-rgb), 0.5);
+  border-top: 4px solid var(--tone);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09),
+      rgba(255, 255, 255, 0.02) 40%,
+      transparent 42%
+    ),
+    linear-gradient(160deg, #202026, #0d0d10);
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 12px 32px -14px rgba(var(--tone-rgb), 0.8);
+  cursor: default;
+  animation: ft-card-in 0.14s ease-out;
+}
+
+.ft-card_above {
+  transform: translateY(-100%);
+}
+
+@keyframes ft-card-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ft-card__close {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ft-card__close:hover {
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.ft-card p {
+  margin: 0;
+}
+
+.ft-card__name {
+  padding-right: 1.8rem;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.ft-card__te {
+  font-weight: 700;
+  font-size: 0.9375rem;
   color: var(--tone);
 }
 
-.node__en {
-  font-size: 0.6875rem;
+.ft-card__en {
+  font-size: 0.75rem;
   color: var(--ink-soft);
 }
 
-.node__age {
-  font-size: 0.6875rem;
+.ft-card__facts {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.5rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+}
+
+.ft-card__fact {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.ft-card__fact dt {
   color: var(--ink-faint);
+}
+
+.ft-card__fact dd {
+  margin: 0;
+  color: var(--ink);
 }
 
 /* --------------------------------------------------------------- legend */
@@ -532,8 +742,19 @@
   border-top: 2px solid #38bdf8;
 }
 
-.legend__line_couple {
-  border-top: 2px dashed rgba(251, 113, 133, 0.8);
+.legend__pair {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.1rem;
+  border-radius: 0.35rem;
+  font-size: 0.625rem;
+  border: 1px solid rgba(251, 113, 133, 0.6);
+}
+
+.node__gender.legend__gender {
+  position: static;
+  transform: none;
 }
 
 /* -------------------------------------------------------------- outside */
@@ -585,10 +806,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .node,
-  .wire {
+  .wire,
+  .ft-couple {
     transition: none;
   }
-  .node_focus {
+  .ft-card {
+    animation: none;
+  }
+  .node_focus,
+  .node_pickable:hover {
     transform: none;
   }
 }

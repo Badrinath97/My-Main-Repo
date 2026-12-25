@@ -159,6 +159,7 @@
         class="ft-viewport"
         tabindex="0"
         aria-label="Family tree, scroll to explore"
+        onclick={handleViewportClick}
       >
         <div class="ft-sizer" style={sizerStyle}>
           <div class="ft-canvas" style={canvasStyle}>
@@ -176,17 +177,29 @@
                   d={l.d}
                 ></path>
               </template>
-              <template for:each={couples} for:item="c">
-                <line
-                  key={c.key}
-                  class={c.wireClass}
-                  x1={c.x1}
-                  x2={c.x2}
-                  y1={c.y}
-                  y2={c.y}
-                ></line>
+              <template for:each={links} for:item="l">
+                <path
+                  key={l.hitKey}
+                  class="wire-hit"
+                  d={l.d}
+                  data-key={l.key}
+                  onmouseenter={handleLinkEnter}
+                  onmouseleave={handleLinkLeave}
+                ></path>
               </template>
             </svg>
+
+            <template for:each={couples} for:item="c">
+              <div
+                key={c.key}
+                class={c.frameClass}
+                style={c.style}
+                data-couple={c.key}
+                aria-hidden="true"
+              >
+                <span class="ft-couple__ring">💍</span>
+              </div>
+            </template>
 
             <template for:each={model.rows} for:item="r">
               <span key={r.key} class="row-label" style={r.style}
@@ -215,16 +228,72 @@
                       >{n.badge}</span
                     >
                   </template>
-                  <span class="node__name">{n.name}</span>
-                  <template lwc:if={n.hasTelugu}>
-                    <span class="node__te">{n.telugu}</span>
+                  <template lwc:if={n.genderMark}>
+                    <span class={n.genderClass} aria-hidden="true"
+                      >{n.genderMark}</span
+                    >
                   </template>
-                  <span class="node__en">{n.english}</span>
-                  <span class="node__age">{n.ageLabel}</span>
+                  <span class="node__name">{n.name}</span>
+                  <template lwc:if={n.rankLabel}>
+                    <span class="node__rank" title="Birth order"
+                      >{n.rankLabel}</span
+                    >
+                  </template>
                 </li>
               </template>
             </ul>
           </div>
+
+          <template lwc:if={detail}>
+            <div
+              class={detail.cardClass}
+              style={detail.style}
+              data-id="card"
+              role="dialog"
+              aria-label={detail.name}
+            >
+              <button
+                class="ft-card__close"
+                data-id="card-close"
+                aria-label="Close"
+                title="Close"
+                onclick={handleCloseCard}
+              >
+                ×
+              </button>
+              <p class="ft-card__name">{detail.name}</p>
+              <template lwc:if={detail.hasTelugu}>
+                <p class="ft-card__te">{detail.telugu}</p>
+              </template>
+              <p class="ft-card__en">{detail.english}</p>
+              <dl class="ft-card__facts">
+                <div class="ft-card__fact">
+                  <dt>Age</dt>
+                  <dd data-id="card-age">{detail.ageLabel}</dd>
+                </div>
+                <div class="ft-card__fact">
+                  <dt>Born</dt>
+                  <dd>{detail.born}</dd>
+                </div>
+                <template lwc:if={detail.deceased}>
+                  <div class="ft-card__fact">
+                    <dt>Passed</dt>
+                    <dd>{detail.died}</dd>
+                  </div>
+                </template>
+                <div class="ft-card__fact">
+                  <dt>Gender</dt>
+                  <dd>{detail.gender}</dd>
+                </div>
+                <template lwc:if={detail.order}>
+                  <div class="ft-card__fact">
+                    <dt>Siblings</dt>
+                    <dd data-id="card-order">{detail.order}</dd>
+                  </div>
+                </template>
+              </dl>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -234,15 +303,27 @@
           child</span
         >
         <span class="legend__item"
-          ><span
-            class="legend__line legend__line_couple"
-            aria-hidden="true"
-          ></span
-          >married</span
+          ><span class="legend__pair" aria-hidden="true">💍</span>married
+          couples share one tile</span
         >
         <span class="legend__item"
-          >Each family's lines share a colour · point at a person to highlight
-          their family</span
+          ><span
+            class="node__gender node__gender_male legend__gender"
+            aria-hidden="true"
+            >♂</span
+          >male
+          <span
+            class="node__gender node__gender_female legend__gender"
+            aria-hidden="true"
+            >♀</span
+          >female</span
+        >
+        <span class="legend__item"
+          >Brothers and sisters run eldest → youngest, left to right</span
+        >
+        <span class="legend__item"
+          >Click a person for their details · point at a person or a line to
+          highlight that family</span
         >
         <span class="legend__item"
           >🔗 Find relation: click any two people to see how they are

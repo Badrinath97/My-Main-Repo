@@ -2,7 +2,7 @@ import { createElement } from "lwc";
 import AgeFamilyTree from "c/ageFamilyTree";
 import getProfiles from "@salesforce/apex/AgeTrackerController.getProfiles";
 import { computeKinship } from "c/ageKinship";
-import { layoutFamily, NODE_W } from "../familyLayout";
+import { layoutFamily, NODE_H, NODE_W } from "../familyLayout";
 
 jest.mock(
   "@salesforce/apex/AgeTrackerController.getProfiles",
@@ -141,7 +141,7 @@ describe("layoutFamily", () => {
   it("never overlaps cards in a row", () => {
     for (const row of layout.rows) {
       const xs = layout.nodes
-        .filter((n) => n.y + 50 === row.y)
+        .filter((n) => n.y + NODE_H / 2 === row.y)
         .map((n) => n.x)
         .sort((a, b) => a - b);
       for (let i = 1; i < xs.length; i++) {
@@ -151,7 +151,8 @@ describe("layoutFamily", () => {
   });
 
   it("keeps the father's side left of the mother's side", () => {
-    expect(at.get("babai").x).toBeLessThan(at.get("nanna").x);
+    // Brothers stand eldest first: Nanna (1962), then Chinna (1968).
+    expect(at.get("nanna").x).toBeLessThan(at.get("babai").x);
     expect(at.get("mavayya").x).toBeGreaterThan(at.get("amma").x);
     expect(at.get("thatha").x).toBeLessThan(at.get("ammamma").x);
   });
@@ -171,14 +172,53 @@ describe("layoutFamily", () => {
     expect(new Set(layout.links.map((l) => l.color)).size).toBe(3);
   });
 
-  it("drops a couple's connector from the middle of their marriage line", () => {
+  it("gives a couple one shared tile and drops their connector from its middle", () => {
     const parents = layout.links.find((l) => l.children.includes("me"));
     const nanna = at.get("nanna");
-    const line = layout.couples.find((c) => c.key === "couple-nanna-amma");
+    const amma = at.get("amma");
+    const tile = layout.couples.find((c) => c.key === "couple-nanna-amma");
+    // The two halves touch: no gap between husband and wife.
+    expect(amma.x - nanna.x).toBe(NODE_W);
+    expect(tile.x).toBe(nanna.x);
+    expect(tile.w).toBe(2 * NODE_W);
     const [, x, y] = parents.d.match(/^M (\d+) (\d+)/).map(Number);
-    expect(x).toBeGreaterThan(line.x1);
-    expect(x).toBeLessThan(line.x2);
-    expect(y).toBe(nanna.y + 50);
+    expect(x).toBe(tile.x + NODE_W);
+    expect(y).toBe(nanna.y + NODE_H);
+  });
+
+  it("stands brothers and sisters eldest to youngest, married or not", () => {
+    // Four children of one couple; the eldest is married to someone whose
+    // family is in the tree to the right, which used to push them to the end.
+    const kid = (id, birthDate, extra = {}) => ({
+      id,
+      gender: "Female",
+      birthDate,
+      fatherId: "dad",
+      motherId: "mom",
+      ...extra
+    });
+    const people = [
+      { id: "dad", gender: "Male", birthDate: "1950-01-01", spouseId: "mom" },
+      { id: "mom", gender: "Female", birthDate: "1955-01-01", spouseId: "dad" },
+      kid("third", "1985-01-01", { gender: "Male", relationship: "Self" }),
+      kid("first", "1978-01-01", { spouseId: "jiju" }),
+      kid("youngest", "1990-01-01"),
+      kid("second", "1980-01-01"),
+      {
+        id: "jiju",
+        gender: "Male",
+        birthDate: "1975-01-01",
+        spouseId: "first",
+        fatherId: "jdad"
+      },
+      { id: "jdad", gender: "Male", birthDate: "1945-01-01" }
+    ];
+    const result = layoutFamily(people, computeKinship(people));
+    const x = new Map(result.nodes.map((n) => [n.id, n.x]));
+    const order = ["first", "second", "third", "youngest"].sort(
+      (a, b) => x.get(a) - x.get(b)
+    );
+    expect(order).toEqual(["first", "second", "third", "youngest"]);
   });
 
   it("gives overlapping families their own lane", () => {
@@ -365,20 +405,19 @@ describe("c-age-family-tree", () => {
     jest.clearAllMocks();
   });
 
-  it("draws everyone linked to me with Telugu and English relations", async () => {
+  it("draws everyone linked to me as name-only tiles", async () => {
     const el = mount({ people: FAMILY });
     await flush();
     expect(getProfiles).not.toHaveBeenCalled();
     expect(el.shadowRoot.querySelectorAll(".node")).toHaveLength(10);
     expect(node(el, "me").className).toContain("node_me");
-    expect(node(el, "babai").querySelector(".node__te").textContent).toBe(
-      "Babai"
+    expect(node(el, "babai").querySelector(".node__name").textContent).toBe(
+      "Chinna"
     );
-    expect(node(el, "babai").querySelector(".node__en").textContent).toBe(
-      "Father's younger brother"
-    );
-    expect(node(el, "mavayya").querySelector(".node__te").textContent).toBe(
-      "Mavayya"
+    // The relation is in the tooltip and the details card, not on the tile.
+    expect(node(el, "babai").querySelector(".node__te")).toBeNull();
+    expect(node(el, "babai").title).toBe(
+      "Chinna: Father's younger brother (Babai)"
     );
     expect($(el, '[data-id="summary"]').textContent).toBe(
       "10 people across 3 generations"
@@ -395,11 +434,20 @@ describe("c-age-family-tree", () => {
     });
     const el = mount({ people });
     await flush();
-    const babai = node(el, "babai");
-    expect(babai.querySelector(".node__age").textContent).toBe("Age unknown");
-    expect(babai.querySelector(".node__te").textContent).toBe(
+    node(el, "babai").click();
+    await flush();
+    const card = $(el, '[data-id="card"]');
+    expect(card.querySelector('[data-id="card-age"]').textContent).toBe(
+      "Age unknown"
+    );
+    expect(card.querySelector(".ft-card__te").textContent).toBe(
       "Peddananna / Babai"
     );
+    // Nanna's birth date is known but Chinna's is not: no ranks for them.
+    expect(card.querySelector('[data-id="card-order"]').textContent).toContain(
+      "One of 2 children"
+    );
+    expect(node(el, "nanna").querySelector(".node__rank")).toBeNull();
   });
 
   it("highlights a person's family when pointed at", async () => {
@@ -430,12 +478,125 @@ describe("c-age-family-tree", () => {
     const el = mount({ people });
     await flush();
     expect(node(el, "thatha").className).toContain("node_deceased");
-    expect(node(el, "thatha").querySelector(".node__age").textContent).toBe(
-      "🕯️ In memory · 75 years"
+    const ageOf = async (id) => {
+      node(el, id).click();
+      await flush();
+      return $(el, '[data-id="card-age"]').textContent;
+    };
+    expect(await ageOf("thatha")).toBe("🕯️ In memory · 75 years");
+    expect($(el, '[data-id="card"]').textContent).toContain("1 Jan 2010");
+    expect(await ageOf("nanamma")).toBe("🕯️ In memory");
+  });
+
+  it("opens a person's details card on click and closes it", async () => {
+    const el = mount({ people: FAMILY });
+    await flush();
+    expect($(el, '[data-id="card"]')).toBeNull();
+    node(el, "babai").click();
+    await flush();
+    const card = $(el, '[data-id="card"]');
+    expect(card.querySelector(".ft-card__name").textContent).toBe("Chinna");
+    expect(card.querySelector(".ft-card__te").textContent).toBe("Babai");
+    expect(card.querySelector(".ft-card__en").textContent).toBe(
+      "Father's younger brother"
     );
-    expect(node(el, "nanamma").querySelector(".node__age").textContent).toBe(
-      "🕯️ In memory"
+    expect(card.textContent).toContain("1 Jan 1968");
+    expect(card.textContent).toContain("Male");
+    expect(card.querySelector('[data-id="card-order"]').textContent).toBe(
+      "Youngest of 2"
     );
+    // The open person's family stays highlighted.
+    expect(node(el, "babai").className).toContain("node_selected");
+    expect(node(el, "thatha").className).toContain("node_related");
+    expect(node(el, "amma").className).toContain("node_dim");
+
+    // Clicking the same tile closes it; another tile swaps it.
+    node(el, "babai").click();
+    await flush();
+    expect($(el, '[data-id="card"]')).toBeNull();
+    node(el, "me").click();
+    await flush();
+    expect($(el, ".ft-card__name").textContent).toBe("Badri");
+    expect($(el, ".ft-card__te").textContent).toBe("Nenu");
+
+    // A click inside the card keeps it; the empty canvas, × and Esc close it.
+    $(el, '[data-id="card"]').click();
+    await flush();
+    expect($(el, '[data-id="card"]')).not.toBeNull();
+    $(el, ".ft-viewport").click();
+    await flush();
+    expect($(el, '[data-id="card"]')).toBeNull();
+    node(el, "me").click();
+    await flush();
+    $(el, '[data-id="card-close"]').click();
+    await flush();
+    expect($(el, '[data-id="card"]')).toBeNull();
+    node(el, "me").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter" })
+    );
+    await flush();
+    expect($(el, '[data-id="card"]')).not.toBeNull();
+    $(el, ".tree-shell").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape" })
+    );
+    await flush();
+    expect($(el, '[data-id="card"]')).toBeNull();
+  });
+
+  it("shows couples in one tile, gender marks and birth order", async () => {
+    const el = mount({ people: FAMILY });
+    await flush();
+    const frames = [...el.shadowRoot.querySelectorAll(".ft-couple")].map(
+      (f) => f.dataset.couple
+    );
+    expect(frames).toEqual(
+      expect.arrayContaining(["couple-thatha-nanamma", "couple-nanna-amma"])
+    );
+    expect(node(el, "nanna").className).toContain("node_pair_l");
+    expect(node(el, "amma").className).toContain("node_pair_r");
+    expect(node(el, "babai").className).not.toContain("node_pair");
+    expect(node(el, "nanna").querySelector(".node__gender").textContent).toBe(
+      "♂"
+    );
+    expect(node(el, "amma").querySelector(".node__gender").className).toContain(
+      "node__gender_female"
+    );
+    // A person with no gender set has no mark.
+    const people = FAMILY.map((p) => {
+      return p.id === "tammudu" ? { ...p, gender: null } : p;
+    });
+    el.people = people;
+    await flush();
+    expect(node(el, "tammudu").querySelector(".node__gender")).toBeNull();
+    // Me (1997) and Ravi (2000): 1st and 2nd.
+    expect(node(el, "me").querySelector(".node__rank").textContent).toBe("1st");
+    expect(node(el, "tammudu").querySelector(".node__rank").textContent).toBe(
+      "2nd"
+    );
+  });
+
+  it("highlights a family when its line is pointed at", async () => {
+    const el = mount({ people: FAMILY });
+    await flush();
+    const hits = el.shadowRoot.querySelectorAll("path.wire-hit");
+    expect(hits).toHaveLength(3);
+    const mine = [...hits].find((h) => h.dataset.key.includes("nanna+amma"));
+    mine.dispatchEvent(new CustomEvent("mouseenter"));
+    await flush();
+    for (const id of ["nanna", "amma", "me", "tammudu"]) {
+      expect(node(el, id).className).toContain("node_related");
+    }
+    expect(node(el, "wife").className).toContain("node_dim");
+    expect(el.shadowRoot.querySelectorAll("path.wire_on")).toHaveLength(1);
+    expect($(el, '[data-couple="couple-nanna-amma"]').className).toContain(
+      "ft-couple_on"
+    );
+    expect($(el, '[data-couple="couple-thatha-nanamma"]').className).toContain(
+      "ft-couple_dim"
+    );
+    mine.dispatchEvent(new CustomEvent("mouseleave"));
+    await flush();
+    expect(el.shadowRoot.querySelector(".node_dim")).toBeNull();
   });
 
   it("lists people who are not in the tree", async () => {
@@ -490,13 +651,15 @@ describe("c-age-family-tree", () => {
   it("finds how two picked people are related", async () => {
     const el = mount({ people: FAMILY });
     await flush();
-    // Clicking a card does nothing until Find relation is on.
+    // Clicking a card only opens its details until Find relation is on.
     node(el, "tammudu").click();
     await flush();
     expect($(el, '[data-id="relation"]')).toBeNull();
+    expect($(el, '[data-id="card"]')).not.toBeNull();
 
     $(el, '[data-id="find-relation"]').click();
     await flush();
+    expect($(el, '[data-id="card"]')).toBeNull();
     expect(
       $(el, '[data-id="find-relation"]').getAttribute("aria-pressed")
     ).toBe("true");
@@ -580,7 +743,7 @@ describe("c-age-family-tree", () => {
     await flush();
     const first = lineText($(el, `[data-id="relation-line"]`));
     expect(first).toBe("Amma is Sita's mother-in-law Attagaru");
-    expect(el.shadowRoot.querySelectorAll("line.wire_on")).toHaveLength(1);
+    expect(el.shadowRoot.querySelectorAll(".ft-couple_on")).toHaveLength(1);
     // Clicking B again un-picks it.
     node(el, "amma").click();
     await flush();

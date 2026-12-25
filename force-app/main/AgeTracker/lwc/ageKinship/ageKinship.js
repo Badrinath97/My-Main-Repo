@@ -200,7 +200,8 @@ function pickMe(graph, list) {
  * How each person is related to me.
  *
  * Returns Map<id, relation> where relation is
- *   { connected: true, isMe, key, english, telugu, category, generation, side }
+ *   { connected: true, isMe, key, english, telugu, category, generation, side,
+ *     distance (number of links from me) }
  * for everyone reachable from me (see pickMe) (generation: +1 parents,
  * -1 children; side: -1 father's side, +1 mother's side, +2 spouse's side,
  * 0 my own family), and { connected: false } for everyone else.
@@ -469,7 +470,8 @@ function describeWith(graph, meId, targetId, steps, unknownAs, ctx) {
     telugu,
     category,
     generation: generationOf(steps),
-    side: sideOf(steps)
+    side: sideOf(steps),
+    distance: steps.length
   };
 }
 

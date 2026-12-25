@@ -6,16 +6,20 @@
  * Pure function of (people, kinship); no DOM measuring, so it is unit
  * tested and the same data always draws the same tree.
  *
+ * Siblings stand eldest to youngest, left to right.
+ *
  * Rows are placed top-down. Each row is first split into units (a single
  * person, or a couple), each unit is aimed at the middle of its parents
  * (or at its side of the family when its parents are not in the tree), and
  * a left-to-right sweep then pushes units apart so nothing overlaps.
  */
 
-export const NODE_W = 184;
-export const NODE_H = 100;
-const H_GAP = 28;
-const COUPLE_GAP = 16;
+// Name-only tiles; the full details open in a card on click.
+export const NODE_W = 150;
+export const NODE_H = 44;
+const H_GAP = 34;
+// Couples share one tile split down the middle, so there is no gap.
+const COUPLE_GAP = 0;
 // Gap between rows with one connector lane; each extra lane adds LANE_STEP.
 const ROW_GAP = 72;
 const LANE_STEP = 14;
@@ -67,7 +71,7 @@ export function rowName(generation) {
  * Returns { nodes, links, couples, rows, width, height } where
  *   nodes   [{ id, x, y }]             top-left of each card
  *   links   [{ key, d, color, parents, children }]  one connector per family
- *   couples [{ key, a, b, x1, x2, y }] line joining a couple
+ *   couples [{ key, a, b, x, y, w }]   one shared tile per couple (a left)
  *   rows    [{ generation, label, y }] row captions
  */
 export function layoutFamily(people, kinship) {
@@ -169,7 +173,11 @@ export function layoutFamily(people, kinship) {
         let members = unit;
         const closest = [...members]
           .filter((id) => parentXsOf(id).length)
-          .sort((x, y) => Math.abs(kin(x).side) - Math.abs(kin(y).side))[0];
+          .sort(
+            (x, y) =>
+              Math.abs(kin(x).side) - Math.abs(kin(y).side) ||
+              (kin(x).distance || 0) - (kin(y).distance || 0)
+          )[0];
         const childXs = members
           .flatMap(childrenOf)
           .filter((cid) => previous.has(cid))
@@ -197,19 +205,23 @@ export function layoutFamily(people, kinship) {
         // The card that should sit exactly under the parents (the relative,
         // not the spouse who married in), so a single child's line is straight.
         const anchor = closest ? members.indexOf(closest) : -1;
+        // Brothers and sisters are ordered by the relative's age, not the spouse's.
+        const relative = closest || unit[0];
         const width =
           members.length * NODE_W + (members.length - 1) * COUPLE_GAP;
         const wantLeft =
           anchor >= 0
             ? aim - NODE_W / 2 - anchor * (NODE_W + COUPLE_GAP)
             : aim - width / 2;
-        return { members, aim, lean, wantLeft, width };
+        return { members, aim, lean, wantLeft, width, relative };
       });
+      // Siblings share an aim: eldest first, left to right (unknown dates
+      // last). A married sibling keeps their place in that order.
       aims.sort(
         (a, b) =>
           a.aim - b.aim ||
-          a.lean - b.lean ||
-          birth(a.members[0]).localeCompare(birth(b.members[0]))
+          birth(a.relative).localeCompare(birth(b.relative)) ||
+          a.lean - b.lean
       );
 
       // Sweep left to right so units never overlap.
@@ -339,9 +351,9 @@ export function layoutFamily(people, kinship) {
   const r = Math.round;
   const links = families.map((f, i) => {
     const [a] = f.parents;
-    // From the marriage line for a couple, else from under the parent.
+    // From under the couple's shared tile (at its middle), else from under the parent.
     const startY = f.coupled
-      ? at.get(a).y + NODE_H / 2
+      ? at.get(a).y + NODE_H
       : Math.max(...f.parents.map((id) => at.get(id).y)) + NODE_H;
     const topOf = (id) => at.get(id).y;
     let parts;
@@ -374,9 +386,9 @@ export function layoutFamily(people, kinship) {
     key: `couple-${a}-${b}`,
     a,
     b,
-    x1: at.get(a).x + NODE_W,
-    x2: at.get(b).x,
-    y: at.get(a).y + NODE_H / 2
+    x: Math.min(at.get(a).x, at.get(b).x),
+    y: at.get(a).y,
+    w: 2 * NODE_W + COUPLE_GAP
   }));
 
   const last = generations[generations.length - 1];
