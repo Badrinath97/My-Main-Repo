@@ -751,4 +751,31 @@ describe("c-age-family-tree", () => {
       "Sita picked"
     );
   });
+
+  it("switches between the dark and light theme beside Find relation", async () => {
+    window.localStorage.clear();
+    const el = mount({ people: FAMILY });
+    await flush();
+    const theme = () => $(el, '[data-id="theme"]');
+    expect(theme().previousElementSibling.dataset.id).toBe("find-relation");
+    expect($(el, ".tree-shell").className).not.toContain("theme_light");
+    expect(theme().textContent).toBe("☀️");
+    const changes = [];
+    el.addEventListener("themechange", (e) => changes.push(e.detail.theme));
+    theme().click();
+    await flush();
+    expect($(el, ".tree-shell").className).toContain("theme_light");
+    expect(theme().textContent).toBe("🌙");
+    expect(theme().getAttribute("aria-label")).toBe("Switch to dark theme");
+    expect(changes).toEqual(["light"]);
+    expect(window.localStorage.getItem("ageTracker.theme")).toBe("light");
+    // On its own the tree opens in the remembered theme; a parent can set it.
+    const again = mount({ people: FAMILY });
+    await flush();
+    expect($(again, ".tree-shell").className).toContain("theme_light");
+    again.theme = "dark";
+    await flush();
+    expect($(again, ".tree-shell").className).not.toContain("theme_light");
+    window.localStorage.clear();
+  });
 });

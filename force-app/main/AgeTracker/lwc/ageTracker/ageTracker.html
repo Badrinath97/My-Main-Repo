@@ -4,7 +4,7 @@
     base components) so the glass styles in ageTracker.css apply fully; the
     base components render light-theme internals that cannot be restyled.
   -->
-  <article class="shell" onkeydown={handleKeydown}>
+  <article class={shellClass} onkeydown={handleKeydown}>
     <header class="header">
       <div class="header__text">
         <template lwc:if={hasTitle}>
@@ -16,6 +16,16 @@
         </p>
       </div>
       <div class="header__actions">
+        <!-- Dark / light theme, remembered in this browser. -->
+        <button
+          class="glass glass_icon glass_theme"
+          data-id="theme"
+          aria-label={themeLabel}
+          title={themeLabel}
+          onclick={handleThemeToggle}
+        >
+          <span aria-hidden="true">{themeGlyph}</span>
+        </button>
         <!-- Needs two people; the title says why while it is disabled. -->
         <button
           class="glass glass_compare"
@@ -128,7 +138,12 @@
             Done
           </button>
         </header>
-        <c-age-family-tree people={profiles} hide-header></c-age-family-tree>
+        <c-age-family-tree
+          people={profiles}
+          theme={theme}
+          onthemechange={handleTreeTheme}
+          hide-header
+        ></c-age-family-tree>
       </section>
     </template>
     <template lwc:else>
@@ -183,6 +198,32 @@
             />
           </label>
           <div class="toolbar__right">
+            <!-- Records view: smaller (down to hidden) or larger cards. -->
+            <div class="viewsize" role="group" aria-label="Records view size">
+              <button
+                class="glass glass_icon glass_tiny"
+                data-id="view-smaller"
+                aria-label="Smaller records"
+                title="Smaller records (down to hidden)"
+                disabled={viewSmallerDisabled}
+                onclick={handleViewSmaller}
+              >
+                −
+              </button>
+              <span class="viewsize__label" data-id="view-label"
+                >{viewLabel}</span
+              >
+              <button
+                class="glass glass_icon glass_tiny"
+                data-id="view-larger"
+                aria-label="Larger records"
+                title="Larger records"
+                disabled={viewLargerDisabled}
+                onclick={handleViewLarger}
+              >
+                +
+              </button>
+            </div>
             <span class="toolbar__count" data-id="count">{countLabel}</span>
             <div class="segmented" role="group" aria-label="Sort by">
               <template for:each={sortButtons} for:item="s">
@@ -210,97 +251,117 @@
       </template>
 
       <template lwc:if={hasVisiblePeople}>
-        <ul class="people">
-          <template for:each={visiblePeople} for:item="p">
-            <!-- Compact card: who and how old. Click (or Enter) opens the full record. -->
-            <li
-              key={p.id}
-              class={p.cardClass}
-              data-id={p.id}
-              role="button"
-              tabindex="0"
-              aria-label={p.openLabel}
-              title={p.openLabel}
-              onclick={handleCardOpen}
-              onkeydown={handleCardKey}
+        <template lwc:if={recordsHidden}>
+          <div class="collapsed" data-id="records-hidden">
+            <span class="collapsed__text">Records are minimized.</span>
+            <button
+              class="glass glass_small"
+              data-id="records-show"
+              onclick={handleShowRecords}
             >
-              <header class="person__head">
-                <span class="avatar" aria-hidden="true">{p.initials}</span>
-                <div class="person__who">
-                  <h3 class="person__name">{p.name}</h3>
-                  <span class="relation">{p.relationLabel}</span>
-                  <template lwc:if={p.hasRelationDetail}>
-                    <span class="relation-detail">{p.relationDetail}</span>
+              + Show records
+            </button>
+          </div>
+        </template>
+        <template lwc:else>
+          <ul class={peopleClass} data-id="people">
+            <template for:each={visiblePeople} for:item="p">
+              <!-- Compact card: who and how old. Click (or Enter) opens the full record. -->
+              <li
+                key={p.id}
+                class={p.cardClass}
+                data-id={p.id}
+                role="button"
+                tabindex="0"
+                aria-label={p.openLabel}
+                title={p.openLabel}
+                onclick={handleCardOpen}
+                onkeydown={handleCardKey}
+              >
+                <header class="person__head">
+                  <span class="avatar" aria-hidden="true">{p.initials}</span>
+                  <div class="person__who">
+                    <h3 class="person__name">{p.name}</h3>
+                    <span class="relation">{p.relationLabel}</span>
+                    <template lwc:if={p.hasRelationDetail}>
+                      <span class="relation-detail">{p.relationDetail}</span>
+                    </template>
+                  </div>
+                  <template lwc:if={p.isSoon}>
+                    <span class="soon">This week</span>
                   </template>
-                </div>
-                <template lwc:if={p.isSoon}>
-                  <span class="soon">This week</span>
+                  <span class="person__open" aria-hidden="true">›</span>
+                </header>
+
+                <template lwc:if={p.hasAge}>
+                  <template lwc:if={p.ageCaption}>
+                    <span class="age__caption">{p.ageCaption}</span>
+                  </template>
+                  <!-- The age: years first and biggest, then months and days. -->
+                  <div class="age" aria-label={p.ageSummary} data-id="age">
+                    <span class="age__years">
+                      <span class="age__years-value" data-unit="years"
+                        >{p.age.years}</span
+                      >
+                      <span class="age__years-unit">{p.yearsUnit}</span>
+                    </span>
+                    <span class="age__rest">
+                      <span data-unit="months">{p.monthsLabel}</span>
+                      <span data-unit="days">{p.daysLabel}</span>
+                    </span>
+                  </div>
                 </template>
-                <span class="person__open" aria-hidden="true">›</span>
-              </header>
 
-              <template lwc:if={p.hasAge}>
-                <template lwc:if={p.ageCaption}>
-                  <span class="age__caption">{p.ageCaption}</span>
+                <!-- Passed away with no dates: in memory, with a way to add them. -->
+                <template lwc:if={p.memorialOnCard}>
+                  <div class="memorial" data-id="memorial">
+                    <span class="memorial__icon" aria-hidden="true">🕯️</span>
+                    <span class="memorial__text">
+                      <span class="memorial__title">{p.memorialTitle}</span>
+                      <span class="memorial__hint"
+                        >In memory · {p.memorialDetail}</span
+                      >
+                    </span>
+                    <button
+                      class="glass glass_small"
+                      data-id={p.id}
+                      data-action="add-date"
+                      aria-label={p.addDateLabel}
+                      onclick={handleEdit}
+                    >
+                      Add date
+                    </button>
+                  </div>
                 </template>
-                <!-- The age: years first and biggest, then months and days. -->
-                <div class="age" aria-label={p.ageSummary} data-id="age">
-                  <span class="age__years">
-                    <span class="age__years-value" data-unit="years"
-                      >{p.age.years}</span
-                    >
-                    <span class="age__years-unit">{p.yearsUnit}</span>
-                  </span>
-                  <span class="age__rest">
-                    <span data-unit="months">{p.monthsLabel}</span>
-                    <span data-unit="days">{p.daysLabel}</span>
-                  </span>
-                </div>
-              </template>
 
-              <!-- Passed away with no dates: in memory, with a way to add them. -->
-              <template lwc:if={p.memorialOnCard}>
-                <div class="memorial" data-id="memorial">
-                  <span class="memorial__icon" aria-hidden="true">🕯️</span>
-                  <span class="memorial__text">
-                    <span class="memorial__title">{p.memorialTitle}</span>
-                    <span class="memorial__hint"
-                      >In memory · {p.memorialDetail}</span
+                <template lwc:if={p.showNoDate}>
+                  <div
+                    class="nodate"
+                    data-id="no-date"
+                    aria-label={p.ageSummary}
+                  >
+                    <span class="nodate__icon" aria-hidden="true">🗓️</span>
+                    <span class="nodate__text">
+                      <span class="nodate__title">Date of birth unknown</span>
+                      <span class="nodate__hint"
+                        >Age shows once you add it.</span
+                      >
+                    </span>
+                    <button
+                      class="glass glass_small"
+                      data-id={p.id}
+                      data-action="add-date"
+                      aria-label={p.addDateLabel}
+                      onclick={handleEdit}
                     >
-                  </span>
-                  <button
-                    class="glass glass_small"
-                    data-id={p.id}
-                    data-action="add-date"
-                    aria-label={p.addDateLabel}
-                    onclick={handleEdit}
-                  >
-                    Add date
-                  </button>
-                </div>
-              </template>
-
-              <template lwc:if={p.showNoDate}>
-                <div class="nodate" data-id="no-date" aria-label={p.ageSummary}>
-                  <span class="nodate__icon" aria-hidden="true">🗓️</span>
-                  <span class="nodate__text">
-                    <span class="nodate__title">Date of birth unknown</span>
-                    <span class="nodate__hint">Age shows once you add it.</span>
-                  </span>
-                  <button
-                    class="glass glass_small"
-                    data-id={p.id}
-                    data-action="add-date"
-                    aria-label={p.addDateLabel}
-                    onclick={handleEdit}
-                  >
-                    Add date
-                  </button>
-                </div>
-              </template>
-            </li>
-          </template>
-        </ul>
+                      Add date
+                    </button>
+                  </div>
+                </template>
+              </li>
+            </template>
+          </ul>
+        </template>
       </template>
       <template lwc:elseif={hasPeople}>
         <div class="empty" data-id="no-match">
@@ -341,7 +402,7 @@
     sits above the rest of the page.
   -->
   <template lwc:if={viewPerson}>
-    <div class="viewer" data-id="viewer" onkeydown={handleViewerKey}>
+    <div class={viewerShellClass} data-id="viewer" onkeydown={handleViewerKey}>
       <div
         class="viewer__backdrop"
         data-id="viewer-backdrop"

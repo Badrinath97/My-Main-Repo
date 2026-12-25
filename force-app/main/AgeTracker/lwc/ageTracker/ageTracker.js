@@ -36,6 +36,34 @@ const SORTS = [
 const UPCOMING_COUNT = 4;
 // A birthday this close counts as "soon": highlighted card and countdown.
 const SOON_DAYS = 7;
+// Records view sizes, smallest first: "−" steps down (to hidden), "+" steps up.
+const VIEW_SIZES = [
+  { value: "hidden", label: "Hidden" },
+  { value: "compact", label: "Compact" },
+  { value: "normal", label: "Normal" },
+  { value: "large", label: "Large" }
+];
+// Remembered in this browser between visits.
+const THEME_KEY = "ageTracker.theme";
+const VIEW_KEY = "ageTracker.viewSize";
+
+function readSetting(key) {
+  try {
+    return window.localStorage.getItem(key);
+    // eslint-disable-next-line no-unused-vars
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveSetting(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+    // eslint-disable-next-line no-unused-vars
+  } catch (e) {
+    // Storage blocked: the choice simply lasts until the page reloads.
+  }
+}
 // How long a card stays highlighted after jumping to it from the strip.
 const HIGHLIGHT_MS = 2000;
 
@@ -75,6 +103,10 @@ export default class AgeTracker extends LightningElement {
   viewId;
   /** True while the relation filter dropdown is open. */
   filterOpen = false;
+  /** "dark" (default) or "light". */
+  theme = "dark";
+  /** How big the record cards are: hidden, compact, normal or large. */
+  viewSize = "normal";
   isLoading = false;
   error;
   /** True while the family chart replaces the upcoming birthdays and the cards. */
@@ -105,6 +137,9 @@ export default class AgeTracker extends LightningElement {
   }
 
   connectedCallback() {
+    this.theme = readSetting(THEME_KEY) === "light" ? "light" : "dark";
+    const size = readSetting(VIEW_KEY);
+    this.viewSize = VIEW_SIZES.some((v) => v.value === size) ? size : "normal";
     this.sortBy = SORTS.some((s) => s.value === this.defaultSort)
       ? this.defaultSort
       : "birthday";
@@ -505,6 +540,10 @@ export default class AgeTracker extends LightningElement {
     if (!this.visiblePeople.some((p) => p.id === id)) {
       this.handleClearFilters();
     }
+    // Records hidden: bring them back so the card can be shown.
+    if (this.viewSize === "hidden") {
+      this.setViewSize("normal");
+    }
     this.highlightId = id;
     this._scrollToId = id;
     clearTimeout(this._highlightTimer);
@@ -516,6 +555,83 @@ export default class AgeTracker extends LightningElement {
 
   handleAdd() {
     this.openForm(undefined, "Add a person");
+  }
+
+  // ---------------------------------------------------- theme and size
+
+  get isLight() {
+    return this.theme === "light";
+  }
+
+  get shellClass() {
+    return this.isLight ? "shell theme_light" : "shell";
+  }
+
+  get viewerShellClass() {
+    return this.isLight ? "viewer theme_light" : "viewer";
+  }
+
+  /** Sun in the dark theme (switch to light), moon in the light theme. */
+  get themeGlyph() {
+    return this.isLight ? "🌙" : "☀️";
+  }
+
+  get themeLabel() {
+    return this.isLight ? "Switch to dark theme" : "Switch to light theme";
+  }
+
+  handleThemeToggle() {
+    this.theme = this.isLight ? "dark" : "light";
+    saveSetting(THEME_KEY, this.theme);
+  }
+
+  /** The theme switch inside the Family chart switches the whole tracker. */
+  handleTreeTheme(event) {
+    this.theme = event.detail.theme === "light" ? "light" : "dark";
+    saveSetting(THEME_KEY, this.theme);
+  }
+
+  get viewIndex() {
+    return VIEW_SIZES.findIndex((v) => v.value === this.viewSize);
+  }
+
+  get viewLabel() {
+    return VIEW_SIZES[this.viewIndex].label;
+  }
+
+  get viewSmallerDisabled() {
+    return this.viewIndex <= 0;
+  }
+
+  get viewLargerDisabled() {
+    return this.viewIndex >= VIEW_SIZES.length - 1;
+  }
+
+  get recordsHidden() {
+    return this.viewSize === "hidden";
+  }
+
+  get peopleClass() {
+    return `people people_${this.viewSize}`;
+  }
+
+  handleViewSmaller() {
+    this.setViewSize(VIEW_SIZES[Math.max(0, this.viewIndex - 1)].value);
+  }
+
+  handleViewLarger() {
+    this.setViewSize(
+      VIEW_SIZES[Math.min(VIEW_SIZES.length - 1, this.viewIndex + 1)].value
+    );
+  }
+
+  handleShowRecords() {
+    this.setViewSize("normal");
+  }
+
+  setViewSize(value) {
+    this.viewSize = value;
+    saveSetting(VIEW_KEY, value);
   }
 
   // ------------------------------------------------------- record window

@@ -21,6 +21,8 @@ const MODELS = new WeakMap();
 // Same idea for the relation between the two people picked in "Find relation".
 const RELATIONS = new WeakMap();
 const NO_PEOPLE = [];
+// Shared with the Age Tracker, so both remember the same theme in this browser.
+const THEME_KEY = "ageTracker.theme";
 // Details card: width, a height guess (to flip it above near the bottom), and its gap from the tile.
 const CARD_W = 264;
 const CARD_H = 210;
@@ -42,6 +44,8 @@ export default class AgeFamilyTree extends LightningElement {
 
   _people;
   _provided = false;
+  _theme = "dark";
+  _themeProvided = false;
   loaded = [];
   isLoading = false;
   error;
@@ -68,7 +72,62 @@ export default class AgeFamilyTree extends LightningElement {
     this._provided = value !== undefined && value !== null;
   }
 
+  /**
+   * Optional: "dark" or "light". The tracker passes its own theme in; on its
+   * own (Family Tree tab) the tree uses the theme remembered in this browser.
+   */
+  @api
+  get theme() {
+    return this._theme;
+  }
+  set theme(value) {
+    if (value === "light" || value === "dark") {
+      this._theme = value;
+      this._themeProvided = true;
+    }
+  }
+
+  get isLight() {
+    return this._theme === "light";
+  }
+
+  get shellClass() {
+    return `panel tree-shell${this.isLight ? " theme_light" : ""}`;
+  }
+
+  /** Sun in the dark theme (switch to light), moon in the light theme. */
+  get themeGlyph() {
+    return this.isLight ? "🌙" : "☀️";
+  }
+
+  get themeLabel() {
+    return this.isLight ? "Switch to dark theme" : "Switch to light theme";
+  }
+
+  /** Switches the theme, remembers it and tells the tracker (themechange). */
+  handleThemeToggle() {
+    this._theme = this.isLight ? "dark" : "light";
+    try {
+      window.localStorage.setItem(THEME_KEY, this._theme);
+      // eslint-disable-next-line no-unused-vars
+    } catch (e) {
+      // Storage blocked: the choice lasts until the page reloads.
+    }
+    this.dispatchEvent(
+      new CustomEvent("themechange", { detail: { theme: this._theme } })
+    );
+  }
+
   connectedCallback() {
+    if (!this._themeProvided) {
+      try {
+        this._theme =
+          window.localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+        // eslint-disable-next-line no-unused-vars
+      } catch (e) {
+        this._theme = "dark";
+      }
+    }
     if (!this._provided) {
       this.load();
     }

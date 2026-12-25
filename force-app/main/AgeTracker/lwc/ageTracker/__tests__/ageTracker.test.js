@@ -91,6 +91,82 @@ describe("c-age-tracker", () => {
     }
     jest.useRealTimers();
     jest.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  it("switches between the dark and light theme and remembers it", async () => {
+    const el = mount();
+    await flush();
+    const $ = (s) => el.shadowRoot.querySelector(s);
+    const theme = () => $('[data-id="theme"]');
+    // Beside Compare ages, dark by default with a sun to switch to light.
+    expect(theme().nextElementSibling.dataset.id).toBe("compare");
+    expect($(".shell").className).not.toContain("theme_light");
+    expect(theme().textContent).toBe("☀️");
+    expect(theme().getAttribute("aria-label")).toBe("Switch to light theme");
+    theme().click();
+    await flush();
+    expect($(".shell").className).toContain("theme_light");
+    expect(theme().textContent).toBe("🌙");
+    // The record window follows the theme.
+    cards(el)[0].click();
+    await flush();
+    expect(viewer(el).className).toContain("theme_light");
+    viewer(el).querySelector('[data-id="viewer-close"]').click();
+    await flush();
+    // Remembered next time.
+    expect(window.localStorage.getItem("ageTracker.theme")).toBe("light");
+    document.body.removeChild(el);
+    const again = mount();
+    await flush();
+    expect(again.shadowRoot.querySelector(".shell").className).toContain(
+      "theme_light"
+    );
+  });
+
+  it("makes the records smaller, hides them and brings them back", async () => {
+    const el = mount();
+    await flush();
+    const $ = (s) => el.shadowRoot.querySelector(s);
+    const label = () => $('[data-id="view-label"]').textContent;
+    expect(label()).toBe("Normal");
+    expect($('[data-id="people"]').className).toContain("people_normal");
+    $('[data-id="view-larger"]').click();
+    await flush();
+    expect(label()).toBe("Large");
+    expect($('[data-id="people"]').className).toContain("people_large");
+    expect($('[data-id="view-larger"]').disabled).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      $('[data-id="view-smaller"]').click();
+      // eslint-disable-next-line no-await-in-loop
+      await flush();
+    }
+    expect(label()).toBe("Compact");
+    expect($('[data-id="people"]').className).toContain("people_compact");
+    $('[data-id="view-smaller"]').click();
+    await flush();
+    // Hidden: only the records go; the header, upcoming strip and search stay.
+    expect(label()).toBe("Hidden");
+    expect(cards(el)).toHaveLength(0);
+    expect($('[data-id="records-hidden"]')).not.toBeNull();
+    expect($(".upcoming__tile")).not.toBeNull();
+    expect($('[data-id="search"]')).not.toBeNull();
+    expect($('[data-id="view-smaller"]').disabled).toBe(true);
+    expect(window.localStorage.getItem("ageTracker.viewSize")).toBe("hidden");
+    $('[data-id="records-show"]').click();
+    await flush();
+    expect(label()).toBe("Normal");
+    expect(cards(el)).toHaveLength(2);
+    // An upcoming birthday brings hidden records back to show its card.
+    $('[data-id="view-smaller"]').click();
+    $('[data-id="view-smaller"]').click();
+    await flush();
+    $('[data-id="view-smaller"]')?.click();
+    await flush();
+    expect(cards(el)).toHaveLength(0);
+    $(".upcoming__tile").click();
+    await flush();
+    expect(cards(el)).toHaveLength(2);
   });
 
   it("shows each person's age in years, months and days", async () => {
@@ -373,6 +449,14 @@ describe("c-age-tracker", () => {
     expect($(".upcoming")).toBeNull();
     expect($('[data-id="search"]')).toBeNull();
     expect($("c-age-family-tree").people).toEqual(PEOPLE);
+    // The tree follows the tracker theme, and its own switch changes both.
+    expect($("c-age-family-tree").theme).toBe("dark");
+    $("c-age-family-tree").dispatchEvent(
+      new CustomEvent("themechange", { detail: { theme: "light" } })
+    );
+    await flush();
+    expect($(".shell").className).toContain("theme_light");
+    expect($("c-age-family-tree").theme).toBe("light");
     expect($('[data-id="family-chart"]').getAttribute("aria-pressed")).toBe(
       "true"
     );

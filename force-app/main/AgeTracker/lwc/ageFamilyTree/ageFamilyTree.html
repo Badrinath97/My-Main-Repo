@@ -1,5 +1,5 @@
 <template>
-  <section class="panel tree-shell" onkeydown={handleKeydown}>
+  <section class={shellClass} onkeydown={handleKeydown}>
     <template lwc:if={showHeader}>
       <header class="head">
         <span class="head__icon" aria-hidden="true">🌳</span>
@@ -61,6 +61,15 @@
             onclick={handleToggleRelate}
           >
             <span aria-hidden="true">🔗</span>{relateButtonLabel}
+          </button>
+          <button
+            class="glass glass_icon glass_theme"
+            data-id="theme"
+            aria-label={themeLabel}
+            title={themeLabel}
+            onclick={handleThemeToggle}
+          >
+            <span aria-hidden="true">{themeGlyph}</span>
           </button>
           <div class="zoom" role="group" aria-label="Zoom">
             <button
