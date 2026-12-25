@@ -68,6 +68,13 @@ function mount(props = {}) {
 }
 
 const cards = (el) => [...el.shadowRoot.querySelectorAll("li.person")];
+const viewer = (el) => el.shadowRoot.querySelector('[data-id="viewer"]');
+// Opens a person's record window by clicking their card.
+const openCard = async (el, index) => {
+  cards(el)[index].click();
+  await flush();
+  return viewer(el);
+};
 const unit = (card, name) =>
   card.querySelector(`[data-unit="${name}"]`).textContent;
 
@@ -101,15 +108,70 @@ describe("c-age-tracker", () => {
       unit(ravi, "months"),
       unit(ravi, "days")
     ]).toEqual(["36", "7 months", "4 days"]);
-    expect(ravi.querySelector(".next__label").textContent).toContain(
-      "Turns 37"
-    );
-    expect(ravi.querySelector(".next__date").textContent).toBe(
-      "Mon, 17 May 2027"
-    );
-    expect(ravi.querySelector(".next .count__value").textContent).toBe("147");
     expect(ravi.querySelector(".relation").textContent).toBe("Friend");
     expect(ravi.classList).toContain("tone_friend");
+    // The card stops at the age: the rest is in the record window.
+    expect(ravi.querySelector(".next")).toBeNull();
+    expect(ravi.querySelector(".meta")).toBeNull();
+    expect(ravi.querySelector('[data-action="menu"]')).toBeNull();
+  });
+
+  it("opens the full record in a window when a card is clicked", async () => {
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    expect(viewer(el)).toBeNull();
+    const win = await openCard(el, 1);
+    expect(
+      win.querySelector('[role="dialog"]').getAttribute("aria-label")
+    ).toBe("Ravi");
+    expect(
+      win.querySelector('[data-id="viewer-name"]').textContent.trim()
+    ).toBe("Ravi");
+    expect(win.querySelector(".age__years-value").textContent).toBe("36");
+    expect(win.querySelector(".next__label").textContent).toContain("Turns 37");
+    expect(win.querySelector(".next__date").textContent).toBe(
+      "Mon, 17 May 2027"
+    );
+    expect(win.querySelector(".next .count__value").textContent).toBe("147");
+    expect(win.querySelector('[data-id="viewer-meta"]').textContent).toContain(
+      "days lived"
+    );
+    // Actions are buttons in the window.
+    for (const action of ["edit", "compare", "delete"]) {
+      expect(win.querySelector(`[data-action="${action}"]`)).not.toBeNull();
+    }
+    expect(el.shadowRoot.activeElement?.dataset.id).toBe("viewer-close");
+
+    // × closes it and focus goes back to the card.
+    win.querySelector('[data-id="viewer-close"]').click();
+    await flush();
+    expect(viewer(el)).toBeNull();
+    expect(el.shadowRoot.activeElement).toBe(cards(el)[1]);
+
+    // The backdrop and Esc close it too; Enter on a card opens it.
+    await openCard(el, 0);
+    viewer(el).querySelector('[data-id="viewer-backdrop"]').click();
+    await flush();
+    expect(viewer(el)).toBeNull();
+    cards(el)[0].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await flush();
+    expect(viewer(el)).not.toBeNull();
+    viewer(el).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flush();
+    expect(viewer(el)).toBeNull();
+  });
+
+  it("edits from the record window", async () => {
+    AgeProfileForm.open.mockResolvedValue(undefined);
+    const el = mount({ defaultSort: "name" });
+    await flush();
+    const win = await openCard(el, 1);
+    win.querySelector('[data-action="edit"]').click();
+    await flush();
+    expect(viewer(el)).toBeNull();
+    expect(AgeProfileForm.open).toHaveBeenCalledWith(
+      expect.objectContaining({ label: "Edit Ravi" })
+    );
   });
 
   it("puts the next birthday first and celebrates birthdays today", async () => {
@@ -170,15 +232,15 @@ describe("c-age-tracker", () => {
     expect(getProfiles).toHaveBeenCalledTimes(2);
   });
 
-  it("deletes from the card menu after confirmation", async () => {
+  it("deletes from the record window after confirmation", async () => {
     LightningConfirm.open.mockResolvedValue(true);
     deleteProfile.mockResolvedValue();
     const el = mount({ defaultSort: "name" });
     await flush();
-    cards(el)[1].querySelector('[data-action="menu"]').click();
+    const win = await openCard(el, 1);
+    win.querySelector('[data-action="delete"]').click();
     await flush();
-    cards(el)[1].querySelector('[data-action="delete"]').click();
-    await flush();
+    expect(viewer(el)).toBeNull();
     expect(deleteProfile).toHaveBeenCalledWith({ recordId: "a01000000000002" });
   });
 
@@ -197,21 +259,54 @@ describe("c-age-tracker", () => {
     expect(cards(el)[1].classList).toContain("person_highlight");
   });
 
-  it("filters by relation chip and toggles back to all", async () => {
+  it("filters by relation from the dropdown beside Compare ages", async () => {
     const el = mount();
     await flush();
-    const chip = () =>
-      [...el.shadowRoot.querySelectorAll(".chip")].find(
-        (c) => c.dataset.value === "Mother"
-      );
-    expect(chip().textContent).toContain("1");
-    chip().click();
+    const $ = (s) => el.shadowRoot.querySelector(s);
+    const button = () => $('[data-id="filter"]');
+    // All by default, closed, next to Compare ages.
+    expect(button().textContent).toContain("All");
+    expect(button().textContent).toContain("2");
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    expect($('[data-id="compare"]').nextElementSibling.className).toBe(
+      "filter"
+    );
+    expect($(".chips")).toBeNull();
+    expect($('[data-id="filter-list"]')).toBeNull();
+
+    button().click();
     await flush();
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    const option = (value) =>
+      [...el.shadowRoot.querySelectorAll(".filter__option")].find(
+        (o) => o.dataset.value === value
+      );
+    expect(option("").getAttribute("aria-selected")).toBe("true");
+    expect(option("Mother").textContent).toContain("1");
+    option("Mother").click();
+    await flush();
+    expect($('[data-id="filter-list"]')).toBeNull();
     expect(cards(el)).toHaveLength(1);
-    expect(chip().getAttribute("aria-pressed")).toBe("true");
-    chip().click();
+    expect(button().textContent).toContain("Mother");
+    expect(button().className).toContain("glass_filter_on");
+
+    // Esc and a click elsewhere close the list; All shows everyone again.
+    button().click();
+    await flush();
+    $(".shell").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flush();
+    expect($('[data-id="filter-list"]')).toBeNull();
+    button().click();
+    await flush();
+    document.body.click();
+    await flush();
+    expect($('[data-id="filter-list"]')).toBeNull();
+    button().click();
+    await flush();
+    option("").click();
     await flush();
     expect(cards(el)).toHaveLength(2);
+    expect(button().textContent).toContain("All");
   });
 
   it("offers to clear filters when nothing matches", async () => {
@@ -239,18 +334,7 @@ describe("c-age-tracker", () => {
     ).toBe("true");
   });
 
-  it("closes the card menu on an outside click", async () => {
-    const el = mount();
-    await flush();
-    cards(el)[0].querySelector('[data-action="menu"]').click();
-    await flush();
-    expect(cards(el)[0].querySelector('[role="menu"]')).not.toBeNull();
-    document.body.click();
-    await flush();
-    expect(cards(el)[0].querySelector('[role="menu"]')).toBeNull();
-  });
-
-  it("opens the comparison from the header and from a card menu", async () => {
+  it("opens the comparison from the header and from a record window", async () => {
     const el = mount({ defaultSort: "name" });
     await flush();
     el.shadowRoot.querySelector('[data-id="compare"]').click();
@@ -260,9 +344,8 @@ describe("c-age-tracker", () => {
     const passed = AgeCompareModal.open.mock.calls[0][0].people;
     expect(passed.map((p) => p.id)).toEqual(PEOPLE.map((p) => p.id));
     expect(passed[0].relationLabel).toBe("Amma · Mother");
-    cards(el)[1].querySelector('[data-action="menu"]').click();
-    await flush();
-    cards(el)[1].querySelector('[data-action="compare"]').click();
+    const win = await openCard(el, 1);
+    win.querySelector('[data-action="compare"]').click();
     expect(AgeCompareModal.open).toHaveBeenLastCalledWith(
       expect.objectContaining({ firstId: "a01000000000002" })
     );
@@ -398,11 +481,17 @@ describe("c-age-tracker", () => {
     expect(t.className).toContain("person_deceased");
     expect(t.querySelector(".age__caption").textContent).toBe("Age at passing");
     expect(unit(t, "years")).toBe("79");
-    expect(t.querySelector(".next")).toBeNull();
-    expect(t.querySelector(".memorial__title").textContent).toBe(
+    // Both dates known: the card shows the age; the window has the rest.
+    expect(t.querySelector(".memorial")).toBeNull();
+    expect(t.querySelector('[data-action="add-date"]')).toBeNull();
+    t.click();
+    await flush();
+    expect(viewer(el).querySelector(".next")).toBeNull();
+    expect(viewer(el).querySelector(".memorial__title").textContent).toBe(
       "Passed away Thursday, 4 Mar 2010"
     );
-    expect(t.querySelector('[data-action="add-date"]')).toBeNull();
+    viewer(el).querySelector('[data-id="viewer-close"]').click();
+    await flush();
     // No date of death: no age, but an Add date button.
     const n = card(nanamma.id);
     expect(n.querySelector('[data-id="age"]')).toBeNull();

@@ -284,8 +284,7 @@ button:focus-visible,
   border-color: rgba(var(--violet-rgb), 0.45);
 }
 
-.glass__glyph,
-.menu__glyph {
+.glass__glyph {
   font-size: 0.9375rem;
   line-height: 1;
 }
@@ -466,35 +465,56 @@ button:focus-visible,
   align-items: center;
 }
 
+/* Search: a lighter glass field with a violet edge, so it stands out on the black. */
 .search__icon {
   position: absolute;
   left: 0.875rem;
-  opacity: 0.6;
+  z-index: 1;
+  opacity: 0.9;
   pointer-events: none;
 }
 
 .search__input {
   width: 100%;
-  padding: 0.6rem 1rem 0.6rem 2.4rem;
+  padding: 0.65rem 1rem 0.65rem 2.5rem;
   border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(var(--violet-rgb), 0.45);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.12),
+      rgba(255, 255, 255, 0.04) 50%,
+      transparent 52%
+    ),
+    rgba(var(--violet-rgb), 0.1);
   color: var(--ink);
   font-size: 0.875rem;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 3px rgba(var(--violet-rgb), 0.08),
+    0 8px 20px -10px rgba(var(--violet-rgb), 0.6);
   transition:
     border-color 0.2s,
-    background-color 0.2s;
+    background-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .search__input::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-soft);
+}
+
+.search__input:hover {
+  border-color: rgba(var(--violet-rgb), 0.65);
 }
 
 .search__input:focus {
   outline: none;
-  border-color: rgba(var(--violet-rgb), 0.7);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(var(--violet-rgb), 0.9);
+  background-color: rgba(var(--violet-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 4px rgba(var(--violet-rgb), 0.2),
+    0 10px 24px -10px rgba(var(--violet-rgb), 0.8);
 }
 
 .toolbar__right {
@@ -551,42 +571,100 @@ button:focus-visible,
     0 4px 14px -6px rgba(var(--violet-rgb), 0.7);
 }
 
-/* Relation chips: small glass pills; the selected one fills with its tone. */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
+/*
+ * Relation filter: a glass button beside Compare ages showing the current
+ * choice (All by default) and a solid list underneath, one row per relation
+ * with its colour dot and count.
+ */
+.filter {
+  position: relative;
+  z-index: 20;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  color: var(--ink);
+.glass_filter {
+  gap: 0.5rem;
+  padding-right: 0.75rem;
+}
+
+.glass_filter_on {
+  --glass-rgb: var(--tone-rgb);
+  border-color: rgba(var(--tone-rgb), 0.7);
   background:
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.1),
-      rgba(255, 255, 255, 0.02) 50%,
-      transparent 52%
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
     ),
-    rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--line-strong);
-  transition:
-    border-color 0.15s,
-    background-color 0.15s,
-    box-shadow 0.2s;
+    rgba(var(--tone-rgb), 0.2);
 }
 
-.chip:hover {
+.filter__label {
+  white-space: nowrap;
+}
+
+.filter__caret {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  transition: transform 0.15s;
+}
+
+.glass_filter[aria-expanded="true"] .filter__caret {
+  transform: rotate(180deg);
+}
+
+.filter__list {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.4rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 13rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border-radius: 0.875rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 30%), #1f1f24;
+  border: 1px solid rgba(var(--violet-rgb), 0.5);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 22px 44px -10px rgba(0, 0, 0, 0.95),
+    0 0 26px -6px rgba(var(--violet-rgb), 0.45);
+}
+
+.filter__option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.55rem 0.45rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.filter__option .filter__label {
+  flex: 1;
+}
+
+.filter__option:hover,
+.filter__option:focus-visible {
+  background: rgba(var(--tone-rgb), 0.16);
+}
+
+.filter__option_on {
+  font-weight: 700;
+  background: rgba(var(--tone-rgb), 0.24);
   border-color: rgba(var(--tone-rgb), 0.6);
 }
 
 .chip__dot {
+  flex: none;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
@@ -605,23 +683,7 @@ button:focus-visible,
   text-align: center;
 }
 
-.chip_selected {
-  font-weight: 700;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.3),
-      rgba(255, 255, 255, 0.06) 50%,
-      transparent 52%
-    ),
-    rgba(var(--tone-rgb), 0.3);
-  border-color: rgba(var(--tone-rgb), 0.8);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 6px 18px -8px rgba(var(--tone-rgb), 0.8);
-}
-
-.chip_selected .chip__count {
+.filter__option_on .chip__count {
   background: rgba(0, 0, 0, 0.3);
   color: #fff;
 }
@@ -675,6 +737,40 @@ button:focus-visible,
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--tone), transparent);
   box-shadow: 0 0 14px rgba(var(--tone-rgb), 0.9);
+}
+
+/* The whole card opens the record window. */
+.person {
+  cursor: pointer;
+}
+
+.person:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 3px;
+}
+
+.person__open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--ink-faint);
+  border: 1px solid var(--line);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.person:hover .person__open,
+.person:focus-visible .person__open {
+  color: var(--tone);
+  border-color: rgba(var(--tone-rgb), 0.5);
+  transform: translateX(2px);
 }
 
 .person:hover {
@@ -891,51 +987,6 @@ button:focus-visible,
   font-weight: 700;
 }
 
-/* ⋮ menu: a small dark-glass popover under the button. */
-.menu {
-  position: relative;
-}
-
-.menu__list {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.375rem);
-  z-index: 10;
-  min-width: 9rem;
-  padding: 0.3rem;
-  border-radius: 0.75rem;
-  background: rgba(24, 24, 27, 0.92);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-
-.menu__item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.5rem 0.7rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
-  font-size: 0.8125rem;
-  text-align: left;
-}
-
-.menu__item:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.menu__item_danger {
-  color: #fca5a5;
-}
-
-.menu__item_danger:hover {
-  background: rgba(239, 68, 68, 0.18);
-}
-
 /* Age: the years big and glossy, months and days beside them. */
 .age {
   display: flex;
@@ -1062,6 +1113,135 @@ button:focus-visible,
   color: var(--ink-faint);
 }
 
+/* -------------------------------------------------------- record window */
+
+/* Fixed over the whole page, outside the shell so nothing on the page covers it. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  color: var(--ink);
+}
+
+.viewer__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: viewer-fade 0.15s ease-out;
+}
+
+/* The panel reuses the card look (.person), solid and a little larger. */
+.person.viewer__panel {
+  position: relative;
+  width: min(30rem, 100%);
+  max-height: calc(100vh - 3rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  cursor: default;
+  background:
+    radial-gradient(
+      20rem 9rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.16),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #1d1d22, #111114);
+  border-color: rgba(var(--tone-rgb), 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 30px 70px -20px rgba(0, 0, 0, 0.95),
+    0 0 40px -14px rgba(var(--tone-rgb), 0.6);
+  animation: viewer-in 0.18s ease-out;
+}
+
+.person.viewer__panel:hover {
+  transform: none;
+}
+
+.viewer__panel .person__head {
+  padding-right: 2.25rem;
+}
+
+/* The full relation, wrapped rather than cut off. */
+.viewer__detail {
+  white-space: normal;
+}
+
+.viewer__close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-soft);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.viewer__close:hover {
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.viewer__panel .meta {
+  margin-top: 0;
+}
+
+.viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.viewer__actions .glass_danger {
+  margin-left: auto;
+}
+
+/* Delete: red glass, set apart on the right. */
+.glass_danger {
+  --glass-rgb: 239, 68, 68;
+  color: #fecaca;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.2) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+@keyframes viewer-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes viewer-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ---------------------------------------------------------------- empty */
 
 .empty {
@@ -1116,8 +1296,8 @@ button:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .person,
   .upcoming__tile,
-  .chip,
-  .glass {
+  .glass,
+  .filter__caret {
     transition: none;
   }
   .person:hover,
@@ -1125,8 +1305,13 @@ button:focus-visible,
   .glass:hover {
     transform: none;
   }
-  .live-dot {
+  .live-dot,
+  .viewer__backdrop,
+  .person.viewer__panel {
     animation: none;
+  }
+  .person__open {
+    transition: none;
   }
 }
 

@@ -46,7 +46,8 @@ const HIGHLIGHT_MS = 2000;
  * Layout, top to bottom:
  *   header        title, "ages as of" date, Add person
  *   upcoming      the next few birthdays; click one to jump to the card
- *   toolbar       search, relation chips (with counts), sort
+ *   header        relation filter dropdown (with counts) beside Compare ages
+ *   toolbar       search, sort
  *   cards         the people
  *
  * The age is calculated in the browser from the stored date of birth
@@ -70,8 +71,10 @@ export default class AgeTracker extends LightningElement {
   relationFilter = "";
   sortBy = "birthday";
   highlightId;
-  /** Id of the person whose ⋮ menu is open. */
-  openMenuId;
+  /** Id of the person whose record window is open. */
+  viewId;
+  /** True while the relation filter dropdown is open. */
+  filterOpen = false;
   isLoading = false;
   error;
   /** True while the family chart replaces the upcoming birthdays and the cards. */
@@ -82,9 +85,9 @@ export default class AgeTracker extends LightningElement {
   _scrollToId;
   // Where focus goes after the chart opens or closes (Done / Family chart button).
   _focusSelector;
-  // Any click outside a card's menu closes it (clicks on the menu button stop propagation).
+  // Any click outside the filter closes it (its buttons stop propagation).
   _onDocumentClick = () => {
-    this.openMenuId = undefined;
+    this.filterOpen = false;
   };
   _onVisibilityChange = () => {
     if (document.visibilityState === "visible") {
@@ -187,9 +190,7 @@ export default class AgeTracker extends LightningElement {
         hasRelationDetail: Boolean(rel.detail),
         relationTitle: rel.title,
         initials: initialsOf(p.name),
-        menuOpen: p.id === this.openMenuId,
-        menuExpanded: String(p.id === this.openMenuId),
-        menuLabel: `Actions for ${p.name}`,
+        openLabel: `Open ${p.name}`,
         hasBirth: Boolean(birth),
         bornLabel: birth
           ? `Born ${weekdayOf(birth)}, ${formatDate(birth)}`
@@ -202,6 +203,7 @@ export default class AgeTracker extends LightningElement {
         return {
           ...shared,
           ...memorialParts(p, birth, today),
+          memorialOnCard: !(birth && parseIsoDate(p.deathDate)),
           cardClass: `person person_deceased tone_${group}${highlight}`,
           showCompare: Boolean(birth) && this.canCompare
         };
@@ -406,7 +408,7 @@ export default class AgeTracker extends LightningElement {
     }));
   }
 
-  /** "All" plus one chip per relation in use, in picklist order, with counts. */
+  /** "All" plus one option per relation in use, in picklist order, with counts. */
   get relationChips() {
     const counts = new Map();
     for (const p of this.people) {
@@ -426,8 +428,9 @@ export default class AgeTracker extends LightningElement {
         label,
         count,
         pressed: String(selected),
-        chipClass: `chip tone_${value ? relationGroup(value) : "all"}${
-          selected ? " chip_selected" : ""
+        selected,
+        optionClass: `filter__option tone_${value ? relationGroup(value) : "all"}${
+          selected ? " filter__option_on" : ""
         }`
       };
     };
@@ -437,8 +440,26 @@ export default class AgeTracker extends LightningElement {
     ];
   }
 
-  get showChips() {
-    return this.relationChips.length > 2;
+  /** The relation filter: shown once there are two or more relations, and not over the chart. */
+  get showFilter() {
+    return this.relationChips.length > 2 && !this.showChart;
+  }
+
+  /** The option shown on the dropdown button ("All" by default). */
+  get selectedChip() {
+    const chips = this.relationChips;
+    return chips.find((c) => c.selected) || chips[0];
+  }
+
+  get filterButtonClass() {
+    const value = this.selectedChip.value;
+    return `glass glass_filter tone_${value ? relationGroup(value) : "all"}${
+      value ? " glass_filter_on" : ""
+    }`;
+  }
+
+  get filterExpanded() {
+    return String(this.filterOpen);
   }
 
   // -------------------------------------------------------------- events
@@ -447,10 +468,17 @@ export default class AgeTracker extends LightningElement {
     this.searchTerm = event.target.value || "";
   }
 
-  handleChip(event) {
-    const { value } = event.currentTarget.dataset;
-    // Clicking the selected chip again goes back to "All".
-    this.relationFilter = this.relationFilter === value ? "" : value;
+  handleFilterToggle(event) {
+    // Keep the document listener from closing the list this click opens.
+    event.stopPropagation();
+    this.filterOpen = !this.filterOpen;
+  }
+
+  handleFilterPick(event) {
+    event.stopPropagation();
+    this.relationFilter = event.currentTarget.dataset.value || "";
+    this.filterOpen = false;
+    this._focusSelector = '[data-id="filter"]';
   }
 
   handleSort(event) {
@@ -459,7 +487,10 @@ export default class AgeTracker extends LightningElement {
 
   handleKeydown(event) {
     if (event.key === "Escape") {
-      this.openMenuId = undefined;
+      if (this.filterOpen) {
+        this.filterOpen = false;
+        this._focusSelector = '[data-id="filter"]';
+      }
     }
   }
 
@@ -487,22 +518,74 @@ export default class AgeTracker extends LightningElement {
     this.openForm(undefined, "Add a person");
   }
 
-  handleMenuToggle(event) {
-    // Keep the document listener from closing the menu this click opens.
-    event.stopPropagation();
-    const { id } = event.currentTarget.dataset;
-    this.openMenuId = this.openMenuId === id ? undefined : id;
+  // ------------------------------------------------------- record window
+
+  /** The person whose record window is open, or null. */
+  get viewPerson() {
+    if (!this.viewId) {
+      return null;
+    }
+    const person = this.people.find((p) => p.id === this.viewId);
+    if (!person) {
+      return null;
+    }
+    return {
+      ...person,
+      viewerClass: `${person.cardClass.replace(" person_highlight", "")} viewer__panel`
+    };
+  }
+
+  /** A click on a card opens its full record (its own buttons stop propagation). */
+  handleCardOpen(event) {
+    this.openViewer(event.currentTarget.dataset.id);
+  }
+
+  handleCardKey(event) {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      this.openViewer(event.currentTarget.dataset.id);
+    }
+  }
+
+  openViewer(id) {
+    this.viewId = id;
+    this.filterOpen = false;
+    this._focusSelector = '[data-id="viewer-close"]';
+  }
+
+  handleViewerClose() {
+    this.closeViewer(true);
+  }
+
+  /** Esc closes the window (and not anything behind it). */
+  handleViewerKey(event) {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      this.closeViewer(true);
+    }
+  }
+
+  /** Closes the window; focus goes back to the card unless an action takes over. */
+  closeViewer(restoreFocus) {
+    const id = this.viewId;
+    this.viewId = undefined;
+    if (restoreFocus && id) {
+      this._focusSelector = `li[data-id="${id}"]`;
+    }
   }
 
   handleEdit(event) {
     event.stopPropagation();
-    this.openMenuId = undefined;
+    this.closeViewer(false);
     this.editPerson(event.currentTarget.dataset.id);
   }
 
   handleDelete(event) {
     event.stopPropagation();
-    this.openMenuId = undefined;
+    this.closeViewer(false);
     this.deletePerson(event.currentTarget.dataset.id);
   }
 
@@ -510,10 +593,10 @@ export default class AgeTracker extends LightningElement {
     this.openCompare();
   }
 
-  /** From a card's menu: open the comparison with that person already chosen. */
+  /** From a record window: open the comparison with that person already chosen. */
   handleCompareWith(event) {
     event.stopPropagation();
-    this.openMenuId = undefined;
+    this.closeViewer(false);
     this.openCompare(event.currentTarget.dataset.id);
   }
 
@@ -523,7 +606,7 @@ export default class AgeTracker extends LightningElement {
    */
   handleFamilyChart() {
     this.showChart = true;
-    this.openMenuId = undefined;
+    this.filterOpen = false;
     this._focusSelector = '[data-id="chart-done"]';
   }
 
