@@ -42,8 +42,9 @@ const $ = (el, s) => el.shadowRoot.querySelector(s);
 const $$ = (el, s) => [...el.shadowRoot.querySelectorAll(s)];
 const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
 
-async function mount() {
+async function mount(props = {}) {
   const el = createElement("c-metal-rate-tracker", { is: MetalRateTracker });
+  Object.assign(el, props);
   el.toasts = [];
   el.addEventListener("lightning__showtoast", (e) => el.toasts.push(e.detail));
   document.body.appendChild(el);
@@ -87,6 +88,23 @@ describe("c-metal-rate-tracker", () => {
     expect(text($(el, '[data-id="updated"]'))).toMatch(
       /^Hyderabad · updated 26 Dec/
     );
+  });
+
+  it("shows the local rate widgets with their credit, unless hidden", async () => {
+    const el = await mount({ placeName: "New Delhi" });
+    expect($$(el, "iframe").map((f) => f.src)).toEqual([
+      "https://metals.nebulaapi.com/embed/gold/new-delhi",
+      "https://metals.nebulaapi.com/embed/silver/new-delhi"
+    ]);
+    const credit = $(el, '[data-local="silver"] p');
+    expect(text(credit)).toMatch(/Silver rate in New Delhi\s*by Nebula Metals/);
+    expect(credit.querySelector("a").href).toBe(
+      "https://metals.nebulaapi.com/silver-rate/new-delhi"
+    );
+    el.hideLocalRates = true;
+    await flush();
+    expect($(el, "iframe")).toBeNull();
+    expect($(el, '[data-card="Gold"]')).not.toBeNull();
   });
 
   it("filters the chart and table by period and metal", async () => {

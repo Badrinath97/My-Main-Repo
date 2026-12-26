@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CspTrustedSite xmlns="http://soap.sforce.com/2006/04/metadata"><context
+  >LEX</context><description
+  >Lets the Metal Rate Tracker show the free Nebula Metals rate widget. Frames only: no scripts, styles, images or API calls.</description><endpointUrl
+  >https://metals.nebulaapi.com</endpointUrl><isActive
+  >true</isActive><isApplicableToConnectSrc
+  >false</isApplicableToConnectSrc><isApplicableToFontSrc
+  >false</isApplicableToFontSrc><isApplicableToFrameSrc
+  >true</isApplicableToFrameSrc><isApplicableToImgSrc
+  >false</isApplicableToImgSrc><isApplicableToMediaSrc
+  >false</isApplicableToMediaSrc><isApplicableToStyleSrc
+  >false</isApplicableToStyleSrc></CspTrustedSite>

@@ -47,6 +47,26 @@
       ></lightning-spinner>
     </template>
 
+    <template lwc:if={hasLocalRates}>
+      <section class="local" aria-label="Today's local rates">
+        <template for:each={localRates} for:item="l">
+          <div key={l.metal} class="local__rate" data-local={l.metal}>
+            <iframe
+              class="local__frame"
+              src={l.frameUrl}
+              title={l.title}
+              loading="lazy"
+            ></iframe>
+            <!-- The credit is a condition of the free widget: keep it. -->
+            <p class="local__credit">
+              <a href={l.creditUrl} target="_blank" rel="noopener">{l.title}</a>
+              by Nebula Metals
+            </p>
+          </div>
+        </template>
+      </section>
+    </template>
+
     <template lwc:if={hasRates}>
       <section class="metals" aria-label="Latest rates">
         <template for:each={cards} for:item="c">
@@ -230,6 +250,7 @@
       </section>
 
       <p class="footnote">
+        Rates by Nebula Metals are today's local rates and are not saved here.
         Estimated rates are the global price plus a local difference, corrected
         by the actual rates you enter. They are indicative and exclude GST,
         making charges and wastage. Prices: gold-api.com and exchange-api.

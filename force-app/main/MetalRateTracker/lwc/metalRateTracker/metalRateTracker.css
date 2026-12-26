@@ -351,6 +351,43 @@ button:focus-visible {
   padding: 0.6rem 0.5rem;
 }
 
+/* ---------------------------------------------------------- local rates */
+
+.local {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.125rem;
+  margin-bottom: 1.125rem;
+}
+
+.local__rate {
+  flex: 0 1 23rem;
+  min-width: 0;
+}
+
+/* The widget has its own light design, which cannot be changed from here. */
+.local__frame {
+  display: block;
+  width: 100%;
+  height: 11rem;
+  border: 0;
+  border-radius: 1.125rem;
+  background: #fff;
+}
+
+.local__credit {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+/* LWC drops the space between the link and the text after it. */
+.local__credit a {
+  margin-right: 0.25em;
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 /* --------------------------------------------------------------- filters */
 
 .filters {

@@ -30,6 +30,10 @@ const RANGES = [
 /** When to look again for history that is loading in the background. */
 const RELOAD_DELAYS_MS = [10000, 20000, 40000];
 
+/** Nebula Metals' free widget: real local rates, for gold and silver only. */
+const WIDGET_SITE = "https://metals.nebulaapi.com";
+const WIDGET_METALS = ["gold", "silver"];
+
 const kindOf = (rate) => (rate.isEstimated ? "Estimated" : "Actual");
 
 const changeTone = (change) =>
@@ -46,6 +50,8 @@ const toCells = (values) =>
 export default class MetalRateTracker extends LightningElement {
   @api cardTitle = "Gold, Silver & Platinum Rates";
   @api placeName = "Hyderabad";
+  /** Hides the Nebula Metals widget with today's real local rates. */
+  @api hideLocalRates = false;
 
   rates = [];
   metal = GOLD;
@@ -112,6 +118,28 @@ export default class MetalRateTracker extends LightningElement {
       parts.push("loading earlier days...");
     }
     return parts.filter(Boolean).join(" · ");
+  }
+
+  /**
+   * Today's real local rates, in frames. Their terms: the credit link stays
+   * visible, and the rates are never read or saved by the tracker.
+   */
+  get localRates() {
+    const place = (this.placeName || "").trim();
+    if (this.hideLocalRates || !place) {
+      return [];
+    }
+    const city = encodeURIComponent(place.toLowerCase().replace(/\s+/g, "-"));
+    return WIDGET_METALS.map((metal) => ({
+      metal,
+      title: `${metal === "gold" ? "Gold" : "Silver"} rate in ${place}`,
+      frameUrl: `${WIDGET_SITE}/embed/${metal}/${city}`,
+      creditUrl: `${WIDGET_SITE}/${metal}-rate/${city}`
+    }));
+  }
+
+  get hasLocalRates() {
+    return this.localRates.length > 0;
   }
 
   get cards() {

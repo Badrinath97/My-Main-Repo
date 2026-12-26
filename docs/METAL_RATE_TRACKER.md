@@ -18,6 +18,8 @@ Daily gold (24K, 22K, 18K), silver and platinum rates, with estimated Hyderabad 
 
 Both are free and need no key. They give the global spot price, not the local retail rate.
 
+Today's real local gold and silver rates come from the free [Nebula Metals widget](https://metals.nebulaapi.com/widget), shown at the top. Its terms require the credit link to stay visible and do not allow reading or saving its numbers, so the cards, chart and history do not use it. To remove it, select **Hide today's local rates** in the Lightning App Builder.
+
 ## How rates are estimated
 
 `rate = spot price x (1 + local difference)`

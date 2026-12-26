@@ -3,7 +3,7 @@
   xmlns="http://soap.sforce.com/2006/04/metadata"
 ><apiVersion>68.0</apiVersion><isExposed>true</isExposed><masterLabel
   >Metal Rate Tracker</masterLabel><description
-  >Shows daily gold (24K, 22K, 18K) silver and platinum rates with the change since the day before, a trend chart and past rates.</description><targets
+  >Shows daily gold (24K, 22K, 18K), silver and platinum rates with the change since the day before, a trend chart and past rates.</description><targets
   ><target>lightning__AppPage</target><target
     >lightning__HomePage</target><target>lightning__RecordPage</target><target
     >lightning__Tab</target></targets><targetConfigs><targetConfig
@@ -19,4 +19,9 @@
         label="Place"
         description="Shown with the rates. The rates themselves follow the actual rates you enter."
         default="Hyderabad"
+      /><property
+        name="hideLocalRates"
+        type="Boolean"
+        label="Hide today's local rates (Nebula Metals)"
+        default="false"
       /></targetConfig></targetConfigs></LightningComponentBundle>
