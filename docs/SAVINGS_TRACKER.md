@@ -54,7 +54,7 @@ sf project deploy start --source-dir force-app/main/SavingsTracker --target-org 
 sf org assign permset --name Savings_Tracker_User --target-org <alias>
 ```
 
-Open the **Savings Tracker** app from the App Launcher, or drag **Savings Jar** onto any App, Home or Record page in Lightning App Builder.
+Open the **My Trackers** app from the App Launcher and pick the **Savings Tracker** tab, or drag **Savings Jar** onto any App, Home or Record page in Lightning App Builder.
 
 1. Click **Set goal** and enter how much you want to save this month. You can also pick a quick amount, and add what you are saving for.
 2. Click **Add savings**, pick the date (or tap **Today** / **Yesterday**), then tap a banknote once for each note you put aside. You can also use − / + or type the count. For a round amount, open **Split a round amount into notes**. The total stays pinned at the bottom of the dialog, and the button reads **Save ₹…** so you can see exactly what will be saved. When you edit a deposit, it also shows what the deposit was before.

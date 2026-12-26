@@ -4,10 +4,6 @@
     <description
   >Grants access to log periods and see cycle predictions (next period, ovulation, fertile window) in the Cycle Tracker component.</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <applicationVisibilities>
-        <application>Cycle_Tracker</application>
-        <visible>true</visible>
-    </applicationVisibilities>
     <classAccesses>
         <apexClass>CycleTrackerController</apexClass>
         <enabled>true</enabled>

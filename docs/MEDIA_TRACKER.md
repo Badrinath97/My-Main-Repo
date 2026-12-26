@@ -25,7 +25,6 @@ force-app/main/MediaTracker/
 │                    (fields, validation rules, list view)
 ├─ customMetadata/   Media_Type_Config records
 ├─ permissionsets/   Media_Tracker_User
-├─ applications/     Media_Tracker Lightning app (App Launcher)
 ├─ flexipages/       Media_Tracker app page that hosts the mediaTracker component
 ├─ layouts/          Media Item (Seasons related list), Media Season, Media Collection
 │                    (Media Items and Sub-collections related lists)

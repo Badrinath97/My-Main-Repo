@@ -63,7 +63,7 @@ sf project deploy start --source-dir force-app/main/CertificationTracker --targe
 sf org assign permset --name Certification_Tracker_User --target-org <alias>
 ```
 
-Open the **Certification Tracker** app from the App Launcher, or drag **Certification Tracker** onto any App, Home or Record page in Lightning App Builder.
+Open the **My Trackers** app from the App Launcher and pick the **Certification Tracker** tab, or drag **Certification Tracker** onto any App, Home or Record page in Lightning App Builder.
 
 1. Click **Add certification**.
 2. Fill in the four steps:

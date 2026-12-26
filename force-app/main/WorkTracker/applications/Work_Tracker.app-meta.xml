@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" ?>
-<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata"><brand
-  ><headerColor>#7C3AED</headerColor><shouldOverrideOrgTheme
-    >false</shouldOverrideOrgTheme></brand><description
-  >Your career so far: total experience, companies, designations, salary and every hike.</description><formFactors
-  >Small</formFactors><formFactors>Large</formFactors><label
-  >Work Tracker</label><navType>Standard</navType><tabs>Work_Tracker</tabs><tabs
-  >Work_Experience__c</tabs><uiType>Lightning</uiType></CustomApplication>

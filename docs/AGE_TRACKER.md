@@ -48,7 +48,7 @@ sf project deploy start --source-dir force-app/main/AgeTracker --target-org <ali
 sf org assign permset --name Age_Tracker_User --target-org <alias>
 ```
 
-Open the **Age Tracker** app from the App Launcher, or drag **Age Tracker** onto any App, Home or Record page in Lightning App Builder.
+Open the **My Trackers** app from the App Launcher and pick the **Age Tracker** tab, or drag **Age Tracker** onto any App, Home or Record page in Lightning App Builder.
 
 1. Click **Add person**.
 2. Enter whose birthday it is and choose **Me**, **Family** or **Not family** (for family, pick their gender and link them to someone already added; see below), and type the day, month and year of birth. The form shows the age as you type, and rejects dates that do not exist (31 April) or are in the future.

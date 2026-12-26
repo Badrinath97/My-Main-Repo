@@ -4,10 +4,6 @@
     <description
   >Grants access to record office leaves and see leave balances in the Leave Tracker component.</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <applicationVisibilities>
-        <application>Leave_Tracker</application>
-        <visible>true</visible>
-    </applicationVisibilities>
     <classAccesses>
         <apexClass>LeaveTrackerController</apexClass>
         <enabled>true</enabled>

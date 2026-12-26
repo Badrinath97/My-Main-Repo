@@ -4,10 +4,6 @@
     <description
   >Grants access to record people with their date of birth and relationship, and see their live age in the Age Tracker component.</description>
     <hasActivationRequired>false</hasActivationRequired>
-    <applicationVisibilities>
-        <application>Age_Tracker</application>
-        <visible>true</visible>
-    </applicationVisibilities>
     <classAccesses>
         <apexClass>AgeTrackerController</apexClass>
         <enabled>true</enabled>

@@ -25,7 +25,6 @@ force-app/main/ExpenseTracker/
 ├─ objects/          Expense_Transaction__c, Expense_Account__c, Expense_Option_Config__mdt
 ├─ customMetadata/   Expense_Option_Config records (types, categories, payment methods, account types)
 ├─ permissionsets/   Expense_Tracker_User
-├─ applications/     Expense_Tracker Lightning app
 ├─ flexipages/       Expense_Tracker app page hosting the expenseTracker component
 ├─ layouts/          Transaction and Financial Account layouts
 └─ tabs/             Expense_Tracker (app page), Expense_Transaction__c, Expense_Account__c
@@ -103,7 +102,7 @@ sf project deploy start --source-dir force-app/main/ExpenseTracker --target-org 
 sf org assign permset --name Expense_Tracker_User --target-org <alias>
 ```
 
-Open the **Expense Tracker** app from the App Launcher, or drag **Expense Tracker** onto any App, Home or Record page in Lightning App Builder.
+Open the **My Trackers** app from the App Launcher and pick the **Expense Tracker** tab, or drag **Expense Tracker** onto any App, Home or Record page in Lightning App Builder.
 
 Then:
 
