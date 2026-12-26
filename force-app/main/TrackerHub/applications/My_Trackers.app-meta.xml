@@ -5,7 +5,7 @@
         <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
     </brand>
     <description
-  >One place for all personal trackers: expenses, media, ages, savings, certifications, leaves, cycles, work experience, and gold, silver and platinum rates.</description>
+  >One place for all personal trackers: expenses, media, ages, savings, certifications, leaves, cycles, work experience, and gold, silver and platinum rates. Also has the Image Downloader.</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
     <label>My Trackers</label>
@@ -19,5 +19,6 @@
     <tabs>Cycle_Tracker</tabs>
     <tabs>Work_Tracker</tabs>
     <tabs>Metal_Rate_Tracker</tabs>
+    <tabs>Image_Downloader</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

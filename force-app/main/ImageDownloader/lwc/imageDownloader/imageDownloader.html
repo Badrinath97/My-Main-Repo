@@ -1,0 +1,207 @@
+<template>
+  <article class="shell">
+    <header class="header">
+      <template lwc:if={cardTitle}>
+        <h2 class="header__title">{cardTitle}</h2>
+      </template>
+      <p class="header__sub">
+        Paste a website address, choose its images and download them together.
+      </p>
+    </header>
+
+    <form class="search" onsubmit={handleSubmit}>
+      <input
+        class="search__input"
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="https://example.com/page"
+        aria-label="Website address"
+        data-id="address"
+        value={address}
+        oninput={handleAddress}
+      />
+      <button
+        class="glass glass_primary"
+        type="submit"
+        data-id="find"
+        disabled={isBusy}
+      >
+        <lightning-icon
+          icon-name="utility:search"
+          size="x-small"
+          variant="inverse"
+        ></lightning-icon>
+        {findLabel}
+      </button>
+      <button
+        class="glass"
+        type="button"
+        data-id="reset"
+        disabled={cannotReset}
+        onclick={handleReset}
+      >
+        Reset
+      </button>
+    </form>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert" data-id="error">{error}</div>
+    </template>
+
+    <template lwc:if={hasBlockedSites}>
+      <section class="notice" data-id="blocked">
+        <div class="notice__text">
+          <p>{blockedMessage}</p>
+          <ul class="sites">
+            <template for:each={blockedSites} for:item="s">
+              <li key={s} class="pill">{s}</li>
+            </template>
+          </ul>
+        </div>
+        <button
+          class="glass glass_primary"
+          type="button"
+          data-id="allow"
+          disabled={isAllowing}
+          onclick={handleAllow}
+        >
+          {allowLabel}
+        </button>
+      </section>
+    </template>
+
+    <template lwc:if={isLoadingImages}>
+      <p class="progress" role="status" data-id="progress">{progressLabel}</p>
+    </template>
+
+    <template lwc:if={hasReady}>
+      <div class="toolbar">
+        <div class="segments" role="group" aria-label="Smallest size">
+          <template for:each={sizeOptions} for:item="o">
+            <button
+              key={o.value}
+              type="button"
+              class="segment"
+              data-size={o.value}
+              aria-pressed={o.pressed}
+              onclick={handleSize}
+            >
+              {o.label}
+            </button>
+          </template>
+        </div>
+        <p class="toolbar__summary" data-id="summary">{summary}</p>
+        <div class="toolbar__actions">
+          <button
+            class="glass"
+            type="button"
+            data-id="select-all"
+            onclick={handleSelectAll}
+          >
+            Select all
+          </button>
+          <button
+            class="glass"
+            type="button"
+            data-id="clear"
+            onclick={handleClear}
+          >
+            Clear
+          </button>
+          <button
+            class="glass glass_primary"
+            type="button"
+            data-id="download"
+            disabled={cannotDownload}
+            onclick={handleDownload}
+          >
+            <lightning-icon
+              icon-name="utility:download"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            {downloadLabel}
+          </button>
+        </div>
+      </div>
+
+      <template lwc:if={nothingAtThisSize}>
+        <p class="note">No images are this large.</p>
+      </template>
+      <ul class="grid">
+        <template for:each={cards} for:item="c">
+          <li key={c.url} class={c.className} data-tile={c.url}>
+            <label class="tile__label">
+              <input
+                class="tile__check"
+                type="checkbox"
+                data-url={c.url}
+                aria-label={c.selectLabel}
+                checked={c.selected}
+                onchange={handleToggle}
+              />
+              <span class="tile__frame">
+                <template lwc:if={c.preview}>
+                  <img class="tile__image" src={c.preview} alt="" />
+                </template>
+                <template lwc:else>
+                  <span class="tile__none">No preview</span>
+                </template>
+              </span>
+              <strong class="tile__resolution">{c.resolution}</strong>
+              <span class="tile__details">{c.details}</span>
+            </label>
+            <a
+              class="tile__name"
+              href={c.link}
+              title={c.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              >{c.name}</a
+            >
+          </li>
+        </template>
+      </ul>
+    </template>
+
+    <template lwc:if={hasFailed}>
+      <details class="failed" data-id="failed">
+        <summary>{failedTitle}</summary>
+        <ul>
+          <template for:each={failedItems} for:item="f">
+            <li key={f.url}>
+              <a href={f.url} target="_blank" rel="noopener noreferrer"
+                >{f.url}</a
+              >
+              <span class="failed__reason">{f.message}</span>
+            </li>
+          </template>
+        </ul>
+      </details>
+    </template>
+
+    <template lwc:if={hasNoImages}>
+      <div class="empty" data-id="empty">
+        <p class="empty__title">No images found</p>
+        <p>
+          This page may add its images with JavaScript, which cannot be seen
+          here.
+        </p>
+      </div>
+    </template>
+    <template lwc:if={showIntro}>
+      <div class="empty" data-id="intro">
+        <p class="empty__icon" aria-hidden="true">🖼️</p>
+        <p class="empty__title">No page opened yet</p>
+        <p>Each image appears here with its native resolution and file size.</p>
+      </div>
+    </template>
+
+    <p class="footnote">
+      Images may be protected by copyright. Check that you may use them.
+    </p>
+    <span lwc:dom="manual" data-id="download-host" hidden></span>
+  </article>
+</template>
