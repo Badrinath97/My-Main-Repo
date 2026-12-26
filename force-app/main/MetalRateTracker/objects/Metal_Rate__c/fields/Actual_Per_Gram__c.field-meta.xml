@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Actual_Per_Gram__c</fullName><label
+  >Actual Rate per Gram (INR)</label><description
+  >The real local rate (24K for gold), entered by hand. Replaces the estimate for this day and corrects the estimates after it.</description><precision
+  >14</precision><scale>2</scale><required>false</required><trackHistory
+  >false</trackHistory><type>Number</type><unique>false</unique></CustomField>

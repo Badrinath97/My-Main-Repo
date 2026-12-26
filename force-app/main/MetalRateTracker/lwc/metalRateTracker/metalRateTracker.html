@@ -1,0 +1,249 @@
+<template>
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={cardTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub" data-id="updated">{updatedLabel}</p>
+      </div>
+      <div class="header__actions">
+        <button
+          class="glass"
+          data-id="enter-actual"
+          onclick={handleEnterActual}
+        >
+          <lightning-icon
+            icon-name="utility:edit"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          Enter actual rate
+        </button>
+        <button
+          class="glass glass_primary"
+          data-id="refresh"
+          disabled={isBusy}
+          onclick={handleRefresh}
+        >
+          <lightning-icon
+            icon-name="utility:refresh"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          {refreshLabel}
+        </button>
+      </div>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={hasRates}>
+      <section class="metals" aria-label="Latest rates">
+        <template for:each={cards} for:item="c">
+          <div key={c.metal} class={c.className} data-card={c.metal}>
+            <div class="card__head">
+              <h3 class="card__title">
+                <span class="swatch" aria-hidden="true"></span>{c.title}
+              </h3>
+              <span class="pill">{c.kind}</span>
+            </div>
+            <p class="rate">
+              {c.rate} <span class="rate__unit">per gram</span>
+            </p>
+            <p class="change">
+              <strong class={c.changeClass}>{c.change}</strong> {c.since}
+            </p>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col">{c.dateLabel}</th>
+                    <template for:each={c.weights} for:item="w">
+                      <th key={w} scope="col">{w}</th>
+                    </template>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template for:each={c.rows} for:item="r">
+                    <tr key={r.label}>
+                      <th scope="row">{r.label}</th>
+                      <template for:each={r.cells} for:item="cell">
+                        <td key={cell.key}>{cell.text}</td>
+                      </template>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- These choices apply to the chart and the table below. -->
+      <div class="filters">
+        <div class="segments" role="group" aria-label="Period">
+          <template for:each={rangeOptions} for:item="o">
+            <button
+              key={o.value}
+              type="button"
+              class="segment"
+              data-range={o.value}
+              aria-pressed={o.pressed}
+              onclick={handleRange}
+            >
+              {o.label}
+            </button>
+          </template>
+        </div>
+        <div class="segments" role="group" aria-label="Metal">
+          <template for:each={metalOptions} for:item="o">
+            <button
+              key={o.value}
+              type="button"
+              class="segment"
+              data-metal={o.value}
+              aria-pressed={o.pressed}
+              onclick={handleMetal}
+            >
+              {o.value}
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <section class={panelClass} aria-label="Trend">
+        <h3 class="panel__title">{chartTitle}</h3>
+        <p class="panel__sub">
+          Rupees per gram · <span class="key" aria-hidden="true"></span> actual
+          rate entered by you
+        </p>
+        <template lwc:if={chart}>
+          <div class="chart">
+            <template for:each={chart.ticks} for:item="t">
+              <div key={t.key} class="gridline" style={t.style}>
+                <span class="gridline__label">{t.label}</span>
+              </div>
+            </template>
+            <svg
+              class="chart__svg"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path class="chart__line" d={chart.path}></path>
+            </svg>
+            <template for:each={chart.dots} for:item="d">
+              <span key={d.key} class={d.className} style={d.style}></span>
+            </template>
+            <template lwc:if={tip}>
+              <span class="crosshair" style={tip.lineStyle}></span>
+              <span class="dot" style={tip.dotStyle}></span>
+            </template>
+            <div class="chart__dates" aria-hidden="true">
+              <span>{chart.firstDate}</span>
+              <span>{chart.lastDate}</span>
+            </div>
+            <div
+              class="chart__hit"
+              tabindex="0"
+              role="img"
+              aria-label={chart.summary}
+              onpointermove={handlePointerMove}
+              onpointerdown={handlePointerMove}
+              onpointerleave={handleChartLeave}
+              onfocus={handleChartFocus}
+              onblur={handleChartLeave}
+              onkeydown={handleChartKey}
+            ></div>
+            <template lwc:if={tip}>
+              <div class={tip.className} style={tip.lineStyle} role="status">
+                <strong>{tip.rate}</strong>
+                <span>{tip.date} · {tip.kind}</span>
+                <span>{tip.change}</span>
+              </div>
+            </template>
+          </div>
+        </template>
+        <template lwc:else>
+          <p class="note">
+            The trend appears once there are two days of rates.
+          </p>
+        </template>
+      </section>
+
+      <section class={panelClass} aria-label="Past rates">
+        <h3 class="panel__title">{historyTitle}</h3>
+        <div class="table-wrap table-wrap_tall">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <template for:each={historyColumns} for:item="h">
+                  <th key={h} scope="col">{h}</th>
+                </template>
+                <th scope="col">Change per gram</th>
+                <th scope="col">Type</th>
+                <th scope="col">
+                  <span class="slds-assistive-text">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <template for:each={history} for:item="r">
+                <tr key={r.date} data-row={r.date}>
+                  <td>{r.dateLabel}</td>
+                  <template for:each={r.cells} for:item="cell">
+                    <td key={cell.key}>{cell.text}</td>
+                  </template>
+                  <td><span class={r.changeClass}>{r.change}</span></td>
+                  <td>{r.kind}</td>
+                  <td>
+                    <button
+                      class="glass glass_icon"
+                      data-date={r.date}
+                      aria-label={r.editLabel}
+                      title={r.editLabel}
+                      onclick={handleEditDay}
+                    >
+                      <lightning-icon
+                        icon-name="utility:edit"
+                        size="xx-small"
+                        variant="inverse"
+                      ></lightning-icon>
+                    </button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="footnote">
+        Estimated rates are the global price plus a local difference, corrected
+        by the actual rates you enter. They are indicative and exclude GST,
+        making charges and wastage. Prices: gold-api.com and exchange-api.
+      </p>
+    </template>
+    <template lwc:elseif={showEmptyState}>
+      <div class="empty" data-id="empty">
+        <p class="empty__icon" aria-hidden="true">🪙</p>
+        <p class="empty__title">No rates yet</p>
+        <p>
+          Choose Refresh now to get today's gold, silver and platinum prices and
+          the last 30 days.
+        </p>
+      </div>
+    </template>
+  </article>
+</template>

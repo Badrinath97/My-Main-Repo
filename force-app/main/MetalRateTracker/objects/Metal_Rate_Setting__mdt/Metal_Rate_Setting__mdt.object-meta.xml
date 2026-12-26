@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata"><label
+  >Metal Rate Setting</label><pluralLabel
+  >Metal Rate Settings</pluralLabel><description
+  >Settings for each metal in the Metal Rate Tracker. The record name must match the Metal picklist value.</description><visibility
+  >Public</visibility></CustomObject>

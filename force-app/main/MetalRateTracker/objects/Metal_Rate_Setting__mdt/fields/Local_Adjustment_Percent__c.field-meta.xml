@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Local_Adjustment_Percent__c</fullName><label
+  >Local Adjustment (%)</label><description
+  >How far the local retail rate is above the global spot price; negative when it is below. Used until an actual rate is entered in the tracker.</description><fieldManageability
+  >DeveloperControlled</fieldManageability><precision>6</precision><scale
+  >2</scale><required>true</required><type>Number</type><unique
+  >false</unique></CustomField>

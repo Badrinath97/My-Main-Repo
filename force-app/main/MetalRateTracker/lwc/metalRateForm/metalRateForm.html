@@ -1,0 +1,104 @@
+<template>
+  <lightning-modal-body>
+    <form class="panel" novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <span class={avatarClass} aria-hidden="true">₹</span>
+        <div>
+          <h2 class="head__title">{label}</h2>
+          <p class="head__sub">
+            Replaces the estimate for that day and corrects later estimates
+          </p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="label" for="metal">Metal</label>
+          <div class="select">
+            <select
+              id="metal"
+              class="input"
+              data-field="metal"
+              onchange={handleDay}
+            >
+              <template for:each={metalOptions} for:item="o">
+                <option key={o.value} value={o.value} selected={o.selected}>
+                  {o.label}
+                </option>
+              </template>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="rateDate">Date</label>
+          <input
+            id="rateDate"
+            class="input input_date"
+            data-field="rateDate"
+            type="date"
+            max={today}
+            value={draft.rateDate}
+            onchange={handleDay}
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="ratePerGram">{rateLabel}</label>
+        <input
+          id="ratePerGram"
+          class="input"
+          data-field="ratePerGram"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder={ratePlaceholder}
+          value={draft.ratePerGram}
+          oninput={handleInput}
+        />
+        <span class="hint" data-id="hint">{hint}</span>
+      </div>
+
+      <template lwc:if={showProblem}>
+        <p class="error error_block" role="alert" data-id="problem">
+          {problem}
+        </p>
+      </template>
+
+      <footer class="actions">
+        <template lwc:if={hasActual}>
+          <button
+            type="button"
+            class="glass"
+            data-id="remove"
+            onclick={handleRemove}
+            disabled={isSaving}
+          >
+            Remove actual rate
+          </button>
+        </template>
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
+</template>

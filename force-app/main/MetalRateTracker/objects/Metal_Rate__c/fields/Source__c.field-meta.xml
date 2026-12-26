@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Source__c</fullName><label>Spot Price Source</label><description
+  >The service the spot price came from.</description><length
+  >80</length><required>false</required><trackHistory>false</trackHistory><type
+  >Text</type><unique>false</unique></CustomField>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName
+  >Fetched_At__c</fullName><label>Fetched At</label><description
+  >When the spot price was fetched.</description><required
+  >false</required><trackHistory>false</trackHistory><type
+  >DateTime</type></CustomField>

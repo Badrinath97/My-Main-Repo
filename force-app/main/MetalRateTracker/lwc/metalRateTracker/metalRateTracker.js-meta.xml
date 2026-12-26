@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle
+  xmlns="http://soap.sforce.com/2006/04/metadata"
+><apiVersion>68.0</apiVersion><isExposed>true</isExposed><masterLabel
+  >Metal Rate Tracker</masterLabel><description
+  >Shows daily gold (24K, 22K, 18K) silver and platinum rates with the change since the day before, a trend chart and past rates.</description><targets
+  ><target>lightning__AppPage</target><target
+    >lightning__HomePage</target><target>lightning__RecordPage</target><target
+    >lightning__Tab</target></targets><targetConfigs><targetConfig
+      targets="lightning__AppPage,lightning__HomePage,lightning__RecordPage"
+    ><property
+        name="cardTitle"
+        type="String"
+        label="Title"
+        default="Gold, Silver &amp; Platinum Rates"
+      /><property
+        name="placeName"
+        type="String"
+        label="Place"
+        description="Shown with the rates. The rates themselves follow the actual rates you enter."
+        default="Hyderabad"
+      /></targetConfig></targetConfigs></LightningComponentBundle>
