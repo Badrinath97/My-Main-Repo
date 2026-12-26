@@ -129,6 +129,17 @@ export default class WorkTracker extends LightningElement {
     ];
   }
 
+  /** Time at each company, newest first, for the info popover. */
+  get tenures() {
+    return this.model.companies.map((c) => ({
+      id: c.id,
+      className: `tenure ${toneOf(c)}`,
+      company: c.company,
+      dates: `${formatDate(c.start)} – ${c.isCurrent ? "Present" : formatDate(c.end)}`,
+      duration: formatDuration(c.duration)
+    }));
+  }
+
   get roleLabel() {
     const { designation, company, isCurrent } = this.model.latest;
     return `${isCurrent ? "" : "Last: "}${designation} at ${company}`;

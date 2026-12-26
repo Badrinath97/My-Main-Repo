@@ -213,7 +213,7 @@ export function reduceErrors(error) {
     .join(", ");
 }
 
-/** { years: 2, months: 5, days: 3 } -> "2 yrs 5 mos"; days only under a month. */
+/** { years: 2, months: 5, days: 3 } -> "2 yrs 5 mos 3 days"; zero parts are left out. */
 export function formatDuration({ years, months, days }) {
   const parts = [];
   if (years) {
@@ -222,7 +222,10 @@ export function formatDuration({ years, months, days }) {
   if (months) {
     parts.push(plural(months, "mo"));
   }
-  return parts.length ? parts.join(" ") : plural(days, "day");
+  if (days || !parts.length) {
+    parts.push(plural(days, "day"));
+  }
+  return parts.join(" ");
 }
 
 /** 1250000 -> "₹12,50,000"; "—" when not known. */

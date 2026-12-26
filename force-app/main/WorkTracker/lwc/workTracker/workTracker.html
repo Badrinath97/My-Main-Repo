@@ -55,6 +55,32 @@
                 <span class="total__unit">{p.unit}</span>
               </span>
             </template>
+            <!-- Shown by CSS on hover and on keyboard or touch focus. -->
+            <span class="info">
+              <button
+                type="button"
+                class="info__button"
+                aria-label="Time at each company"
+                aria-describedby="tenures"
+              >
+                i
+              </button>
+              <span id="tenures" class="info__popover" role="tooltip">
+                <span class="info__panel">
+                  <span class="stat__label">Time at each company</span>
+                  <template for:each={tenures} for:item="t">
+                    <span key={t.id} class={t.className} data-tenure={t.id}>
+                      <span class="tenure__dot" aria-hidden="true"></span>
+                      <span class="tenure__text">
+                        <span class="tenure__company">{t.company}</span>
+                        <span class="tenure__dates">{t.dates}</span>
+                      </span>
+                      <span class="tenure__time">{t.duration}</span>
+                    </span>
+                  </template>
+                </span>
+              </span>
+            </span>
           </div>
           <p class="total__role" data-id="role">{roleLabel}</p>
           <div class="strip" role="img" aria-label="Companies over time">

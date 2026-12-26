@@ -89,7 +89,13 @@ describe("durations", () => {
 
 describe("formatting and parsing", () => {
   it("formats durations, rupees and changes", () => {
-    expect(formatDuration({ years: 1, months: 2, days: 9 })).toBe("1 yr 2 mos");
+    expect(formatDuration({ years: 1, months: 2, days: 9 })).toBe(
+      "1 yr 2 mos 9 days"
+    );
+    expect(formatDuration({ years: 3, months: 0, days: 1 })).toBe(
+      "3 yrs 1 day"
+    );
+    expect(formatDuration({ years: 0, months: 0, days: 0 })).toBe("0 days");
     expect(formatDuration({ years: 0, months: 0, days: 9 })).toBe("9 days");
     expect(formatInr(1250000)).toBe("₹12,50,000");
     expect(formatInr(null)).toBe("—");

@@ -117,6 +117,25 @@ describe("c-work-tracker", () => {
     expect($$(el, ".seg")).toHaveLength(3);
   });
 
+  it("lists the time at each company in the info popover", async () => {
+    const el = await mount();
+    const parts = (id) =>
+      ["company", "dates", "time"].map((p) =>
+        text($(el, `[data-tenure="${id}"] .tenure__${p}`))
+      );
+    expect($$(el, "[data-tenure]")).toHaveLength(2);
+    expect(parts("a0E2")).toEqual([
+      "Globex",
+      "1 Aug 2022 – Present",
+      "4 yrs 4 mos 24 days"
+    ]);
+    expect(parts("a0E1")).toEqual([
+      "Acme",
+      "1 Jul 2019 – 30 Jun 2022",
+      "3 yrs"
+    ]);
+  });
+
   it("shows each company's dates, designations and salary history", async () => {
     const el = await mount();
     const card = $(el, '[data-company="a0E1"]');
@@ -187,6 +206,8 @@ describe("c-work-tracker", () => {
     getExperiences.mockRejectedValue({ body: { message: "No access" } });
     expect(text($(await mount(), ".alert"))).toBe("No access");
     getExperiences.mockResolvedValue(EXPERIENCES);
-    expect($$(await mount({ hideAddButton: true }), "button")).toHaveLength(0);
+    expect(
+      $$(await mount({ hideAddButton: true }), "button.glass")
+    ).toHaveLength(0);
   });
 });
