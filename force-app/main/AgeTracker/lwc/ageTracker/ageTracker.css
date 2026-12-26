@@ -1242,6 +1242,43 @@ button:focus-visible,
   }
 }
 
+/*
+ * No age to show (no date of birth, or passed away without dates): a glyph
+ * where the big number goes and two short lines beside it, so these cards
+ * are the same height as the rest.
+ */
+.age_status {
+  align-items: center;
+  min-height: 3.1rem;
+}
+
+.age__glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.875rem;
+  font-size: 1.5rem;
+  background: rgba(var(--tone-rgb), 0.1);
+  border: 1px dashed rgba(var(--tone-rgb), 0.4);
+}
+
+.age__status-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.people_compact .age__glyph {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.125rem;
+}
+
+.people_compact .age_status {
+  min-height: 2.25rem;
+}
+
 /* ------------------------------------------------------ records view size */
 
 .viewsize {

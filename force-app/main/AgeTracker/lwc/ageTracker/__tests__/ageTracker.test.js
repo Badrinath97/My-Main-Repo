@@ -516,7 +516,7 @@ describe("c-age-tracker", () => {
     expect(babai.className).toContain("tone_elder");
   });
 
-  it("shows people without a date of birth last, with an Add date button", async () => {
+  it("shows people without a date of birth last, with Add date in their window", async () => {
     const undated = {
       id: "a01000000000003",
       name: "Aaron",
@@ -535,7 +535,16 @@ describe("c-age-tracker", () => {
     expect(last.querySelector('[data-id="age"]')).toBeNull();
     // Not in the upcoming strip.
     expect(el.shadowRoot.querySelectorAll(".upcoming__tile")).toHaveLength(2);
-    last.querySelector('[data-action="add-date"]').click();
+    // A one-line status on the card; Add date is in the record window.
+    expect(last.querySelector('[data-id="no-date"]').textContent).toContain(
+      "Not known yet"
+    );
+    expect(last.querySelector('[data-action="add-date"]')).toBeNull();
+    last.click();
+    await flush();
+    viewer(el).querySelector('[data-action="add-date"]').click();
+    await flush();
+    expect(viewer(el)).toBeNull();
     expect(AgeProfileForm.open).toHaveBeenCalledWith(
       expect.objectContaining({ record: undated })
     );
@@ -576,13 +585,18 @@ describe("c-age-tracker", () => {
     );
     viewer(el).querySelector('[data-id="viewer-close"]').click();
     await flush();
-    // No date of death: no age, but an Add date button.
+    // No date of death: a one-line status; Add date is in the window.
     const n = card(nanamma.id);
     expect(n.querySelector('[data-id="age"]')).toBeNull();
-    expect(n.querySelector(".memorial__hint").textContent).toBe(
+    expect(n.querySelector('[data-id="memorial"]').textContent).toContain(
       "In memory · Date not known"
     );
-    expect(n.querySelector('[data-action="add-date"]')).not.toBeNull();
+    expect(n.querySelector('[data-action="add-date"]')).toBeNull();
+    n.click();
+    await flush();
+    expect(viewer(el).querySelector('[data-action="add-date"]')).not.toBeNull();
+    viewer(el).querySelector('[data-id="viewer-close"]').click();
+    await flush();
     // Out of the birthday strip, and last in the birthday order.
     expect(el.shadowRoot.querySelectorAll(".upcoming__tile")).toHaveLength(2);
     expect(

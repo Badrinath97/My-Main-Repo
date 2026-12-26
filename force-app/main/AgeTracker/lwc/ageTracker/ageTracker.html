@@ -312,50 +312,32 @@
                   </div>
                 </template>
 
-                <!-- Passed away with no dates: in memory, with a way to add them. -->
+                <!--
+                  No age to show: one line the same height as the age, so the
+                  card is no taller than the others. Details and Add date are
+                  in the record window.
+                -->
                 <template lwc:if={p.memorialOnCard}>
-                  <div class="memorial" data-id="memorial">
-                    <span class="memorial__icon" aria-hidden="true">🕯️</span>
-                    <span class="memorial__text">
-                      <span class="memorial__title">{p.memorialTitle}</span>
-                      <span class="memorial__hint"
-                        >In memory · {p.memorialDetail}</span
-                      >
+                  <div class="age age_status" data-id="memorial">
+                    <span class="age__glyph" aria-hidden="true">🕯️</span>
+                    <span class="age__rest">
+                      <span class="age__status-title">Passed away</span>
+                      <span>In memory · {p.memorialDetail}</span>
                     </span>
-                    <button
-                      class="glass glass_small"
-                      data-id={p.id}
-                      data-action="add-date"
-                      aria-label={p.addDateLabel}
-                      onclick={handleEdit}
-                    >
-                      Add date
-                    </button>
                   </div>
                 </template>
 
                 <template lwc:if={p.showNoDate}>
                   <div
-                    class="nodate"
+                    class="age age_status"
                     data-id="no-date"
                     aria-label={p.ageSummary}
                   >
-                    <span class="nodate__icon" aria-hidden="true">🗓️</span>
-                    <span class="nodate__text">
-                      <span class="nodate__title">Date of birth unknown</span>
-                      <span class="nodate__hint"
-                        >Age shows once you add it.</span
-                      >
+                    <span class="age__glyph" aria-hidden="true">🗓️</span>
+                    <span class="age__rest">
+                      <span class="age__status-title">Date of birth</span>
+                      <span>Not known yet</span>
                     </span>
-                    <button
-                      class="glass glass_small"
-                      data-id={p.id}
-                      data-action="add-date"
-                      aria-label={p.addDateLabel}
-                      onclick={handleEdit}
-                    >
-                      Add date
-                    </button>
                   </div>
                 </template>
               </li>
@@ -490,6 +472,17 @@
                 >In memory · {viewPerson.memorialDetail}</span
               >
             </span>
+            <template lwc:if={viewPerson.needsDate}>
+              <button
+                class="glass glass_small"
+                data-id={viewPerson.id}
+                data-action="add-date"
+                aria-label={viewPerson.addDateLabel}
+                onclick={handleEdit}
+              >
+                Add date
+              </button>
+            </template>
           </div>
         </template>
 
@@ -498,10 +491,17 @@
             <span class="nodate__icon" aria-hidden="true">🗓️</span>
             <span class="nodate__text">
               <span class="nodate__title">Date of birth unknown</span>
-              <span class="nodate__hint"
-                >Edit to add it and see their age.</span
-              >
+              <span class="nodate__hint">Add it to see their age.</span>
             </span>
+            <button
+              class="glass glass_small"
+              data-id={viewPerson.id}
+              data-action="add-date"
+              aria-label={viewPerson.addDateLabel}
+              onclick={handleEdit}
+            >
+              Add date
+            </button>
           </div>
         </template>
 
