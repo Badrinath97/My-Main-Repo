@@ -1,0 +1,256 @@
+/*
+ * Details window in the trackers' glossy matte black theme. The dialog
+ * surface and buttons are the same as in gameForm.css.
+ */
+:host {
+  --slds-c-modal-content-color-background: #0b0b0d;
+  --slds-c-modal-content-text-color: #f4f4f5;
+  --slds-c-modal-content-spacing-block-start: 0;
+  --slds-c-modal-content-spacing-block-end: 0;
+  --slds-c-modal-content-spacing-inline-start: 0;
+  --slds-c-modal-content-spacing-inline-end: 0;
+  --slds-g-color-surface-container-1: #0b0b0d;
+  --slds-g-color-surface-1: #0b0b0d;
+
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #f472b6;
+  --accent-rgb: 244, 114, 182;
+  --violet-rgb: 167, 139, 250;
+  --green: #34d399;
+  --green-rgb: 52, 211, 153;
+  --gold: #fbbf24;
+  --gold-rgb: 251, 191, 36;
+  --danger: #fca5a5;
+  --danger-rgb: 239, 68, 68;
+  --tone: #a78bfa;
+  --tone-rgb: 167, 139, 250;
+  --tone-text: #c4b5fd;
+}
+
+/* ---------------------------------------------------------------- panel */
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.75rem;
+  color: var(--ink);
+  color-scheme: dark;
+  background:
+    radial-gradient(
+      36rem 16rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      30rem 16rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.1),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 50%, #050506 100%);
+  transition: background 0.3s;
+}
+
+/* Gloss across the top, as on the tracker. */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 9rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* -------------------------------------------------------------- buttons */
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Partial glass: a reflection on the upper half over a tinted body. */
+.glass {
+  --glass-rgb: 255, 255, 255;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.glass:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background-color: rgba(var(--glass-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.glass_primary {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+.glass_danger {
+  --glass-rgb: var(--danger-rgb);
+  margin-right: auto;
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.45);
+}
+
+/* -------------------------------------------------------------- details */
+
+.detail {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  background: linear-gradient(
+    160deg,
+    rgba(var(--tone-rgb), 0.4),
+    rgba(var(--tone-rgb), 0.08)
+  );
+  font-size: 3rem;
+  overflow: hidden;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.name {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 0.75rem 0 0;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.fact dt {
+  color: var(--ink-soft);
+}
+
+.fact dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.off {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--green);
+}
+
+@media (max-width: 30em) {
+  .panel {
+    padding: 1.25rem;
+  }
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cover {
+    width: 10rem;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass {
+    transition: none;
+  }
+  .glass:hover:not(:disabled) {
+    transform: none;
+  }
+}

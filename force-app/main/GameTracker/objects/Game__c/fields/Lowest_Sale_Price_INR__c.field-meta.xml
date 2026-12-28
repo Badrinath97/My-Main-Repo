@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lowest_Sale_Price_INR__c</fullName>
+    <label>Lowest Sale Price (INR)</label>
+    <description
+  >Optional. The least the game has ever cost in a sale, in Indian rupees. A Number, not a Currency field, so it always means rupees whatever the org currency is.</description>
+    <precision>10</precision>
+    <scale>2</scale>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

@@ -1,0 +1,213 @@
+<template>
+  <!--
+    Dark theme shared with the other trackers. Controls are plain HTML (not
+    lightning-* base components) so the styles apply fully.
+  -->
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={cardTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub" data-id="subtitle">
+          <span class="live-dot" aria-hidden="true"></span>
+          {subtitle}
+        </p>
+      </div>
+      <div class="header__actions">
+        <button
+          type="button"
+          class="glass glass_primary"
+          data-id="add"
+          onclick={handleAdd}
+        >
+          <lightning-icon
+            icon-name="utility:add"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          Add game
+        </button>
+      </div>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={hasGames}>
+      <!-- At a glance -->
+      <ul class="stats">
+        <template for:each={stats} for:item="s">
+          <li key={s.key} class={s.tileClass} data-stat={s.key}>
+            <span class="stat__icon" aria-hidden="true">{s.glyph}</span>
+            <div class="stat__text">
+              <span class="stat__label">{s.label}</span>
+              <span class="stat__value">{s.value}</span>
+              <span class="stat__detail">{s.detail}</span>
+            </div>
+          </li>
+        </template>
+      </ul>
+
+      <!-- Platform chips: a one-click filter -->
+      <div class="chips" role="group" aria-label="Filter by platform">
+        <template for:each={platformChips} for:item="chip">
+          <button
+            key={chip.key}
+            type="button"
+            class={chip.className}
+            style={chip.toneStyle}
+            aria-pressed={chip.pressed}
+            data-value={chip.value}
+            data-id="platform-chip"
+            onclick={handlePlatformChip}
+          >
+            <span class="chip__dot" aria-hidden="true"></span>
+            <span>{chip.label}</span>
+            <span class="chip__count">{chip.count}</span>
+          </button>
+        </template>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <lightning-icon
+            icon-name="utility:search"
+            size="x-small"
+            variant="inverse"
+            class="search__icon"
+          ></lightning-icon>
+          <span class="assistive">Search</span>
+          <input
+            class="search__input"
+            type="search"
+            placeholder="Search by name or release year"
+            value={searchTerm}
+            oninput={handleSearch}
+            data-id="search"
+          />
+        </label>
+        <div
+          class="segmented"
+          role="group"
+          aria-label="Filter by how you got it"
+        >
+          <template for:each={claimButtons} for:item="b">
+            <button
+              key={b.value}
+              type="button"
+              class={b.className}
+              aria-pressed={b.pressed}
+              data-value={b.value}
+              data-id="claim-filter"
+              onclick={handleClaimFilter}
+            >
+              {b.label}
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div class="toolbar toolbar_second">
+        <div class="results">
+          <span class="results__count" role="status" data-id="count"
+            >{countLabel}</span
+          >
+          <template lwc:if={isFiltered}>
+            <button
+              type="button"
+              class="results__clear"
+              data-id="clear-filters"
+              onclick={handleClearFilters}
+            >
+              Clear filters
+            </button>
+          </template>
+        </div>
+        <div class="segmented" role="group" aria-label="Sort by">
+          <template for:each={sortButtons} for:item="b">
+            <button
+              key={b.value}
+              type="button"
+              class={b.className}
+              aria-pressed={b.pressed}
+              data-value={b.value}
+              data-id="sort"
+              onclick={handleSort}
+            >
+              {b.label}
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <template lwc:if={hasVisibleGames}>
+        <!-- Only the image and the release year; a click opens the details. -->
+        <ul class="games">
+          <template for:each={visibleGames} for:item="g">
+            <li key={g.id}>
+              <button
+                type="button"
+                class="game"
+                style={g.toneStyle}
+                aria-label={g.openLabel}
+                title={g.name}
+                data-id={g.id}
+                data-action="open"
+                onclick={handleOpen}
+              >
+                <span class="game__cover">
+                  <template lwc:if={g.showImage}>
+                    <!-- no-referrer: some image sites (e.g. Fandom) refuse other sites. -->
+                    <img
+                      referrerpolicy="no-referrer"
+                      class="game__img"
+                      src={g.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      data-url={g.imageUrl}
+                      onerror={handleImageError}
+                    />
+                  </template>
+                  <template lwc:else>
+                    <span class="game__noimage">
+                      <span class="game__glyph" aria-hidden="true">🎮</span>
+                      <span class="game__name">{g.name}</span>
+                    </span>
+                  </template>
+                </span>
+                <span class="game__year">{g.releaseYear}</span>
+              </button>
+            </li>
+          </template>
+        </ul>
+      </template>
+      <template lwc:else>
+        <div class="empty" data-id="no-match">
+          <p class="empty__icon" aria-hidden="true">🔍</p>
+          <p class="empty__title">No game matches your filters</p>
+          <p>Try another word, or clear the filters.</p>
+        </div>
+      </template>
+    </template>
+    <template lwc:elseif={showEmptyState}>
+      <div class="empty" data-id="empty">
+        <p class="empty__icon" aria-hidden="true">🎮</p>
+        <p class="empty__title">No games yet</p>
+        <p>
+          Add the games you have claimed to see them, and what you saved, in one
+          place.
+        </p>
+      </div>
+    </template>
+  </article>
+</template>

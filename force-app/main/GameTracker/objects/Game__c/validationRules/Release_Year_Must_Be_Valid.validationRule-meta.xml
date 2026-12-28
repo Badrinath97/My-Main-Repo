@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Release_Year_Must_Be_Valid</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >IF(REGEX(Release_Year__c, &quot;(19[5-9]|20[0-9])[0-9]&quot;),
+  VALUE(Release_Year__c) &gt; YEAR(TODAY()),
+  TRUE)</errorConditionFormula>
+    <errorDisplayField>Release_Year__c</errorDisplayField>
+    <errorMessage
+  >Enter a four-digit release year from 1950 up to this year.</errorMessage>
+</ValidationRule>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Release_Year__c</fullName>
+    <label>Release Year</label>
+    <description
+  >The year the game was released, e.g. 2015. Text rather than Number, so pages and reports never show it as 2,015.</description>
+    <length>4</length>
+    <required>true</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

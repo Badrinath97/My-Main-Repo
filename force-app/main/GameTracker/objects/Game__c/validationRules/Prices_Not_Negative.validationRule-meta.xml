@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Prices_Not_Negative</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >(NOT(ISBLANK(Actual_Cost_INR__c)) &amp;&amp; Actual_Cost_INR__c &lt; 0) ||
+(NOT(ISBLANK(Regular_Sale_Price_INR__c)) &amp;&amp; Regular_Sale_Price_INR__c &lt; 0) ||
+(NOT(ISBLANK(Lowest_Sale_Price_INR__c)) &amp;&amp; Lowest_Sale_Price_INR__c &lt; 0)</errorConditionFormula>
+    <errorDisplayField>Actual_Cost_INR__c</errorDisplayField>
+    <errorMessage>Prices cannot be negative.</errorMessage>
+</ValidationRule>

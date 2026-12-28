@@ -1,0 +1,65 @@
+<template>
+  <!-- Body-only dark dialog: the panel draws its own title and buttons. -->
+  <lightning-modal-body>
+    <div class="panel" style={toneStyle}>
+      <div class="detail">
+        <div class="cover">
+          <template lwc:if={showImage}>
+            <!-- no-referrer: some image sites (e.g. Fandom) refuse other sites. -->
+            <img
+              referrerpolicy="no-referrer"
+              src={record.imageUrl}
+              alt={record.name}
+              onerror={handleImageError}
+            />
+          </template>
+          <template lwc:else>
+            <span aria-hidden="true">🎮</span>
+          </template>
+        </div>
+        <div>
+          <h2 class="name">{record.name}</h2>
+          <dl class="facts">
+            <template for:each={facts} for:item="f">
+              <div key={f.label} class="fact">
+                <dt>{f.label}</dt>
+                <dd>
+                  {f.value}
+                  <template lwc:if={f.off}
+                    ><span class="off">{f.off}</span></template
+                  >
+                </dd>
+              </div>
+            </template>
+          </dl>
+        </div>
+      </div>
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass glass_danger"
+          data-id="delete"
+          onclick={handleDelete}
+        >
+          Delete
+        </button>
+        <button
+          type="button"
+          class="glass"
+          data-id="close"
+          onclick={handleClose}
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          class="glass glass_primary"
+          data-id="edit"
+          onclick={handleEdit}
+        >
+          Edit
+        </button>
+      </footer>
+    </div>
+  </lightning-modal-body>
+</template>

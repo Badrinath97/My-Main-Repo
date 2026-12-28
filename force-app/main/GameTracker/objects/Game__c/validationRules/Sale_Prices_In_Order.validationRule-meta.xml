@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Sale_Prices_In_Order</fullName>
+    <active>true</active>
+    <errorConditionFormula
+  >(NOT(ISBLANK(Lowest_Sale_Price_INR__c)) &amp;&amp; NOT(ISBLANK(Regular_Sale_Price_INR__c)) &amp;&amp; Lowest_Sale_Price_INR__c &gt; Regular_Sale_Price_INR__c) ||
+(NOT(ISBLANK(Lowest_Sale_Price_INR__c)) &amp;&amp; NOT(ISBLANK(Actual_Cost_INR__c)) &amp;&amp; Lowest_Sale_Price_INR__c &gt; Actual_Cost_INR__c) ||
+(NOT(ISBLANK(Regular_Sale_Price_INR__c)) &amp;&amp; NOT(ISBLANK(Actual_Cost_INR__c)) &amp;&amp; Regular_Sale_Price_INR__c &gt; Actual_Cost_INR__c)</errorConditionFormula>
+    <errorDisplayField>Lowest_Sale_Price_INR__c</errorDisplayField>
+    <errorMessage
+  >The lowest sale price cannot be above the regular sale price, and neither can be above the actual cost.</errorMessage>
+</ValidationRule>

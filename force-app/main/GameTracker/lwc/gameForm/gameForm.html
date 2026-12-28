@@ -1,0 +1,266 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole dialog can carry the trackers' dark theme.
+  -->
+  <lightning-modal-body>
+    <form class="panel" style={toneStyle} novalidate onsubmit={handleSubmit}>
+      <header class="head">
+        <div class="head__text">
+          <h2 class="head__title">{heading}</h2>
+          <p class="head__sub">Fields marked * are required.</p>
+        </div>
+      </header>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+      <template lwc:if={savedNote}
+        ><p class="good" role="status" data-id="saved-note">
+          {savedNote}
+        </p></template
+      >
+
+      <section class="step">
+        <h3 class="step__title">
+          <span class="step__no" aria-hidden="true">1</span>Game
+        </h3>
+        <div class={cls.name}>
+          <label class="label" for="name">
+            Game name <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="name"
+            class="input"
+            data-field="name"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="e.g. Control"
+            value={draft.name}
+            aria-invalid={invalid.name}
+            oninput={handleInput}
+          />
+          <template lwc:if={err.name}>
+            <p class="error">{err.name}</p>
+          </template>
+        </div>
+        <div class="image">
+          <div class={cls.imageUrl}>
+            <label class="label" for="imageUrl">
+              Image URL <span class="optional">(optional)</span>
+            </label>
+            <input
+              id="imageUrl"
+              class="input"
+              data-field="imageUrl"
+              type="url"
+              maxlength="255"
+              autocomplete="off"
+              placeholder="https://... (right-click an image, Copy image address)"
+              value={draft.imageUrl}
+              aria-invalid={invalid.imageUrl}
+              oninput={handleInput}
+            />
+            <template lwc:if={err.imageUrl}>
+              <p class="error">{err.imageUrl}</p>
+            </template>
+            <template lwc:elseif={imageFailed}>
+              <p class="warn" data-id="image-failed">
+                This image can't be shown. Check the link, and add its site
+                under Setup, Trusted URLs with img-src ticked. You can still
+                save.
+              </p>
+            </template>
+            <template lwc:else>
+              <p class="help">
+                Shown on the game's tile. A tall cover image fits best.
+              </p>
+            </template>
+          </div>
+          <div class="image__preview">
+            <template lwc:if={showImage}>
+              <!-- no-referrer: some image sites (e.g. Fandom) refuse other sites. -->
+              <img
+                referrerpolicy="no-referrer"
+                src={imageUrl}
+                alt="Preview"
+                data-id="image-preview"
+                onerror={handleImageError}
+              />
+            </template>
+            <template lwc:else>
+              <span aria-hidden="true">🎮</span>
+            </template>
+          </div>
+        </div>
+        <div class={cls.platform}>
+          <span class="label" id="platform-label">
+            Platform <span class="req" aria-hidden="true">*</span>
+          </span>
+          <div class="pills" role="group" aria-labelledby="platform-label">
+            <template for:each={platformChoices} for:item="p">
+              <button
+                key={p.value}
+                type="button"
+                class={p.className}
+                style={p.toneStyle}
+                aria-pressed={p.pressed}
+                data-field="platform"
+                data-value={p.value}
+                onclick={handlePlatform}
+              >
+                {p.value}
+              </button>
+            </template>
+          </div>
+          <template lwc:if={err.platform}>
+            <p class="error">{err.platform}</p>
+          </template>
+        </div>
+        <div class={cls.releaseYear}>
+          <label class="label" for="releaseYear">
+            Release year <span class="req" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="releaseYear"
+            class="input input_short"
+            data-field="releaseYear"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            autocomplete="off"
+            placeholder="YYYY"
+            value={draft.releaseYear}
+            aria-invalid={invalid.releaseYear}
+            oninput={handleInput}
+          />
+          <template lwc:if={err.releaseYear}>
+            <p class="error">{err.releaseYear}</p>
+          </template>
+        </div>
+        <label class={claimClass}>
+          <input
+            type="checkbox"
+            class="check"
+            data-id="claimed-free"
+            checked={draft.claimedFree}
+            onchange={handleClaimed}
+          />
+          <span class="claim__text">
+            <span class="claim__title">🎁 Claimed for free</span>
+            <span class="claim__note" data-id="claim-note">{claimNote}</span>
+          </span>
+        </label>
+      </section>
+
+      <section class="step">
+        <h3 class="step__title">
+          <span class="step__no" aria-hidden="true">2</span>Prices
+        </h3>
+        <div class={cls.actualCost}>
+          <label class="label" for="actualCost">
+            Actual cost (₹) <span class="optional">(optional)</span>
+          </label>
+          <input
+            id="actualCost"
+            class="input"
+            data-field="actualCost"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="e.g. 1999"
+            value={draft.actualCost}
+            aria-invalid={invalid.actualCost}
+            oninput={handleInput}
+          />
+          <template lwc:if={err.actualCost}>
+            <p class="error">{err.actualCost}</p>
+          </template>
+          <template lwc:else>
+            <p class="help">The full price, without any discount.</p>
+          </template>
+        </div>
+        <div class="grid">
+          <div class={cls.regularSalePrice}>
+            <label class="label" for="regularSalePrice">
+              Regular sale price (₹) <span class="optional">(optional)</span>
+            </label>
+            <input
+              id="regularSalePrice"
+              class="input"
+              data-field="regularSalePrice"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="e.g. 799"
+              value={draft.regularSalePrice}
+              aria-invalid={invalid.regularSalePrice}
+              oninput={handleInput}
+            />
+            <template lwc:if={err.regularSalePrice}>
+              <p class="error">{err.regularSalePrice}</p>
+            </template>
+            <template lwc:else>
+              <p class="help">What it usually costs on sale.</p>
+            </template>
+          </div>
+          <div class={cls.lowestSalePrice}>
+            <label class="label" for="lowestSalePrice">
+              Lowest sale price (₹) <span class="optional">(optional)</span>
+            </label>
+            <input
+              id="lowestSalePrice"
+              class="input"
+              data-field="lowestSalePrice"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="e.g. 399"
+              value={draft.lowestSalePrice}
+              aria-invalid={invalid.lowestSalePrice}
+              oninput={handleInput}
+            />
+            <template lwc:if={err.lowestSalePrice}>
+              <p class="error">{err.lowestSalePrice}</p>
+            </template>
+            <template lwc:else>
+              <p class="help">The least it has ever cost on sale.</p>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="cancel"
+          onclick={handleCancel}
+          disabled={isSaving}
+        >
+          {cancelLabel}
+        </button>
+        <template lwc:if={isNew}>
+          <button
+            type="button"
+            class="glass"
+            data-id="save-new"
+            onclick={handleSaveAndNew}
+            disabled={isSaving}
+          >
+            Save and add another
+          </button>
+        </template>
+        <button
+          type="submit"
+          class="glass glass_primary"
+          data-id="save"
+          disabled={isSaving}
+        >
+          {saveLabel}
+        </button>
+      </footer>
+    </form>
+  </lightning-modal-body>
+</template>
