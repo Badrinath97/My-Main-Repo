@@ -732,3 +732,67 @@ button:disabled {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------- to-do */
+
+/*
+ * "Not taken yet? Add it to my To-do list": a whole-row checkbox above the
+ * date. Gold when ticked, the To-do colour used across the tracker.
+ */
+.todo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  border: 1px dashed var(--line-strong);
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.2s;
+}
+
+.todo:hover {
+  border-color: rgba(var(--gold-rgb), 0.55);
+}
+
+.todo_on {
+  border-style: solid;
+  border-color: rgba(var(--gold-rgb), 0.65);
+  background: rgba(var(--gold-rgb), 0.1);
+  box-shadow: 0 0 24px -12px rgba(var(--gold-rgb), 0.85);
+}
+
+.todo .check {
+  accent-color: var(--gold);
+}
+
+.todo__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.todo__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.todo__note {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.todo_on .todo__note {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo {
+    transition: none;
+  }
+}

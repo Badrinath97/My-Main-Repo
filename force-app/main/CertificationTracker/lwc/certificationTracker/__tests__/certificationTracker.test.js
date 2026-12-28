@@ -537,4 +537,175 @@ describe("c-certification-tracker", () => {
     );
     expect(selected).toEqual(["Paid"]);
   });
+
+  describe("To-do list", () => {
+    const PLANNED = [
+      {
+        id: "a01000000000010",
+        name: "Data Cloud Consultant",
+        platform: "Salesforce",
+        areaOfExpertise: "Data 360",
+        role: "Consultant",
+        level: "Professional",
+        planned: true,
+        targetDate: "2027-02-15",
+        costType: "Paid",
+        costUsd: 200
+      },
+      {
+        id: "a01000000000011",
+        name: "Solutions Architect",
+        platform: "AWS",
+        areaOfExpertise: "Cloud & Infrastructure",
+        role: "Architect",
+        level: "Associate",
+        planned: true,
+        costType: "Free"
+      },
+      {
+        id: "a01000000000012",
+        name: "Overdue One",
+        platform: "AWS",
+        areaOfExpertise: "Cloud & Infrastructure",
+        role: "Architect",
+        level: "Associate",
+        planned: true,
+        targetDate: "2026-12-01",
+        costType: "Free"
+      }
+    ];
+    const showTodo = async (el) => {
+      $$(el, '[data-id="tab"]')
+        .find((b) => b.dataset.tab === "todo")
+        .click();
+      await flush();
+    };
+
+    beforeEach(() => {
+      getCertifications.mockResolvedValue([...CERTS, ...PLANNED]);
+    });
+
+    it("keeps To-do certifications out of the earned list and totals", async () => {
+      const el = mount();
+      await flush();
+      const tabs = $$(el, '[data-id="tab"]').map((t) =>
+        [t.dataset.tab, t.querySelector(".tab__count").textContent].join(":")
+      );
+      expect(tabs).toEqual(["earned:3", "todo:3"]);
+      expect(names(el)).toEqual([
+        "AI Associate",
+        "Cloud Practitioner",
+        "Platform Developer I"
+      ]);
+      expect(stat(el, "total")).toBe("3");
+      expect(stat(el, "spent")).toBe("₹25,950.50");
+      expect($(el, '[data-id="subtitle"]').textContent.trim()).toBe(
+        "3 certifications · 2 earned in 2026 · 3 on your To-do list"
+      );
+    });
+
+    it("lists the To-do certifications, soonest target first", async () => {
+      const el = mount();
+      await flush();
+      await showTodo(el);
+      expect(names(el)).toEqual([
+        "Overdue One",
+        "Data Cloud Consultant",
+        "Solutions Architect"
+      ]);
+      expect($(el, '[data-id="count"]').textContent).toBe(
+        "3 on your To-do list"
+      );
+      expect($(el, ".group__year")).toBeNull();
+      expect(stat(el, "todo")).toBe("3");
+      expect(stat(el, "next")).toBe("in 8 weeks");
+      expect(stat(el, "expected")).toBe("$200");
+      expect($(el, '[data-id="add"]').textContent.trim()).toBe(
+        "Plan a certification"
+      );
+
+      const dc = $(el, 'li[data-id="a01000000000010"]');
+      expect(dc.querySelector(".fact__label:last-of-type")).not.toBeNull();
+      expect(dc.querySelector(".earned").textContent).toContain("15 Feb 2027");
+      expect(dc.querySelector('[data-id="inr"]').textContent).toBe(
+        "expected price"
+      );
+      expect(dc.querySelector('[data-id="rate"]')).toBeNull();
+      const overdue = $(el, 'li[data-id="a01000000000012"]');
+      expect(overdue.querySelector(".earned__ago_overdue").textContent).toBe(
+        "3 weeks overdue"
+      );
+      const free = $(el, 'li[data-id="a01000000000011"]');
+      expect(free.querySelector(".earned").textContent).toContain(
+        "No date yet"
+      );
+    });
+
+    it("marks a To-do certification as earned through the form", async () => {
+      CertificationForm.open.mockResolvedValue({
+        id: "a01000000000010",
+        name: "Data Cloud Consultant",
+        planned: false
+      });
+      const el = mount();
+      await flush();
+      await showTodo(el);
+      $(
+        el,
+        'li[data-id="a01000000000010"] [data-action="mark-earned-button"]'
+      ).click();
+      await flush();
+      expect(CertificationForm.open).toHaveBeenCalledWith(
+        expect.objectContaining({
+          label: "Mark Data Cloud Consultant as earned",
+          record: expect.objectContaining({
+            id: "a01000000000010",
+            planned: false,
+            earnedOn: "2026-12-21",
+            targetDate: null
+          })
+        })
+      );
+      // Back on the Earned tab, where it now belongs.
+      const earnedTab = $$(el, '[data-id="tab"]').find(
+        (b) => b.dataset.tab === "earned"
+      );
+      expect(earnedTab.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("plans a new one with the box already ticked", async () => {
+      CertificationForm.open.mockResolvedValue(undefined);
+      const el = mount();
+      await flush();
+      await showTodo(el);
+      $(el, '[data-id="add"]').click();
+      await flush();
+      expect(CertificationForm.open).toHaveBeenCalledWith(
+        expect.objectContaining({
+          label: "Plan your next certification",
+          record: { planned: true }
+        })
+      );
+    });
+
+    it("opens on the To-do list when nothing is earned yet", async () => {
+      getCertifications.mockResolvedValue(PLANNED);
+      const el = mount();
+      await flush();
+      expect(names(el)).toContain("Data Cloud Consultant");
+      const todoTab = $$(el, '[data-id="tab"]').find(
+        (b) => b.dataset.tab === "todo"
+      );
+      expect(todoTab.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("invites you to plan one when the To-do list is empty", async () => {
+      getCertifications.mockResolvedValue(CERTS);
+      const el = mount();
+      await flush();
+      await showTodo(el);
+      expect($(el, '[data-id="todo-empty"]')).not.toBeNull();
+      expect($(el, '[data-id="plan-first"]')).not.toBeNull();
+    });
+  });
 });

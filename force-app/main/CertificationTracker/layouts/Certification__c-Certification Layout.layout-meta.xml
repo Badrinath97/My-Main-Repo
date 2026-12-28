@@ -19,8 +19,16 @@
                 <field>Area_of_Expertise__c</field>
             </layoutItems>
             <layoutItems>
-                <behavior>Required</behavior>
+                <behavior>Edit</behavior>
+                <field>Planned__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
                 <field>Earned_On__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Target_Date__c</field>
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>

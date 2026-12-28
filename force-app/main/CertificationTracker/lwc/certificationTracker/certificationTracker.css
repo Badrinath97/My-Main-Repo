@@ -1266,3 +1266,143 @@ button:focus-visible,
 .cost__paidback::before {
   content: "✓ ";
 }
+
+/* ------------------------------------------------------ earned / to-do */
+
+/*
+ * Earned / To-do: two big glass tabs above everything else. Earned lights up
+ * violet like the other controls; To-do lights up gold, the To-do colour
+ * used on its cards and in the form.
+ */
+.tabs {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.tab {
+  --tab-rgb: var(--violet-rgb);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    box-shadow 0.2s;
+}
+
+.tab_todo {
+  --tab-rgb: var(--gold-rgb);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab_on {
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28),
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 52%
+    ),
+    rgba(var(--tab-rgb), 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 18px -8px rgba(var(--tab-rgb), 0.9);
+}
+
+.tab__count {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.tab_on .tab__count {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.stat_gold {
+  --stat-rgb: var(--gold-rgb);
+}
+
+/* A To-do card: dashed edge with a soft gold glow; not earned yet. */
+.cert_todo {
+  border-style: dashed;
+  border-color: rgba(var(--gold-rgb), 0.35);
+}
+
+.cert_todo:hover {
+  border-color: rgba(var(--gold-rgb), 0.6);
+}
+
+.cert_overdue {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.earned__ago_overdue {
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+/* "Mark as earned": green glass, the colour of success on the cards. */
+.glass_earned {
+  --glass-rgb: var(--green-rgb);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.8125rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--green-rgb), 0.18);
+  border-color: rgba(var(--green-rgb), 0.55);
+  white-space: nowrap;
+}
+
+.menu__item_earned {
+  color: var(--green);
+}
+
+.menu__item_earned:hover {
+  background: rgba(var(--green-rgb), 0.16);
+}
+
+.row__cost_expected strong {
+  color: var(--gold);
+}
+
+@media (max-width: 30em) {
+  .tabs {
+    display: flex;
+  }
+  .tab {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Target_Date__c</fullName>
+    <label>Target Date</label>
+    <description
+  >To-do certifications only, optional: the date you aim to take the exam by. Cleared once the certification is earned.</description>
+    <inlineHelpText
+  >When you aim to take it. Optional, and only for certifications on your To-do list.</inlineHelpText>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Date</type>
+</CustomField>

@@ -17,6 +17,8 @@ public inherited sharing class CertificationSelector {
     'Role__c',
     'Level__c',
     'Earned_On__c',
+    'Planned__c',
+    'Target_Date__c',
     'Cost_Type__c',
     'Cost_USD__c',
     'Cost_INR__c',
@@ -29,14 +31,17 @@ public inherited sharing class CertificationSelector {
     return 'SELECT ' + String.join(FIELDS, ', ') + ' FROM Certification__c';
   }
 
-  /** The running user's certifications, most recently earned first. */
+  /**
+   * The running user's certifications, most recently earned first; To-do
+   * ones (no earned date) come last, soonest target first.
+   */
   public List<Certification__c> selectMine() {
     Map<String, Object> binds = new Map<String, Object>{
       'ownerId' => UserInfo.getUserId()
     };
     String soql =
       selectClause() +
-      ' WHERE OwnerId = :ownerId ORDER BY Earned_On__c DESC, Name ASC, Id ASC';
+      ' WHERE OwnerId = :ownerId ORDER BY Earned_On__c DESC NULLS LAST, Target_Date__c ASC NULLS LAST, Name ASC, Id ASC';
     return Database.queryWithBinds(soql, binds, AccessLevel.USER_MODE);
   }
 

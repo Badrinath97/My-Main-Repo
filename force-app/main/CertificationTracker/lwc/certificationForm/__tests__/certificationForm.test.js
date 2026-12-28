@@ -202,7 +202,9 @@ describe("c-certification-form", () => {
         areaOfExpertise: "Agentforce",
         role: "Developer",
         level: "Associate",
+        planned: false,
         earnedOn: "2026-12-10",
+        targetDate: null,
         costType: "Free",
         costUsd: null,
         costInr: null,
@@ -296,5 +298,112 @@ describe("c-certification-form", () => {
     click(el, '[data-id="cancel"]');
     expect(closed).toHaveBeenCalled();
     expect(closed.mock.calls[0][0].detail).toBeFalsy(); // nothing saved
+  });
+
+  describe("To-do list", () => {
+    const tick = async (el) => {
+      const box = $(el, '[data-id="planned"]');
+      box.checked = true;
+      box.dispatchEvent(new CustomEvent("change"));
+      await flush();
+    };
+
+    it("turns the date into an optional target and the cost into an estimate", async () => {
+      saveCertification.mockResolvedValue({ id: "a04", planned: true });
+      const el = mount();
+      await flush();
+      expect(text(el, '[data-id="save"]')).toBe("Save");
+      await tick(el);
+      expect(text(el, '[data-id="planned-note"]')).toContain(
+        "It goes on your To-do list"
+      );
+      expect(text(el, "legend.step__title")).toBe("3Target date");
+      expect(text(el, '[data-id="target-label"]')).toContain(
+        "Aim to take it by"
+      );
+      expect(text(el, '[data-id="save"]')).toBe("Add to To-do list");
+
+      type(el, "name", "Data Cloud Consultant");
+      type(el, "platform", "Salesforce");
+      type(el, "areaOfExpertise", "Agentforce");
+      type(el, "role", "Developer");
+      await flush();
+      click(el, '[data-value="Associate"]');
+      // A future target date is fine, with a countdown.
+      type(el, "day", "15");
+      type(el, "month", "2");
+      type(el, "year", "2027");
+      $$(el, '[data-id="cost-type"]')
+        .find((b) => b.dataset.value === "Paid")
+        .click();
+      await flush();
+      expect(text(el, '[data-id="date-preview"]')).toBe(
+        "15 Feb 2027 · in 8 weeks"
+      );
+      // Nothing is paid yet: no reimbursed box, rupees optional.
+      expect($(el, '[data-id="reimbursed"]')).toBeNull();
+      type(el, "costUsd", "200");
+      await flush();
+      submit(el);
+      await flush();
+      expect(errors(el)).toEqual([]);
+      expect(saveCertification.mock.calls[0][0].certification).toEqual(
+        expect.objectContaining({
+          planned: true,
+          earnedOn: null,
+          targetDate: "2027-02-15",
+          costType: "Paid",
+          costUsd: 200,
+          costInr: null,
+          reimbursed: false
+        })
+      );
+    });
+
+    it("lets the target date stay empty, but not half filled", async () => {
+      saveCertification.mockResolvedValue({ id: "a05", planned: true });
+      const el = mount();
+      await flush();
+      await fillFree(el);
+      await tick(el);
+      type(el, "day", "");
+      await flush();
+      submit(el);
+      await flush();
+      expect(errors(el)).toEqual([
+        "Enter the full target date, or leave it empty."
+      ]);
+      type(el, "month", "");
+      type(el, "year", "");
+      await flush();
+      submit(el);
+      await flush();
+      expect(saveCertification.mock.calls[0][0].certification).toEqual(
+        expect.objectContaining({
+          planned: true,
+          earnedOn: null,
+          targetDate: null
+        })
+      );
+    });
+
+    it("opens a To-do record with its target date in the date fields", async () => {
+      const el = mount({
+        record: {
+          ...RECORD,
+          planned: true,
+          earnedOn: null,
+          targetDate: "2027-03-01"
+        }
+      });
+      await flush();
+      expect($(el, '[data-id="planned"]').checked).toBe(true);
+      expect($(el, '[data-field="day"]').value).toBe("1");
+      expect($(el, '[data-field="month"]').value).toBe("3");
+      expect($(el, '[data-field="year"]').value).toBe("2027");
+      expect(text(el, '[data-id="subheading"]')).toBe(
+        "🎯 To-do · Salesforce · Professional · Development"
+      );
+    });
   });
 });

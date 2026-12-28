@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Target_Date_Only_On_To_Do</fullName>
+    <active>true</active>
+    <description
+  >Target Date is the date you aim to take a To-do certification by; an earned one uses Earned On instead.</description>
+    <errorConditionFormula
+  >NOT(Planned__c) &amp;&amp; NOT(ISBLANK(Target_Date__c))</errorConditionFormula>
+    <errorDisplayField>Target_Date__c</errorDisplayField>
+    <errorMessage
+  >Target Date is only for certifications on your To-do list. Clear it, or tick On To-do List.</errorMessage>
+</ValidationRule>

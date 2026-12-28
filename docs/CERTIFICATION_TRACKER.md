@@ -9,6 +9,7 @@ Keep every certification you have earned in one place. For each one you record t
 - **Toolbar**: search by name, area, role or level, filter by level or by free / paid / reimbursed, and sort by newest, oldest, name or **most spent**. Most spent uses what you actually paid, so reimbursed certifications sort as ₹0.
 - **Cards**: each card shows the certification's **badge image** when you have added a link to one (otherwise the platform initials and colour), the name, area and role tags, a level meter (Foundational to Expert), the date earned with how long ago it was ("1 year 9 months ago"), and the cost: **Free**, or the dollar price, the rupees spent and the effective rate ("₹85.75 per $1"). A reimbursed certification still shows its amounts, with a green **Reimbursed · you paid ₹0** tag. Certifications earned in the last 30 days have a **New** tag.
 - Sorted by date, the cards are **grouped by year**, so the list reads like a timeline.
+- **Earned / To-do switch**: the **To-do** list holds certifications you plan to take next. Tick **Not taken yet? Add it to my To-do list** in the form (step 3). The date then becomes an optional **target date**, which can be in the future, and the cost becomes the **expected** cost: dollars are required if it is paid, rupees are an optional estimate, and there is no reimbursement. To-do cards are listed soonest target first, with a countdown ("in 3 weeks", or "2 days overdue" in red) and a **Mark as earned** button. That button opens the form with the box unticked and today as the earned date. To-do certifications have their own stat tiles (on your list, up next, expected cost, platforms) and never count in the earned totals or the spend.
 
 ## Folder layout
 
@@ -25,23 +26,25 @@ force-app/main/CertificationTracker/
 
 ## Data model
 
-| Field                  | Type         | Notes                                                                            |
-| ---------------------- | ------------ | -------------------------------------------------------------------------------- |
-| Name                   | Text(80)     | Certification name                                                               |
-| `Platform__c`          | Picklist     | Salesforce, MuleSoft, Tableau, AWS, Microsoft, ... Other                         |
-| `Area_of_Expertise__c` | Picklist     | Development, Architecture, Agentforce, Data 360, Service Cloud, ...              |
-| `Role__c`              | Picklist     | Administrator, Developer, Architect, Consultant, ...                             |
-| `Level__c`             | Picklist     | Foundational, Associate, Intermediate, Professional, Advanced, Expert, Specialty |
-| `Earned_On__c`         | Date         | Cannot be in the future                                                          |
-| `Cost_Type__c`         | Picklist     | Free / Paid                                                                      |
-| `Cost_USD__c`          | Number(8,2)  | Price in dollars. Required when Paid, empty when Free                            |
-| `Cost_INR__c`          | Number(10,2) | Rupees spent. Required when Paid, empty when Free                                |
-| `Badge_Image_URL__c`   | URL          | Optional https link to the badge image shown on the card                         |
-| `Regular_Price_USD__c` | Number(8,2)  | Optional, Free only: price after the free period. Empty when Paid                |
-| `Reimbursed__c`        | Checkbox     | Paid back to you. Only for Paid; always unchecked when Free                      |
-| `Out_of_Pocket_USD__c` | Formula      | `0` when reimbursed, else `Cost_USD__c`. Use for spend reports                   |
-| `Out_of_Pocket_INR__c` | Formula      | `0` when reimbursed, else `Cost_INR__c`. Use for spend reports                   |
-| `Rupees_Per_Dollar__c` | Formula      | `Cost_INR__c / Cost_USD__c`, for reports                                         |
+| Field                  | Type         | Notes                                                                                              |
+| ---------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| Name                   | Text(80)     | Certification name                                                                                 |
+| `Platform__c`          | Picklist     | Salesforce, MuleSoft, Tableau, AWS, Microsoft, ... Other                                           |
+| `Area_of_Expertise__c` | Picklist     | Development, Architecture, Agentforce, Data 360, Service Cloud, ...                                |
+| `Role__c`              | Picklist     | Administrator, Developer, Architect, Consultant, ...                                               |
+| `Level__c`             | Picklist     | Foundational, Associate, Intermediate, Professional, Advanced, Expert, Specialty                   |
+| `Earned_On__c`         | Date         | Required once earned (rule `Earned_On_Required`); cannot be in the future; empty on the To-do list |
+| `Planned__c`           | Checkbox     | On To-do List: not taken yet. No earned date, never reimbursed, not counted in spend               |
+| `Target_Date__c`       | Date         | Optional, To-do only: when you aim to take it. Cleared once earned                                 |
+| `Cost_Type__c`         | Picklist     | Free / Paid                                                                                        |
+| `Cost_USD__c`          | Number(8,2)  | Price in dollars. Required when Paid, empty when Free                                              |
+| `Cost_INR__c`          | Number(10,2) | Rupees spent. Required when Paid (an optional estimate on the To-do list), empty when Free         |
+| `Badge_Image_URL__c`   | URL          | Optional https link to the badge image shown on the card                                           |
+| `Regular_Price_USD__c` | Number(8,2)  | Optional, Free only: price after the free period. Empty when Paid                                  |
+| `Reimbursed__c`        | Checkbox     | Paid back to you. Only for Paid; always unchecked when Free                                        |
+| `Out_of_Pocket_USD__c` | Formula      | `0` when reimbursed or on the To-do list, else `Cost_USD__c`. Use for spend reports                |
+| `Out_of_Pocket_INR__c` | Formula      | `0` when reimbursed or on the To-do list, else `Cost_INR__c`. Use for spend reports                |
+| `Rupees_Per_Dollar__c` | Formula      | `Cost_INR__c / Cost_USD__c`, for reports                                                           |
 
 The amounts are **Number** fields, not Currency fields. A Currency field follows the org's currency, but these two always mean dollars and rupees.
 
@@ -52,7 +55,7 @@ The rupee amount is what you were actually charged (card conversion and GST incl
 It follows the same layers as the other trackers. The LWC calls a thin `CertificationTrackerController`, which passes each call to `CertificationService`. All queries are in `CertificationSelector`. They run in `USER_MODE` and return only records the running user owns.
 
 - The form's choices come from the picklists in one cacheable call (`getFormOptions`), so a value added in Setup shows up without a code change.
-- The service checks every rule and returns one clear message for each problem. The validation rules (`Earned_On_Not_In_Future`, `Paid_Needs_Both_Costs`, `Free_Has_No_Cost`) apply the same rules to edits made outside the component.
+- The service checks every rule and returns one clear message for each problem. The validation rules (`Earned_On_Required`, `Earned_On_Not_In_Future`, `Paid_Needs_Both_Costs`, `Free_Has_No_Cost`, `To_Do_Not_Earned_Yet`, `Target_Date_Only_On_To_Do`) apply the same rules to edits made outside the component.
 - When a certification changes from Paid to Free, its amounts and Reimbursed are cleared, so an old price or refund cannot be left behind. `Free_Has_No_Cost` also stops a free certification from being marked reimbursed.
 - Reimbursed never changes the amounts you entered. Only totals and "Most spent" treat it as zero, in the component (`outOfPocket` in `certificationTrackerUtils`) and in reports (the Out of Pocket formula fields).
 

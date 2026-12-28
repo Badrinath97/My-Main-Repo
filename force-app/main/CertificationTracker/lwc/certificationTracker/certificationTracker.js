@@ -16,6 +16,7 @@ import {
   formatUsd,
   initials,
   isImageUrl,
+  isPlanned,
   isReimbursed,
   levelRank,
   MAX_LEVEL,
@@ -26,6 +27,8 @@ import {
   reduceErrors,
   summarise,
   timeAgo,
+  timeUntil,
+  toIsoDate,
   toAmount,
   todayParts,
   toneStyle
@@ -36,6 +39,19 @@ const SORTS = [
   { label: "Oldest", value: "oldest" },
   { label: "Name", value: "name" },
   { label: "Most spent", value: "cost" }
+];
+
+/** The To-do list's own orders. */
+const TODO_SORTS = [
+  { label: "Soonest", value: "soonest" },
+  { label: "Name", value: "name" },
+  { label: "Priciest", value: "price" }
+];
+
+/** Earned certifications, or the ones you plan to take next. */
+const TABS = [
+  { label: "Earned", value: "earned", glyph: "🏆" },
+  { label: "To-do", value: "todo", glyph: "🎯" }
 ];
 
 /** Cost filter value for paid certifications that were paid back. */
@@ -76,6 +92,9 @@ const NEW_FOR_DAYS = 30;
  *   Click a name to edit it; the ⋮ menu has Edit and Delete.
  * - Dark "glossy matte black" theme shared with the Age Tracker: each
  *   platform's colour tints its card, chip and badge.
+ * - Earned / To-do switch: the To-do list holds certifications you plan to
+ *   take next, soonest target date first, with their expected cost and a
+ *   "Mark as earned" button. They never count in the earned totals.
  */
 export default class CertificationTracker extends LightningElement {
   @api cardTitle = "Certification Tracker";
@@ -95,7 +114,11 @@ export default class CertificationTracker extends LightningElement {
   /** Ids whose badge image failed to load; they show the initials instead. */
   brokenImages = {};
   sortBy = "newest";
+  todoSort = "soonest";
+  /** 'earned' | 'todo' */
+  tab = "earned";
   view = "cards";
+  _firstLoad = true;
   /** Id of the certification whose ⋮ menu is open. */
   openMenuId;
   isLoading = false;
@@ -142,6 +165,11 @@ export default class CertificationTracker extends LightningElement {
       this.certifications = (await getCertifications()) || [];
       this.brokenImages = {}; // links may have been fixed: try them again
       this.error = undefined;
+      // Nothing earned yet but a plan: open on the To-do list.
+      if (this._firstLoad && this.earnedCount === 0 && this.todoCount > 0) {
+        this.tab = "todo";
+      }
+      this._firstLoad = false;
     } catch (e) {
       this.error = reduceErrors(e);
     } finally {
@@ -149,21 +177,44 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  /** Every certification with its display details, ready for the template. */
+  get isTodoTab() {
+    return this.tab === "todo";
+  }
+
+  /** The certifications on the current tab. */
+  get tabCertifications() {
+    const todo = this.isTodoTab;
+    return this.certifications.filter((c) => isPlanned(c) === todo);
+  }
+
+  get earnedCount() {
+    return this.certifications.filter((c) => !isPlanned(c)).length;
+  }
+
+  get todoCount() {
+    return this.certifications.filter(isPlanned).length;
+  }
+
+  /** The current tab's certifications with their display details. */
   get cards() {
     const today = this.today;
-    return this.certifications.map((c) => {
+    return this.tabCertifications.map((c) => {
+      const planned = isPlanned(c);
       const earned = parseIsoDate(c.earnedOn);
+      const target = planned ? parseIsoDate(c.targetDate) : null;
+      const overdue = !!target && daysBetween(today, target) < 0;
       const paid = c.costType === PAID;
       const reimbursed = isReimbursed(c);
       const spent = outOfPocket(c);
       const rank = levelRank(c.level);
       const showImage = isImageUrl(c.badgeImageUrl) && !this.brokenImages[c.id];
-      const isNew = !!earned && daysBetween(earned, today) <= NEW_FOR_DAYS;
+      const isNew =
+        !planned && !!earned && daysBetween(earned, today) <= NEW_FOR_DAYS;
       const menuOpen = c.id === this.openMenuId;
       return {
         ...c,
         earned,
+        planned,
         paid,
         reimbursed,
         spentInr: spent.inr,
@@ -173,34 +224,59 @@ export default class CertificationTracker extends LightningElement {
         sortTime: earned
           ? Date.UTC(earned.year, earned.month - 1, earned.day)
           : 0,
+        // No target date sorts after every dated one.
+        targetTime: target
+          ? Date.UTC(target.year, target.month - 1, target.day)
+          : Number.MAX_SAFE_INTEGER,
+        priceUsd: paid ? toAmount(c.costUsd) || 0 : 0,
         badge: initials(c.platform),
         showImage,
         imageAlt: `${c.name} badge`,
         toneStyle: toneStyle(c.platform),
-        earnedLabel: earned ? formatDate(earned) : "",
-        agoLabel: earned ? timeAgo(earned, today) : "",
+        // The date fact: when it was earned, or (To-do) the target date.
+        dateFactLabel: planned ? "Target" : "Earned",
+        earnedLabel: planned
+          ? target
+            ? formatDate(target)
+            : "No date yet"
+          : earned
+            ? formatDate(earned)
+            : "",
+        agoLabel: planned
+          ? target
+            ? timeUntil(target, today)
+            : "Whenever you are ready"
+          : earned
+            ? timeAgo(earned, today)
+            : "",
+        agoClass: overdue ? "earned__ago earned__ago_overdue" : "earned__ago",
         levelDots: Array.from({ length: MAX_LEVEL }, (_, i) => ({
           key: i,
           className: i < rank ? "dot dot_on" : "dot"
         })),
         levelLabel: `Level: ${c.level}`,
         usdLabel: paid ? formatUsd(c.costUsd) : "",
+        // Earned free: what it saved. To-do: free for now, priced later.
         regularLabel:
           !paid && toAmount(c.regularPriceUsd) > 0
-            ? `Regular price ${formatUsd(c.regularPriceUsd)} · saved`
+            ? `Regular price ${formatUsd(c.regularPriceUsd)}${planned ? "" : " · saved"}`
             : "",
         inrLabel: paid ? formatInr(c.costInr) : "",
+        // Under the dollar price: what you spent, or (To-do) the estimate.
+        inrText: inrText(c, paid, planned),
         paidBackLabel: reimbursed
           ? `Reimbursed · you paid ${formatInr(0)}`
           : "",
         amountsClass: reimbursed
           ? "cost__amounts cost__amounts_reimbursed"
           : "cost__amounts",
-        rateLabel: paid ? rateLabel(c.costUsd, c.costInr) : "",
-        ...listCost(c, paid, reimbursed),
+        rateLabel: paid && !planned ? rateLabel(c.costUsd, c.costInr) : "",
+        ...listCost(c, paid, reimbursed, planned),
         cardClass: [
           "cert",
           isNew ? "cert_new" : "",
+          planned ? "cert_todo" : "",
+          overdue ? "cert_overdue" : "",
           menuOpen ? "cert_menu-open" : ""
         ]
           .filter(Boolean)
@@ -209,6 +285,7 @@ export default class CertificationTracker extends LightningElement {
         menuOpen,
         menuExpanded: String(menuOpen),
         editLabel: `Edit ${c.name}`,
+        markEarnedLabel: `Mark ${c.name} as earned`,
         menuLabel: `Actions for ${c.name}`
       };
     });
@@ -229,6 +306,14 @@ export default class CertificationTracker extends LightningElement {
         matches(c)
     );
     const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
+    if (this.isTodoTab) {
+      const todo = {
+        soonest: (a, b) => a.targetTime - b.targetTime || byName(a, b),
+        name: byName,
+        price: (a, b) => b.priceUsd - a.priceUsd || byName(a, b)
+      };
+      return list.sort(todo[this.todoSort] || todo.soonest);
+    }
     const comparators = {
       newest: (a, b) => b.sortTime - a.sortTime || byName(a, b),
       oldest: (a, b) => a.sortTime - b.sortTime || byName(a, b),
@@ -260,7 +345,10 @@ export default class CertificationTracker extends LightningElement {
    */
   get groups() {
     const cards = this.visibleCards;
-    if (this.sortBy !== "newest" && this.sortBy !== "oldest") {
+    if (
+      this.isTodoTab ||
+      (this.sortBy !== "newest" && this.sortBy !== "oldest")
+    ) {
       return [{ key: "all", hasHeading: false, cards }];
     }
     const groups = [];
@@ -291,6 +379,67 @@ export default class CertificationTracker extends LightningElement {
   }
 
   get stats() {
+    return this.isTodoTab ? this.todoStats : this.earnedStats;
+  }
+
+  /** To-do tiles: how many, what is next, what it will cost, platforms. */
+  get todoStats() {
+    const todo = this.certifications.filter(isPlanned);
+    const cards = this.cards; // the To-do tab's cards
+    const dated = cards
+      .filter((c) => c.targetTime !== Number.MAX_SAFE_INTEGER)
+      .sort((a, b) => a.targetTime - b.targetTime);
+    const upcoming = dated.find((c) => !c.cardClass.includes("cert_overdue"));
+    const overdue = dated.filter((c) =>
+      c.cardClass.includes("cert_overdue")
+    ).length;
+    const paid = todo.filter((c) => c.costType === PAID);
+    const usd = paid.reduce((sum, c) => sum + (toAmount(c.costUsd) || 0), 0);
+    const [top] = countBy(todo, "platform");
+    return [
+      {
+        key: "todo",
+        label: "On your list",
+        value: String(todo.length),
+        detail:
+          overdue > 0
+            ? `${overdue} past the target date`
+            : `${dated.length} with a target date`,
+        note: "",
+        glyph: "🎯",
+        tileClass: "stat stat_gold"
+      },
+      {
+        key: "next",
+        label: "Up next",
+        value: upcoming ? upcoming.agoLabel : "No date set",
+        detail: upcoming ? upcoming.name : "Add a target date to plan ahead",
+        note: "",
+        glyph: "🗓️",
+        tileClass: "stat stat_violet"
+      },
+      {
+        key: "expected",
+        label: "Expected cost",
+        value: formatUsd(usd),
+        detail: `${paid.length} paid · ${todo.length - paid.length} free`,
+        note: "",
+        glyph: "💳",
+        tileClass: "stat stat_pink"
+      },
+      {
+        key: "todo-platforms",
+        label: "Platforms",
+        value: String(new Set(todo.map((c) => c.platform)).size),
+        detail: top ? `Most on ${top.value} (${top.count})` : "None yet",
+        note: "",
+        glyph: "🧭",
+        tileClass: "stat stat_sky"
+      }
+    ];
+  }
+
+  get earnedStats() {
     const s = this.summary;
     return [
       {
@@ -369,7 +518,10 @@ export default class CertificationTracker extends LightningElement {
   }
 
   get topPlatformLabel() {
-    const [top] = countBy(this.certifications, "platform");
+    const [top] = countBy(
+      this.certifications.filter((c) => !isPlanned(c)),
+      "platform"
+    );
     return top ? `Most on ${top.value} (${top.count})` : "None yet";
   }
 
@@ -389,16 +541,15 @@ export default class CertificationTracker extends LightningElement {
         toneStyle: value ? toneStyle(value) : ""
       };
     };
+    const certs = this.tabCertifications;
     return [
-      chip("", "All", this.certifications.length),
-      ...countBy(this.certifications, "platform").map((p) =>
-        chip(p.value, p.value, p.count)
-      )
+      chip("", "All", certs.length),
+      ...countBy(certs, "platform").map((p) => chip(p.value, p.value, p.count))
     ];
   }
 
   get levelFilterOptions() {
-    const used = new Set(this.certifications.map((c) => c.level));
+    const used = new Set(this.tabCertifications.map((c) => c.level));
     return withSelected(
       [
         { label: "All levels", value: "" },
@@ -413,14 +564,29 @@ export default class CertificationTracker extends LightningElement {
   }
 
   get sortButtons() {
-    return SORTS.map((o) => {
-      const active = this.sortBy === o.value;
+    const todo = this.isTodoTab;
+    const current = todo ? this.todoSort : this.sortBy;
+    return (todo ? TODO_SORTS : SORTS).map((o) => {
+      const active = current === o.value;
       return {
         ...o,
         pressed: String(active),
         className: active
           ? "segmented__item segmented__item_on"
           : "segmented__item"
+      };
+    });
+  }
+
+  get tabButtons() {
+    return TABS.map((t) => {
+      const active = this.tab === t.value;
+      const count = t.value === "todo" ? this.todoCount : this.earnedCount;
+      return {
+        ...t,
+        count,
+        pressed: String(active),
+        className: active ? `tab tab_on tab_${t.value}` : `tab tab_${t.value}`
       };
     });
   }
@@ -450,21 +616,27 @@ export default class CertificationTracker extends LightningElement {
   get subtitle() {
     const s = this.summary;
     if (s.total === 0) {
-      return "Every certification you earn, in one place";
+      return this.todoCount
+        ? `${this.todoCount} on your To-do list · your first one is coming`
+        : "Every certification you earn, in one place";
     }
     const earned =
       s.thisYear > 0
         ? `${s.thisYear} earned in ${this.today.year}`
         : `none yet in ${this.today.year}`;
-    return `${plural(s.total, "certification")} · ${earned}`;
+    const todo = this.todoCount
+      ? ` · ${this.todoCount} on your To-do list`
+      : "";
+    return `${plural(s.total, "certification")} · ${earned}${todo}`;
   }
 
   get countLabel() {
     const shown = this.visibleCards.length;
-    const total = this.certifications.length;
-    return shown === total
-      ? plural(total, "certification")
-      : `${shown} of ${plural(total, "certification")}`;
+    const total = this.tabCertifications.length;
+    const all = this.isTodoTab
+      ? `${total} on your To-do list`
+      : plural(total, "certification");
+    return shown === total ? all : `${shown} of ${all}`;
   }
 
   get isFiltered() {
@@ -482,6 +654,15 @@ export default class CertificationTracker extends LightningElement {
 
   get hasVisibleCards() {
     return this.visibleCards.length > 0;
+  }
+
+  /** The current tab has nothing at all (not just nothing matching). */
+  get isTabEmpty() {
+    return this.hasCertifications && this.tabCertifications.length === 0;
+  }
+
+  get addLabel() {
+    return this.isTodoTab ? "Plan a certification" : "Add certification";
   }
 
   get showEmptyState() {
@@ -511,7 +692,19 @@ export default class CertificationTracker extends LightningElement {
   }
 
   handleSort(event) {
-    this.sortBy = event.currentTarget.dataset.sort;
+    const { sort } = event.currentTarget.dataset;
+    if (this.isTodoTab) {
+      this.todoSort = sort;
+    } else {
+      this.sortBy = sort;
+    }
+  }
+
+  /** Earned / To-do. Filters start fresh: each list has its own platforms. */
+  handleTab(event) {
+    this.tab = event.currentTarget.dataset.tab;
+    this.openMenuId = undefined;
+    this.handleClearFilters();
   }
 
   handleView(event) {
@@ -533,7 +726,32 @@ export default class CertificationTracker extends LightningElement {
   }
 
   handleAdd() {
-    this.openForm(undefined, "Add a certification");
+    if (this.isTodoTab) {
+      this.openForm({ planned: true }, "Plan your next certification");
+    } else {
+      this.openForm(undefined, "Add a certification");
+    }
+  }
+
+  /** "Mark as earned" on a To-do card: the form, unticked, dated today. */
+  handleMarkEarned(event) {
+    event.stopPropagation();
+    this.openMenuId = undefined;
+    const record = this.certifications.find(
+      (c) => c.id === event.currentTarget.dataset.id
+    );
+    if (record) {
+      this.openForm(
+        {
+          ...record,
+          planned: false,
+          targetDate: null,
+          earnedOn: toIsoDate(this.today)
+        },
+        `Mark ${record.name} as earned`,
+        true
+      );
+    }
   }
 
   handleEdit(event) {
@@ -573,7 +791,7 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  async openForm(record, label) {
+  async openForm(record, label, markingEarned = false) {
     const saved = await CertificationForm.open({
       size: "small",
       label,
@@ -581,7 +799,19 @@ export default class CertificationTracker extends LightningElement {
       options: this.options
     });
     if (saved) {
-      this.toast(`${saved.name} saved`, "success");
+      let message = `${saved.name} saved`;
+      if (saved.planned) {
+        message = `${saved.name} is on your To-do list`;
+      } else if (markingEarned) {
+        message = `🎉 Congratulations on earning ${saved.name}!`;
+      }
+      this.toast(message, "success");
+      // Show the list it now belongs to.
+      const tab = saved.planned ? "todo" : "earned";
+      if (tab !== this.tab) {
+        this.tab = tab;
+        this.handleClearFilters();
+      }
       await this.loadCertifications();
     }
   }
@@ -633,8 +863,28 @@ function saveView(view) {
   }
 }
 
+/** Under a card's dollar price: "₹17,150 spent", or the To-do estimate. */
+function inrText(c, paid, planned) {
+  if (!paid) {
+    return "";
+  }
+  if (!planned) {
+    return `${formatInr(c.costInr)} spent`;
+  }
+  return toAmount(c.costInr) > 0
+    ? `about ${formatInr(c.costInr)} · expected`
+    : "expected price";
+}
+
 /** The cost column of the list: a headline and a short detail. */
-function listCost(c, paid, reimbursed) {
+function listCost(c, paid, reimbursed, planned) {
+  if (paid && planned) {
+    return {
+      costHeadline: formatUsd(c.costUsd),
+      costDetail: "expected",
+      rowCostClass: "row__cost row__cost_expected"
+    };
+  }
   if (!paid) {
     return {
       costHeadline: "Free",

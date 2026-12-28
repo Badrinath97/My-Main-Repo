@@ -17,6 +17,7 @@ import {
   rateLabel,
   reduceErrors,
   timeAgo,
+  timeUntil,
   toAmount,
   toIsoDate,
   todayParts,
@@ -65,6 +66,13 @@ const FOCUS = {
  * rupees per dollar shown as you type. The date is typed as Day / Month /
  * Year (with a Today shortcut) and checked together: no 31 April, not in the
  * future.
+ *
+ * To-do: "Not taken yet? Add it to my To-do list" (step 3) turns the same
+ * Day / Month / Year into an optional target date, which may be in the
+ * future, and step 4 into the expected cost: dollars still needed for a
+ * paid one, rupees optional, and no reimbursement (nothing is paid yet).
+ * The tracker's "Mark as earned" opens this form with the box unticked and
+ * today's date filled in.
  */
 export default class CertificationForm extends LightningModal {
   /** CertificationData to edit; omit to create. */
@@ -83,7 +91,9 @@ export default class CertificationForm extends LightningModal {
 
   connectedCallback() {
     const r = this.record || {};
-    const earned = parseIsoDate(r.earnedOn);
+    const planned = r.planned === true;
+    // One set of date fields: the earned date, or the target date on the To-do list.
+    const earned = parseIsoDate(planned ? r.targetDate : r.earnedOn);
     const amount = (v) => (toAmount(v) === null ? "" : String(v));
     this.draft = {
       id: r.id || null,
@@ -92,6 +102,7 @@ export default class CertificationForm extends LightningModal {
       areaOfExpertise: r.areaOfExpertise || "",
       role: r.role || "",
       level: r.level || "",
+      planned,
       day: earned ? String(earned.day) : "",
       month: earned ? String(earned.month) : "",
       year: earned ? String(earned.year) : "",
@@ -127,7 +138,12 @@ export default class CertificationForm extends LightningModal {
   /** Live summary of what has been chosen so far. */
   get subheading() {
     const d = this.draft;
-    const parts = [d.platform, d.level, d.areaOfExpertise].filter(Boolean);
+    const parts = [
+      d.planned ? "🎯 To-do" : "",
+      d.platform,
+      d.level,
+      d.areaOfExpertise
+    ].filter(Boolean);
     return parts.length
       ? parts.join(" · ")
       : "Four quick steps. Fields marked * are required.";
@@ -211,7 +227,56 @@ export default class CertificationForm extends LightningModal {
   }
 
   get saveLabel() {
-    return this.isSaving ? "Saving..." : "Save";
+    if (this.isSaving) {
+      return "Saving...";
+    }
+    return this.draft.planned && !this.draft.id ? "Add to To-do list" : "Save";
+  }
+
+  // ------------------------------------------------------------- to-do
+
+  get todoClass() {
+    return this.draft.planned ? "todo todo_on" : "todo";
+  }
+
+  get plannedNote() {
+    return this.draft.planned
+      ? "It goes on your To-do list, not in your earned totals. When you pass, choose Mark as earned on its card."
+      : "Plan a certification you want to take next. Add a target date if you have one.";
+  }
+
+  get dateStepTitle() {
+    return this.draft.planned ? "Target date" : "Date earned";
+  }
+
+  get costStepTitle() {
+    return this.draft.planned ? "Expected cost" : "Cost";
+  }
+
+  get costQuestion() {
+    return this.draft.planned ? "Is it free or paid?" : "Was it free or paid?";
+  }
+
+  get usdLabel() {
+    return this.draft.planned
+      ? "Price in US dollars ($)"
+      : "Cost in US dollars ($)";
+  }
+
+  get inrLabel() {
+    return this.draft.planned
+      ? "Expected in rupees (₹)"
+      : "Amount you spent in rupees (₹)";
+  }
+
+  get inrHelp() {
+    return this.draft.planned
+      ? "Your estimate, if you know it."
+      : "Including conversion fees and GST.";
+  }
+
+  get showReimbursed() {
+    return !this.draft.planned;
   }
 
   // -------------------------------------------------------------- date
@@ -225,7 +290,17 @@ export default class CertificationForm extends LightningModal {
     return { day: Number(day), month: Number(month), year: Number(year) };
   }
 
-  /** '' when the date is fine (or not complete yet), otherwise the problem. */
+  /** True when some, but not all, of Day / Month / Year are filled in. */
+  get datePartial() {
+    const { day, month, year } = this.draft;
+    const filled = [day, month, year].filter((v) => v !== "").length;
+    return filled > 0 && filled < 3;
+  }
+
+  /**
+   * '' when the date is fine (or not complete yet), otherwise the problem.
+   * A target date (To-do) may be in the future; an earned date may not.
+   */
   get dateProblem() {
     const parts = this.earnedParts;
     if (!parts) {
@@ -237,19 +312,25 @@ export default class CertificationForm extends LightningModal {
     if (!isValidDate(parts)) {
       return `${MONTHS[parts.month - 1] || "That month"} ${parts.year} has no day ${parts.day}.`;
     }
-    if (compareDates(parts, todayParts()) > 0) {
+    if (!this.draft.planned && compareDates(parts, todayParts()) > 0) {
       return "The date you earned it cannot be in the future.";
     }
     return "";
   }
 
-  /** "14 Mar 2025 · 1 year 9 months ago" once a valid date is entered. */
+  /**
+   * "14 Mar 2025 · 1 year 9 months ago" once a valid date is entered; for a
+   * target date "15 Feb 2027 · in 7 weeks".
+   */
   get datePreview() {
     const parts = this.earnedParts;
     if (!parts || this.dateProblem) {
       return "";
     }
-    return `${formatDate(parts)} · ${timeAgo(parts, todayParts())}`;
+    const when = this.draft.planned
+      ? timeUntil(parts, todayParts())
+      : timeAgo(parts, todayParts());
+    return `${formatDate(parts)} · ${when}`;
   }
 
   // ------------------------------------------------------------- money
@@ -265,7 +346,10 @@ export default class CertificationForm extends LightningModal {
   /** "You paid ₹85.75 per $1" once both amounts are entered. */
   get rateHint() {
     const label = rateLabel(this.usd, this.inr);
-    return label ? `You paid ${label}` : "";
+    if (!label) {
+      return "";
+    }
+    return this.draft.planned ? `That is about ${label}` : `You paid ${label}`;
   }
 
   /** "You saved $200 by taking it while it was free." once a price is entered. */
@@ -339,22 +423,44 @@ export default class CertificationForm extends LightningModal {
           : "The link must start with https:// and have no spaces.",
       role: d.role ? "" : "Choose a role.",
       level: d.level ? "" : "Choose a level.",
-      date: !this.earnedParts
-        ? "Enter the day, month and year you earned it."
-        : this.dateProblem,
+      date: this.dateRequirement,
       costUsd:
         this.isPaid && !(this.usd > 0)
           ? "Enter the cost in US dollars (more than 0)."
           : "",
-      costInr:
-        this.isPaid && !(this.inr > 0)
-          ? "Enter the amount you spent in rupees (more than 0)."
-          : "",
+      costInr: this.inrProblem,
       regularPriceUsd:
         !this.isPaid && regular && !(parseMoney(regular) > 0)
           ? "Enter a regular price above 0, or leave it empty."
           : ""
     };
+  }
+
+  /** The date is required once earned; on the To-do list it is optional. */
+  get dateRequirement() {
+    if (this.draft.planned) {
+      return this.datePartial
+        ? "Enter the full target date, or leave it empty."
+        : this.dateProblem;
+    }
+    return this.earnedParts
+      ? this.dateProblem
+      : "Enter the day, month and year you earned it.";
+  }
+
+  /** Rupees are required once earned; on the To-do list an optional estimate. */
+  get inrProblem() {
+    if (!this.isPaid) {
+      return "";
+    }
+    if (this.draft.planned) {
+      return this.draft.costInr.trim() && !(this.inr > 0)
+        ? "Enter the expected amount in rupees (more than 0), or leave it empty."
+        : "";
+    }
+    return this.inr > 0
+      ? ""
+      : "Enter the amount you spent in rupees (more than 0).";
   }
 
   /** Problems shown to the user: after the first Save attempt. */
@@ -395,6 +501,12 @@ export default class CertificationForm extends LightningModal {
   handleInput(event) {
     const { field } = event.target.dataset;
     this.draft = { ...this.draft, [field]: event.target.value ?? "" };
+    this.error = undefined;
+  }
+
+  /** "Not taken yet? Add it to my To-do list". */
+  handlePlanned(event) {
+    this.draft = { ...this.draft, planned: event.target.checked === true };
     this.error = undefined;
   }
 
@@ -487,11 +599,14 @@ export default class CertificationForm extends LightningModal {
       areaOfExpertise: d.areaOfExpertise,
       role: d.role,
       level: d.level,
-      earnedOn: toIsoDate(this.earnedParts),
+      planned: d.planned === true,
+      earnedOn: d.planned ? null : toIsoDate(this.earnedParts),
+      targetDate:
+        d.planned && this.earnedParts ? toIsoDate(this.earnedParts) : null,
       costType: d.costType,
       costUsd: paid ? this.usd : null,
       costInr: paid ? this.inr : null,
-      reimbursed: paid && d.reimbursed === true,
+      reimbursed: paid && !d.planned && d.reimbursed === true,
       badgeImageUrl: this.previewUrl || null,
       regularPriceUsd: paid ? null : parseMoney(d.regularPriceUsd)
     };

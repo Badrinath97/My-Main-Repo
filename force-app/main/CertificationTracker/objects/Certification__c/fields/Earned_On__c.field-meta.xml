@@ -3,8 +3,8 @@
     <fullName>Earned_On__c</fullName>
     <label>Earned On</label>
     <description
-  >Day, month and year the certification was awarded.</description>
-    <required>true</required>
+  >Day, month and year the certification was awarded. Required for earned certifications (validation rule Earned_On_Required); empty while the certification is on the To-do list.</description>
+    <required>false</required>
     <trackHistory>false</trackHistory>
     <type>Date</type>
 </CustomField>

@@ -10,7 +10,7 @@ public with sharing class CertificationService {
   public class CertificationException extends Exception {
   }
 
-  /** The running user's certifications, most recently earned first. */
+  /** The running user's certifications, most recently earned first, then the To-do list. */
   public static List<CertificationData> getCertifications() {
     List<CertificationData> result = new List<CertificationData>();
     for (Certification__c rec : selector.selectMine()) {
@@ -59,14 +59,18 @@ public with sharing class CertificationService {
     requireChoice(cert.role, options.roles, 'Choose a role.');
     requireChoice(cert.level, options.levels, 'Choose a level.');
     requireImageUrl(cert.badgeImageUrl);
-    if (cert.earnedOn == null) {
-      throw new CertificationException('Enter the date you earned it.');
-    }
-    // Date.today() is in the user's time zone, like the validation rule.
-    if (cert.earnedOn > Date.today()) {
-      throw new CertificationException(
-        'The date you earned it cannot be in the future.'
-      );
+    // A To-do certification has no earned date (its target date is
+    // optional and may be any date); an earned one needs a past date.
+    if (!cert.isPlanned()) {
+      if (cert.earnedOn == null) {
+        throw new CertificationException('Enter the date you earned it.');
+      }
+      // Date.today() is in the user's time zone, like the validation rule.
+      if (cert.earnedOn > Date.today()) {
+        throw new CertificationException(
+          'The date you earned it cannot be in the future.'
+        );
+      }
     }
     if (cert.costType != CertificationData.FREE && !cert.isPaid()) {
       throw new CertificationException('Choose whether it was free or paid.');
@@ -86,9 +90,13 @@ public with sharing class CertificationService {
           'Enter the cost in US dollars (more than 0).'
         );
       }
-      if (cert.costInr == null || cert.costInr <= 0) {
+      // On the To-do list nothing is spent yet: rupees are an optional estimate.
+      Boolean rupeesNeeded = !cert.isPlanned() || cert.costInr != null;
+      if (rupeesNeeded && (cert.costInr == null || cert.costInr <= 0)) {
         throw new CertificationException(
-          'Enter the amount you spent in rupees (more than 0).'
+          cert.isPlanned()
+            ? 'Enter the expected amount in rupees (more than 0), or leave it empty.'
+            : 'Enter the amount you spent in rupees (more than 0).'
         );
       }
     }

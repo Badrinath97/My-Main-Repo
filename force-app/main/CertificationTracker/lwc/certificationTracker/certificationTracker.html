@@ -29,7 +29,7 @@
               size="x-small"
               variant="inverse"
             ></lightning-icon>
-            Add certification
+            {addLabel}
           </button>
         </div>
       </template>
@@ -40,6 +40,25 @@
     </template>
 
     <template lwc:if={hasCertifications}>
+      <!-- Earned / To-do: what you have, and what you plan to take next. -->
+      <div class="tabs" role="group" aria-label="Show">
+        <template for:each={tabButtons} for:item="t">
+          <button
+            key={t.value}
+            type="button"
+            class={t.className}
+            aria-pressed={t.pressed}
+            data-tab={t.value}
+            data-id="tab"
+            onclick={handleTab}
+          >
+            <span class="tab__glyph" aria-hidden="true">{t.glyph}</span>
+            <span class="tab__label">{t.label}</span>
+            <span class="tab__count">{t.count}</span>
+          </button>
+        </template>
+      </div>
+
       <!-- At a glance -->
       <ul class="stats" data-id="stats">
         <template for:each={stats} for:item="s">
@@ -276,6 +295,19 @@
                             ></lightning-icon>
                             Edit
                           </button>
+                          <template lwc:if={c.planned}>
+                            <button
+                              type="button"
+                              class="menu__item menu__item_earned"
+                              role="menuitem"
+                              data-id={c.id}
+                              data-action="mark-earned"
+                              onclick={handleMarkEarned}
+                            >
+                              <span aria-hidden="true">✓</span>
+                              Mark as earned
+                            </button>
+                          </template>
                           <button
                             type="button"
                             class="menu__item menu__item_danger"
@@ -314,10 +346,10 @@
                       </dd>
                     </div>
                     <div class="fact">
-                      <dt class="fact__label">Earned</dt>
+                      <dt class="fact__label">{c.dateFactLabel}</dt>
                       <dd class="earned">
                         <strong class="earned__date">{c.earnedLabel}</strong>
-                        <span class="earned__ago">{c.agoLabel}</span>
+                        <span class={c.agoClass}>{c.agoLabel}</span>
                       </dd>
                     </div>
                   </dl>
@@ -328,9 +360,7 @@
                         <span class="cost__usd" data-id="usd"
                           >{c.usdLabel}</span
                         >
-                        <span class="cost__inr" data-id="inr"
-                          >{c.inrLabel} spent</span
-                        >
+                        <span class="cost__inr" data-id="inr">{c.inrText}</span>
                         <template lwc:if={c.reimbursed}>
                           <span class="cost__paidback" data-id="reimbursed"
                             >{c.paidBackLabel}</span
@@ -352,6 +382,19 @@
                           >
                         </template>
                       </div>
+                    </template>
+                    <!-- To-do: one click once you pass. -->
+                    <template lwc:if={c.planned}>
+                      <button
+                        type="button"
+                        class="glass glass_earned"
+                        title={c.markEarnedLabel}
+                        data-id={c.id}
+                        data-action="mark-earned-button"
+                        onclick={handleMarkEarned}
+                      >
+                        ✓ Mark as earned
+                      </button>
                     </template>
                   </footer>
                 </li>
@@ -414,7 +457,7 @@
                   </span>
                   <span class="row__earned">
                     <strong>{c.earnedLabel}</strong>
-                    <span class="earned__ago">{c.agoLabel}</span>
+                    <span class={c.agoClass}>{c.agoLabel}</span>
                   </span>
                   <span class={c.rowCostClass} data-id="row-cost">
                     <strong>{c.costHeadline}</strong>
@@ -455,6 +498,19 @@
                           ></lightning-icon>
                           Edit
                         </button>
+                        <template lwc:if={c.planned}>
+                          <button
+                            type="button"
+                            class="menu__item menu__item_earned"
+                            role="menuitem"
+                            data-id={c.id}
+                            data-action="mark-earned"
+                            onclick={handleMarkEarned}
+                          >
+                            <span aria-hidden="true">✓</span>
+                            Mark as earned
+                          </button>
+                        </template>
                         <button
                           type="button"
                           class="menu__item menu__item_danger"
@@ -478,6 +534,38 @@
             </ul>
           </template>
         </section>
+      </template>
+    </template>
+    <template lwc:elseif={isTabEmpty}>
+      <template lwc:if={isTodoTab}>
+        <div class="empty" data-id="todo-empty">
+          <p class="empty__icon" aria-hidden="true">🎯</p>
+          <p class="empty__title">Nothing on your To-do list yet</p>
+          <p>
+            Add a certification you plan to take next. Give it a target date to
+            keep yourself on track, and mark it as earned when you pass.
+          </p>
+          <template lwc:if={showAddButton}>
+            <button
+              type="button"
+              class="glass glass_primary"
+              data-id="plan-first"
+              onclick={handleAdd}
+            >
+              🎯 Plan a certification
+            </button>
+          </template>
+        </div>
+      </template>
+      <template lwc:else>
+        <div class="empty" data-id="earned-empty">
+          <p class="empty__icon" aria-hidden="true">🏆</p>
+          <p class="empty__title">No earned certifications yet</p>
+          <p>
+            When you pass one from your To-do list, choose Mark as earned and it
+            moves here.
+          </p>
+        </div>
       </template>
     </template>
     <template lwc:elseif={hasCertifications}>

@@ -3,8 +3,8 @@
     <fullName>Out_of_Pocket_INR__c</fullName>
     <label>Out of Pocket (INR)</label>
     <description
-  >What this certification really cost you in INR: the entered cost, or 0 when it was reimbursed. Use it for spend totals in reports.</description>
-    <formula>IF(Reimbursed__c, 0, Cost_INR__c)</formula>
+  >What this certification really cost you in INR: the entered cost, or 0 when it was reimbursed or is still on the To-do list (not paid yet). Use it for spend totals in reports.</description>
+    <formula>IF(Reimbursed__c || Planned__c, 0, Cost_INR__c)</formula>
     <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
     <precision>12</precision>
     <scale>2</scale>

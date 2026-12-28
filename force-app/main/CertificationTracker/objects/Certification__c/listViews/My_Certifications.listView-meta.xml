@@ -6,7 +6,9 @@
     <columns>Area_of_Expertise__c</columns>
     <columns>Role__c</columns>
     <columns>Level__c</columns>
+    <columns>Planned__c</columns>
     <columns>Earned_On__c</columns>
+    <columns>Target_Date__c</columns>
     <columns>Cost_Type__c</columns>
     <columns>Cost_USD__c</columns>
     <columns>Cost_INR__c</columns>

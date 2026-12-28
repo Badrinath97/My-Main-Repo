@@ -308,6 +308,126 @@ private class CertificationServiceTest {
     }
   }
 
+  @IsTest
+  static void toDoCertificationHasATargetDateAndNoSpend() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData todo = CertificationTestDataFactory.buildPaid(
+        'Data Cloud Consultant',
+        200,
+        null
+      );
+      todo.planned = true;
+      todo.earnedOn = Date.today(); // ignored: not earned yet
+      todo.targetDate = Date.today().addMonths(2); // the future is fine
+      todo.reimbursed = true; // ignored: nothing paid yet
+      CertificationData saved = CertificationTestDataFactory.save(todo);
+
+      Assert.isTrue(saved.planned);
+      Assert.isNull(saved.earnedOn, 'A To-do certification has no earned date');
+      Assert.areEqual(Date.today().addMonths(2), saved.targetDate);
+      Assert.areEqual(200, saved.costUsd, 'Expected price is kept');
+      Assert.isNull(saved.costInr, 'Rupees are optional on the To-do list');
+      Assert.isFalse(saved.reimbursed);
+      Certification__c rec = [
+        SELECT Out_of_Pocket_USD__c
+        FROM Certification__c
+        WHERE Id = :saved.id
+      ];
+      Assert.areEqual(0, rec.Out_of_Pocket_USD__c, 'Not paid yet: $0 spent');
+
+      // Listed after the earned ones.
+      CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildFree('Earned One')
+      );
+      List<CertificationData> all = CertificationService.getCertifications();
+      Assert.areEqual('Earned One', all[0].name);
+      Assert.areEqual('Data Cloud Consultant', all[1].name);
+    }
+  }
+
+  @IsTest
+  static void markingAToDoAsEarnedNeedsTheDateAndRupees() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData todo = CertificationTestDataFactory.buildPaid(
+        'Integration Architect',
+        400,
+        null
+      );
+      todo.planned = true;
+      todo.earnedOn = null;
+      todo.targetDate = Date.today().addDays(10);
+      CertificationData saved = CertificationTestDataFactory.save(todo);
+
+      saved.planned = false;
+      assertRejected(saved, 'Enter the date you earned it.');
+      saved.earnedOn = Date.today();
+      assertRejected(
+        saved,
+        'Enter the amount you spent in rupees (more than 0).'
+      );
+      saved.costInr = 34500;
+      CertificationData earned = CertificationService.saveCertification(saved);
+      Assert.isFalse(earned.planned);
+      Assert.areEqual(Date.today(), earned.earnedOn);
+      Assert.isNull(
+        earned.targetDate,
+        'The target date is cleared once earned'
+      );
+    }
+  }
+
+  @IsTest
+  static void toDoRejectsANonPositiveRupeeEstimate() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData todo = CertificationTestDataFactory.buildPaid(
+        'Cert',
+        200,
+        0
+      );
+      todo.planned = true;
+      assertRejected(
+        todo,
+        'Enter the expected amount in rupees (more than 0), or leave it empty.'
+      );
+    }
+  }
+
+  @IsTest
+  static void validationRulesGuardTheToDoFields() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      Certification__c earnedWithTarget = CertificationTestDataFactory.buildFree(
+          'Cert'
+        )
+        .toRecord();
+      earnedWithTarget.Target_Date__c = Date.today();
+      assertRuleFails(earnedWithTarget, 'Target Date is only for');
+
+      Certification__c noDate = CertificationTestDataFactory.buildFree('Cert')
+        .toRecord();
+      noDate.Earned_On__c = null;
+      assertRuleFails(noDate, 'Enter the date you earned it');
+
+      Certification__c todoWithDate = CertificationTestDataFactory.buildFree(
+          'Cert'
+        )
+        .toRecord();
+      todoWithDate.Planned__c = true;
+      assertRuleFails(todoWithDate, 'not earned yet');
+    }
+  }
+
+  private static void assertRuleFails(Certification__c rec, String fragment) {
+    try {
+      insert as user rec;
+      Assert.fail('Expected a validation rule to block: ' + fragment);
+    } catch (DmlException e) {
+      Assert.isTrue(
+        e.getDmlMessage(0).contains(fragment),
+        'Unexpected message: ' + e.getDmlMessage(0)
+      );
+    }
+  }
+
   private static void assertRejected(CertificationData data, String message) {
     try {
       CertificationService.saveCertification(data);

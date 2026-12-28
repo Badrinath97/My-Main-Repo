@@ -2,11 +2,14 @@
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Paid_Needs_Both_Costs</fullName>
     <active>true</active>
+    <description
+  >A paid certification needs its price in US dollars. Once earned it also needs what you spent in rupees; on the To-do list the rupee amount is an optional estimate.</description>
     <errorConditionFormula>ISPICKVAL(Cost_Type__c, &quot;Paid&quot;) &amp;&amp;
 OR(
   ISBLANK(Cost_USD__c), Cost_USD__c &lt;= 0,
-  ISBLANK(Cost_INR__c), Cost_INR__c &lt;= 0
+  AND(NOT(Planned__c), ISBLANK(Cost_INR__c)),
+  Cost_INR__c &lt;= 0
 )</errorConditionFormula>
     <errorMessage
-  >For a paid certification, enter the cost in US dollars and the amount you spent in rupees.</errorMessage>
+  >For a paid certification, enter the cost in US dollars and the amount you spent in rupees (on the To-do list the rupee amount is optional).</errorMessage>
 </ValidationRule>

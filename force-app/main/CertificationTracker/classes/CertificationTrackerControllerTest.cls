@@ -75,7 +75,7 @@ private class CertificationTrackerControllerTest {
           e
         );
         Assert.areEqual(
-          'For a paid certification, enter the cost in US dollars and the amount you spent in rupees.',
+          'For a paid certification, enter the cost in US dollars and the amount you spent in rupees (on the To-do list the rupee amount is optional).',
           aura.getMessage()
         );
       }

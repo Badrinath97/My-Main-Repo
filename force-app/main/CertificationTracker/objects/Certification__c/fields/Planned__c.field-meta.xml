@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Planned__c</fullName>
+    <label>On To-do List</label>
+    <description
+  >Checked for a certification you have not taken yet but plan to take next. It has no Earned On date (see Target Date instead), any cost is the expected price, and it is left out of earned totals and spend.</description>
+    <inlineHelpText
+  >Tick for a certification you plan to take next. Untick it, and enter the date you earned it, once you pass.</inlineHelpText>
+    <defaultValue>false</defaultValue>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

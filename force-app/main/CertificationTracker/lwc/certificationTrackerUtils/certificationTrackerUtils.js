@@ -168,6 +168,31 @@ export function timeAgo(earned, today) {
     : `${plural(years, "year")} ${plural(rest, "month")} ago`;
 }
 
+/**
+ * How far away a To-do certification's target date is, in words:
+ * "Today", "Tomorrow", "in 5 days", "in 3 weeks", "in 4 months",
+ * "1 day overdue", "2 weeks overdue".
+ */
+export function timeUntil(target, today) {
+  const days = daysBetween(today, target);
+  if (days === 0) {
+    return "Today";
+  }
+  if (days === 1) {
+    return "Tomorrow";
+  }
+  const span = (n) => {
+    if (n < 14) {
+      return plural(n, "day");
+    }
+    if (n < 60) {
+      return plural(Math.round(n / 7), "week");
+    }
+    return plural(Math.round(n / 30.44), "month");
+  };
+  return days > 0 ? `in ${span(days)}` : `${span(-days)} overdue`;
+}
+
 // ------------------------------------------------------------------ money
 
 /** A number or null; blank / invalid input is null. */
@@ -282,6 +307,11 @@ export function initials(text = "") {
 
 // --------------------------------------------------------------- summary
 
+/** True for a certification on the To-do list (not taken yet). */
+export function isPlanned(cert = {}) {
+  return cert.planned === true;
+}
+
 /** True for a paid certification someone paid you back for. */
 export function isReimbursed(cert = {}) {
   return cert.costType === PAID && cert.reimbursed === true;
@@ -293,7 +323,7 @@ export function isReimbursed(cert = {}) {
  * never changed - a reimbursed certification still shows its price.
  */
 export function outOfPocket(cert = {}) {
-  if (cert.costType !== PAID || isReimbursed(cert)) {
+  if (cert.costType !== PAID || isReimbursed(cert) || isPlanned(cert)) {
     return { usd: 0, inr: 0 };
   }
   return {
@@ -308,7 +338,9 @@ export function outOfPocket(cert = {}) {
  * currency. usd / inr are out of pocket (reimbursed counts as zero);
  * reimbursedUsd / reimbursedInr are what was paid back.
  */
-export function summarise(certs = [], today = todayParts()) {
+export function summarise(all = [], today = todayParts()) {
+  // Totals are about what you have earned: the To-do list is left out.
+  const certs = all.filter((c) => !isPlanned(c));
   const paid = certs.filter((c) => c.costType === PAID);
   const reimbursed = paid.filter(isReimbursed);
   const total = (list, key) =>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Earned_On_Required</fullName>
+    <active>true</active>
+    <description
+  >An earned certification needs the date it was earned. Only To-do certifications may leave it empty.</description>
+    <errorConditionFormula
+  >NOT(Planned__c) &amp;&amp; ISBLANK(Earned_On__c)</errorConditionFormula>
+    <errorDisplayField>Earned_On__c</errorDisplayField>
+    <errorMessage
+  >Enter the date you earned it, or tick On To-do List if you have not taken it yet.</errorMessage>
+</ValidationRule>

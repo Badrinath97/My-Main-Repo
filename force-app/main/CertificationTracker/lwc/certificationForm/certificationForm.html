@@ -211,12 +211,32 @@
         </fieldset>
       </section>
 
-      <!-- 3. When -->
+      <!-- 3. When: earned on a date, or on the To-do list with a target. -->
       <fieldset class="step">
         <legend class="step__title">
-          <span class="step__no" aria-hidden="true">3</span>Date earned
+          <span class="step__no" aria-hidden="true">3</span>{dateStepTitle}
         </legend>
+        <label class={todoClass}>
+          <input
+            type="checkbox"
+            class="check"
+            data-id="planned"
+            checked={draft.planned}
+            onchange={handlePlanned}
+          />
+          <span class="todo__text">
+            <span class="todo__title"
+              >🎯 Not taken yet? Add it to my To-do list</span
+            >
+            <span class="todo__note" data-id="planned-note">{plannedNote}</span>
+          </span>
+        </label>
         <div class={cls.date}>
+          <template lwc:if={draft.planned}>
+            <span class="label" data-id="target-label">
+              Aim to take it by <span class="optional">(optional)</span>
+            </span>
+          </template>
           <div class="date__row">
             <div class="date__part date__part_day">
               <label class="sublabel" for="day">Day</label>
@@ -287,10 +307,10 @@
       <!-- 4. Cost -->
       <section class="step step_last">
         <h3 class="step__title">
-          <span class="step__no" aria-hidden="true">4</span>Cost
+          <span class="step__no" aria-hidden="true">4</span>{costStepTitle}
         </h3>
         <div class="field">
-          <span class="label" id="cost-label">Was it free or paid?</span>
+          <span class="label" id="cost-label">{costQuestion}</span>
           <div class="segmented" role="group" aria-labelledby="cost-label">
             <template for:each={costTypeButtons} for:item="c">
               <button
@@ -312,7 +332,7 @@
           <div class="grid" data-id="money">
             <div class={cls.costUsd}>
               <label class="label" for="usd">
-                Cost in US dollars ($)
+                {usdLabel}
                 <span class="req" aria-hidden="true">*</span>
               </label>
               <input
@@ -333,8 +353,13 @@
             </div>
             <div class={cls.costInr}>
               <label class="label" for="inr">
-                Amount you spent in rupees (₹)
-                <span class="req" aria-hidden="true">*</span>
+                {inrLabel}
+                <template lwc:if={draft.planned}>
+                  <span class="optional">(optional)</span>
+                </template>
+                <template lwc:else>
+                  <span class="req" aria-hidden="true">*</span>
+                </template>
               </label>
               <input
                 id="inr"
@@ -352,7 +377,7 @@
                 <p class="error">{err.costInr}</p>
               </template>
               <template lwc:else>
-                <p class="help">Including conversion fees and GST.</p>
+                <p class="help">{inrHelp}</p>
               </template>
             </div>
           </div>
@@ -360,7 +385,8 @@
             <p class="good" data-id="rate">{rateHint}</p>
           </template>
 
-          <label class={reimburseClass}>
+          <!-- Nothing is paid yet on the To-do list: no reimbursement. -->
+          <label lwc:if={showReimbursed} class={reimburseClass}>
             <input
               type="checkbox"
               class="check"

@@ -16,6 +16,11 @@
  *
  * Regular price: a free certification can record what it costs once its
  * free period ends (optional). A paid one never has it: its cost is the price.
+ *
+ * To-do (planned): a certification you plan to take next. It has no earnedOn
+ * date (targetDate, optional, is when you aim to take it), its cost is the
+ * expected price (costInr optional) and it is never reimbursed. Untick
+ * planned and enter earnedOn once you pass.
  */
 public class CertificationData {
   public static final String FREE = 'Free';
@@ -38,8 +43,15 @@ public class CertificationData {
   /** Level__c value, e.g. Associate. */
   @AuraEnabled
   public String level { get; set; }
+  /** Empty while the certification is on the To-do list. */
   @AuraEnabled
   public Date earnedOn { get; set; }
+  /** True for a certification on the To-do list (not taken yet). */
+  @AuraEnabled
+  public Boolean planned { get; set; }
+  /** To-do only, optional: the date you aim to take it by. */
+  @AuraEnabled
+  public Date targetDate { get; set; }
   /** 'Free' or 'Paid'. */
   @AuraEnabled
   public String costType { get; set; }
@@ -73,6 +85,8 @@ public class CertificationData {
     this.role = rec.Role__c;
     this.level = rec.Level__c;
     this.earnedOn = rec.Earned_On__c;
+    this.planned = rec.Planned__c == true;
+    this.targetDate = rec.Target_Date__c;
     this.costType = rec.Cost_Type__c;
     this.costUsd = rec.Cost_USD__c;
     this.costInr = rec.Cost_INR__c;
@@ -85,13 +99,20 @@ public class CertificationData {
     return this.costType == PAID;
   }
 
+  public Boolean isPlanned() {
+    return this.planned == true;
+  }
+
   /**
    * Maps back to an SObject for DML. The name is trimmed; a free
    * certification's amounts and Reimbursed are cleared so a Paid -> Free
-   * edit cannot leave a stale price or reimbursement behind.
+   * edit cannot leave a stale price or reimbursement behind. Likewise a
+   * To-do certification keeps no earned date or reimbursement, and an
+   * earned one no target date.
    */
   public Certification__c toRecord() {
     Boolean paid = isPaid();
+    Boolean todo = isPlanned();
     return new Certification__c(
       Id = this.id,
       Name = this.name?.trim(),
@@ -99,11 +120,13 @@ public class CertificationData {
       Area_of_Expertise__c = this.areaOfExpertise,
       Role__c = this.role,
       Level__c = this.level,
-      Earned_On__c = this.earnedOn,
+      Planned__c = todo,
+      Earned_On__c = todo ? null : this.earnedOn,
+      Target_Date__c = todo ? this.targetDate : null,
       Cost_Type__c = this.costType,
       Cost_USD__c = paid ? this.costUsd?.setScale(2) : null,
       Cost_INR__c = paid ? this.costInr?.setScale(2) : null,
-      Reimbursed__c = paid && this.reimbursed == true,
+      Reimbursed__c = paid && !todo && this.reimbursed == true,
       Regular_Price_USD__c = paid ? null : this.regularPriceUsd?.setScale(2),
       Badge_Image_URL__c = String.isBlank(this.badgeImageUrl)
         ? null

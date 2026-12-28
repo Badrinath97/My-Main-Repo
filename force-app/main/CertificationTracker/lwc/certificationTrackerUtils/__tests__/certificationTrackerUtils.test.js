@@ -18,7 +18,9 @@ import {
   isReimbursed,
   outOfPocket,
   hexToRgb,
-  toneStyle
+  toneStyle,
+  isPlanned,
+  timeUntil
 } from "c/certificationTrackerUtils";
 
 const d = (year, month, day) => ({ year, month, day });
@@ -233,5 +235,40 @@ describe("platform tones for the dark theme", () => {
     expect(toneStyle("Veltris Academy")).toMatch(
       /^--tone:#[0-9a-f]{6};--tone-rgb:\d+, \d+, \d+;--tone-text:rgb\(/
     );
+  });
+});
+
+describe("To-do certifications", () => {
+  it("says how far away the target date is", () => {
+    const today = { year: 2026, month: 12, day: 29 };
+    const at = (year, month, day) => timeUntil({ year, month, day }, today);
+    expect(at(2026, 12, 29)).toBe("Today");
+    expect(at(2026, 12, 30)).toBe("Tomorrow");
+    expect(at(2027, 1, 3)).toBe("in 5 days");
+    expect(at(2027, 1, 19)).toBe("in 3 weeks");
+    expect(at(2027, 4, 30)).toBe("in 4 months");
+    expect(at(2026, 12, 28)).toBe("1 day overdue");
+    expect(at(2026, 12, 15)).toBe("2 weeks overdue");
+  });
+
+  it("are left out of the earned totals and spend", () => {
+    const certs = [
+      {
+        costType: "Paid",
+        costUsd: 100,
+        costInr: 8500,
+        earnedOn: "2026-01-05",
+        platform: "Salesforce"
+      },
+      { costType: "Paid", costUsd: 400, planned: true, platform: "AWS" }
+    ];
+    expect(isPlanned(certs[1])).toBe(true);
+    expect(isPlanned(certs[0])).toBe(false);
+    const s = summarise(certs, TODAY);
+    expect(s.total).toBe(1);
+    expect(s.paid).toBe(1);
+    expect(s.usd).toBe(100);
+    expect(s.platforms).toBe(1);
+    expect(outOfPocket(certs[1])).toEqual({ usd: 0, inr: 0 });
   });
 });
