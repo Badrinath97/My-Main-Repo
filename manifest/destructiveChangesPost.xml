@@ -1,15 +1,49 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <Package xmlns="http://soap.sforce.com/2006/04/metadata">
     <types>
-        <members>Age_Tracker</members>
-        <members>Certification_Tracker</members>
-        <members>Cycle_Tracker</members>
-        <members>Expense_Tracker</members>
-        <members>Leave_Tracker</members>
-        <members>Media_Tracker</members>
-        <members>Savings_Tracker</members>
-        <members>Work_Tracker</members>
-        <name>CustomApplication</name>
+        <members>MetalRateClient</members>
+        <members>MetalRateData</members>
+        <members>MetalRateScheduler</members>
+        <members>MetalRateSelector</members>
+        <members>MetalRateService</members>
+        <members>MetalRateServiceTest</members>
+        <members>MetalRateSyncJob</members>
+        <members>MetalRateTestDataFactory</members>
+        <members>MetalRateTrackerController</members>
+        <members>MetalRateTrackerControllerTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>Nebula_Metals</members>
+        <name>CspTrustedSite</name>
+    </types>
+    <types>
+        <members>Metal_Rate_Setting__mdt</members>
+        <members>Metal_Rate__c</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Metal_Rate_Tracker</members>
+        <name>CustomTab</name>
+    </types>
+    <types>
+        <members>Metal_Rate_Tracker</members>
+        <name>FlexiPage</name>
+    </types>
+    <types>
+        <members>metalRateForm</members>
+        <members>metalRateTracker</members>
+        <members>metalRateUtils</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Metal_Rate_Tracker_User</members>
+        <name>PermissionSet</name>
+    </types>
+    <types>
+        <members>Exchange_API_CDN</members>
+        <members>Gold_API</members>
+        <name>RemoteSiteSetting</name>
     </types>
     <version>68.0</version>
 </Package>
