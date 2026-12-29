@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Next_Rank_Badges__c</fullName>
+    <label>Next Rank Badges</label>
+    <description>Badges needed for the next rank.</description>
+    <precision>10</precision>
+    <scale>0</scale>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

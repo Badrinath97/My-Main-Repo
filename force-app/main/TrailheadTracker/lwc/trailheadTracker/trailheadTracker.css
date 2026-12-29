@@ -1,0 +1,970 @@
+/*
+ * Trailhead Tracker - the glossy matte black theme shared with the other
+ * trackers. --tone colours the badge type filters.
+ */
+:host {
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --glass: rgba(255, 255, 255, 0.045);
+  --accent: #f472b6;
+  --accent-rgb: 244, 114, 182;
+  --violet-rgb: 167, 139, 250;
+  --sky-rgb: 56, 189, 248;
+  --green: #34d399;
+  --green-rgb: 52, 211, 153;
+  --gold: #fbbf24;
+  --gold-rgb: 251, 191, 36;
+  --tone: #a1a1aa;
+  --tone-rgb: 161, 161, 170;
+  --tone-text: #e4e4e7;
+  display: block;
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.shell {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  border-radius: 1.25rem;
+  padding: 1.75rem;
+  min-height: 8rem;
+  background:
+    radial-gradient(
+      60rem 22rem at 0% 0%,
+      rgba(var(--violet-rgb), 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 24rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.08),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 45%, #050506 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    0 30px 60px -30px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Gloss: a soft reflection across the top of the black surface. */
+.shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14rem;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.header__title {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.header__sub {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  margin-top: 0.25rem;
+}
+
+.header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+/* A small pulsing dot. */
+.live-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2.4s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 0.45rem rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.assistive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------- glass buttons */
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+.search__input:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+.glass {
+  --glass-rgb: 255, 255, 255;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.glass:hover {
+  transform: translateY(-1px);
+  background-color: rgba(var(--glass-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.glass:active {
+  transform: translateY(0);
+}
+
+/* Primary: pink-to-violet tinted glass with a matching glow. */
+.glass_primary {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+/* ---------------------------------------------------------------- alert */
+
+.alert {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 0.75rem;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+/* ----------------------------------------------------------- stat tiles */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat {
+  --stat-rgb: var(--violet-rgb);
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+  padding: 1rem 1.125rem;
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      14rem 6rem at 0% 0%,
+      rgba(var(--stat-rgb), 0.16),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 50%
+    ),
+    var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.stat_violet {
+  --stat-rgb: var(--violet-rgb);
+}
+.stat_sky {
+  --stat-rgb: var(--sky-rgb);
+}
+.stat_green {
+  --stat-rgb: var(--green-rgb);
+}
+.stat_pink {
+  --stat-rgb: var(--accent-rgb);
+}
+
+.stat__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.875rem;
+  font-size: 1.125rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.2),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--stat-rgb), 0.18);
+  border: 1px solid rgba(var(--stat-rgb), 0.5);
+  box-shadow: 0 0 18px -6px rgba(var(--stat-rgb), 0.8);
+}
+
+.stat__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  min-width: 0;
+}
+
+.stat__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.stat__value {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 35%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat__detail {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* -------------------------------------------- badge type chips */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.1),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-strong);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.2s;
+}
+
+.chip:hover {
+  border-color: rgba(var(--tone-rgb), 0.6);
+}
+
+.chip__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tone-text);
+  box-shadow: 0 0 8px rgba(var(--tone-rgb), 0.9);
+}
+
+.chip__count {
+  min-width: 1.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.chip_selected {
+  font-weight: 700;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3),
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 52%
+    ),
+    rgba(var(--tone-rgb), 0.35);
+  border-color: rgba(var(--tone-rgb), 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 6px 18px -8px rgba(var(--tone-rgb), 0.9);
+}
+
+.chip_selected .chip__count {
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+.chips_inline {
+  margin-bottom: 0;
+}
+
+/* -------------------------------------------------------------- toolbar */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.875rem;
+}
+
+.toolbar_second {
+  margin-bottom: 1.25rem;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 22rem;
+  display: flex;
+  align-items: center;
+}
+
+.search__icon {
+  position: absolute;
+  left: 0.875rem;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.search__input {
+  width: 100%;
+  padding: 0.6rem 1rem 0.6rem 2.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font-size: 0.875rem;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.search__input::placeholder {
+  color: var(--ink-faint);
+}
+
+.search__input:focus {
+  outline: none;
+  border-color: rgba(var(--violet-rgb), 0.7);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.results {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.results__count {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.results__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #c4b5fd;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.results__clear:hover {
+  text-decoration: underline;
+}
+
+/* Filter and sort: glass capsules with the selected option lit up. */
+.segmented {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.segmented__item:hover {
+  color: var(--ink);
+}
+
+.segmented__item_on {
+  color: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28),
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 52%
+    ),
+    rgba(var(--violet-rgb), 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 14px -6px rgba(var(--violet-rgb), 0.7);
+}
+
+/* ---------------------------------------------------------------- empty */
+
+.empty {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.empty .glass {
+  margin-top: 1.25rem;
+}
+
+.empty__icon {
+  font-size: 2.75rem;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 0 16px rgba(var(--accent-rgb), 0.6));
+}
+
+.empty__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.35rem;
+}
+
+/* ------------------------------------------------------------- sections */
+
+.section {
+  margin-bottom: 1.75rem;
+}
+.section__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin-bottom: 0.875rem;
+}
+.panel {
+  padding: 1.125rem;
+  border-radius: 1rem;
+  background: var(--glass);
+  border: 1px solid var(--line);
+}
+
+/* -------------------------------------------------------------- connect */
+
+.connect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.connect__field {
+  flex: 1 1 20rem;
+}
+.connect__label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.connect .search__input {
+  padding-left: 1rem;
+}
+
+/* ----------------------------------------------------------------- rank */
+
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  background:
+    radial-gradient(
+      26rem 16rem at 0% 50%,
+      rgba(var(--sky-rgb), 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 14rem at 100% 0%,
+      rgba(var(--violet-rgb), 0.14),
+      transparent 70%
+    ),
+    var(--glass);
+}
+.rank__img {
+  flex: none;
+  width: 9rem;
+  height: 9rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 22px rgba(var(--sky-rgb), 0.45));
+}
+.rank__body {
+  flex: 1;
+  min-width: 0;
+}
+.rank__name {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.rank__next {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+/* One card per thing the next rank needs; the count left stands out. */
+.goals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin-top: 1rem;
+}
+.goal {
+  --goal-rgb: var(--violet-rgb);
+  padding: 1rem 1.125rem;
+  border-radius: 0.875rem;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(var(--goal-rgb), 0.28);
+}
+.goal_sky {
+  --goal-rgb: var(--sky-rgb);
+}
+.goal_done {
+  --goal-rgb: var(--green-rgb);
+}
+.goal__top,
+.goal__ends {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.goal__label {
+  font-weight: 600;
+}
+.goal__percent {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 700;
+  color: rgb(var(--goal-rgb));
+  background: rgba(var(--goal-rgb), 0.16);
+}
+.goal__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0.25rem 0 0.625rem;
+}
+.goal__count {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--goal-rgb));
+}
+.goal__unit {
+  font-weight: 600;
+}
+.goal__track {
+  height: 0.625rem;
+  margin-bottom: 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.goal__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--goal-rgb), 0.55),
+    rgb(var(--goal-rgb))
+  );
+  box-shadow: 0 0 14px -2px rgba(var(--goal-rgb), 0.8);
+}
+
+/* A labelled bar, used for the skills. */
+.meter {
+  margin-top: 0.625rem;
+}
+.meter__text {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.25rem;
+}
+.meter__track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.meter__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--violet-rgb)),
+    rgb(var(--sky-rgb))
+  );
+}
+
+/* ------------------------------------------- certifications and skills */
+
+.certs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.875rem;
+}
+.cert {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.cert__img {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+}
+.cert__name {
+  font-weight: 700;
+}
+.cert__detail {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.cert__status {
+  color: var(--green);
+}
+.cert__status_attention {
+  color: var(--gold);
+}
+.skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.25rem 1.5rem;
+}
+
+/* --------------------------------------------------------------- badges */
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.875rem;
+}
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.badge__img {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+}
+.badge__glyph {
+  font-size: 3rem;
+  line-height: 4.5rem;
+}
+.badge__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.badge__type {
+  margin-top: auto;
+  font-size: 0.75rem;
+  color: var(--tone-text);
+}
+.link {
+  color: var(--ink);
+  text-decoration: none;
+}
+.link:hover {
+  color: #c4b5fd;
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+.more {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- hover */
+
+/* Every tile lifts and glows in its own colour. */
+.stat,
+.goal,
+.cert,
+.badge {
+  --hover-rgb: var(--tone-rgb);
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.25s;
+}
+.stat {
+  --hover-rgb: var(--stat-rgb);
+}
+.goal {
+  --hover-rgb: var(--goal-rgb);
+}
+.stat:hover,
+.goal:hover,
+.cert:hover,
+.badge:hover {
+  transform: translateY(-4px);
+  border-color: rgba(var(--hover-rgb), 0.7);
+  box-shadow:
+    0 20px 40px -20px rgba(var(--hover-rgb), 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.stat__icon,
+.rank__img,
+.cert__img,
+.badge__img,
+.badge__glyph {
+  transition: transform 0.25s;
+}
+.stat:hover .stat__icon,
+.rank:hover .rank__img,
+.cert:hover .cert__img,
+.badge:hover .badge__img,
+.badge:hover .badge__glyph {
+  transform: scale(1.1);
+}
+
+/* The rank tile only glows: the cards inside it do the lifting. */
+.rank {
+  transition:
+    border-color 0.2s,
+    box-shadow 0.25s;
+}
+.rank:hover {
+  border-color: rgba(var(--sky-rgb), 0.45);
+  box-shadow: 0 24px 48px -28px rgba(var(--sky-rgb), 0.7);
+}
+
+/* Skills are rows in one tile, so the row lights up. */
+.skills .meter {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.625rem;
+  transition: background-color 0.2s;
+}
+.skills .meter:hover {
+  background-color: rgba(var(--violet-rgb), 0.14);
+}
+.skills .meter:hover .meter__text {
+  color: var(--ink);
+}
+
+/* ----------------------------------------------------------- responsive */
+
+@media (max-width: 64em) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 48em) {
+  .shell {
+    padding: 1.125rem;
+    border-radius: 1rem;
+  }
+  .header,
+  .rank {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .rank__body {
+    width: 100%;
+  }
+  .goals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 30em) {
+  .segmented {
+    flex-wrap: wrap;
+    border-radius: 1rem;
+  }
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .chip,
+  .stat,
+  .goal,
+  .cert,
+  .badge,
+  .stat__icon,
+  .rank__img,
+  .cert__img,
+  .badge__img,
+  .badge__glyph {
+    transition: none;
+  }
+  .glass:hover,
+  .stat:hover,
+  .goal:hover,
+  .cert:hover,
+  .badge:hover,
+  .stat:hover .stat__icon,
+  .rank:hover .rank__img,
+  .cert:hover .cert__img,
+  .badge:hover .badge__img,
+  .badge:hover .badge__glyph {
+    transform: none;
+  }
+  .live-dot {
+    animation: none;
+  }
+}

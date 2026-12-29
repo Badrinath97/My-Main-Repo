@@ -1,0 +1,358 @@
+<template>
+  <!--
+    Dark theme shared with the other trackers. Controls are plain HTML (not
+    lightning-* base components) so the styles apply fully.
+  -->
+  <article class="shell">
+    <header class="header">
+      <div class="header__text">
+        <template lwc:if={cardTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <template lwc:if={profile}>
+          <p class="header__sub" data-id="subtitle">
+            <span class="live-dot" aria-hidden="true"></span>
+            <a class="link" href={profileUrl} target="_blank" rel="noopener"
+              >{profile.slug}</a
+            >
+            <template lwc:if={profile.lastSynced}>
+              <span
+                >· synced&nbsp;<lightning-relative-date-time
+                  value={syncedTime}
+                ></lightning-relative-date-time
+              ></span>
+            </template>
+          </p>
+        </template>
+      </div>
+      <template lwc:if={profile}>
+        <div class="header__actions">
+          <button
+            type="button"
+            class="glass"
+            data-id="change"
+            onclick={handleToggleLink}
+          >
+            {linkButtonLabel}
+          </button>
+          <button
+            type="button"
+            class="glass glass_primary"
+            data-id="sync"
+            disabled={isSyncing}
+            onclick={handleSync}
+          >
+            {syncLabel}
+          </button>
+        </div>
+      </template>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert" data-id="error">{error}</div>
+    </template>
+    <template lwc:if={syncWarning}>
+      <div class="alert" role="alert" data-id="sync-warning">{syncWarning}</div>
+    </template>
+
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={showConnect}>
+      <form class="connect panel" data-id="connect" onsubmit={handleConnect}>
+        <label class="connect__field">
+          <span class="connect__label">Your public Trailhead profile link</span>
+          <input
+            class="search__input"
+            type="text"
+            required
+            placeholder="https://www.salesforce.com/trailblazer/your-name"
+            value={profileLink}
+            oninput={handleLinkInput}
+            data-id="link"
+          />
+        </label>
+        <button type="submit" class="glass glass_primary" disabled={isSyncing}>
+          {connectLabel}
+        </button>
+      </form>
+    </template>
+
+    <template lwc:if={profile}>
+      <section class="rank panel" aria-label="Rank">
+        <template lwc:if={rankImage}>
+          <img
+            class="rank__img"
+            src={rankImage}
+            alt=""
+            data-url={rankImage}
+            onerror={handleImageError}
+          />
+        </template>
+        <div class="rank__body">
+          <p class="rank__name" data-id="rank">{profile.rank}</p>
+          <p class="rank__next" data-id="next-rank">{nextRankLabel}</p>
+          <template lwc:if={hasGoals}>
+            <ul class="goals">
+              <template for:each={goals} for:item="g">
+                <li key={g.label} class={g.className} data-goal={g.label}>
+                  <div class="goal__top">
+                    <span class="goal__label"
+                      ><span aria-hidden="true">{g.glyph}</span> {g.label}</span
+                    >
+                    <span class="goal__percent">{g.percentText}</span>
+                  </div>
+                  <p class="goal__left">
+                    <span class="goal__count">{g.leftCount}</span>
+                    <span class="goal__unit">{g.leftText}</span>
+                  </p>
+                  <div
+                    class="goal__track"
+                    role="progressbar"
+                    aria-label={g.label}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={g.percent}
+                  >
+                    <div class="goal__fill" style={g.style}></div>
+                  </div>
+                  <div class="goal__ends">
+                    <span>{g.earnedText}</span><span>{g.targetText}</span>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </template>
+        </div>
+      </section>
+
+      <ul class="stats">
+        <template for:each={stats} for:item="s">
+          <li key={s.label} class={s.tileClass} data-stat={s.label}>
+            <span class="stat__icon" aria-hidden="true">{s.glyph}</span>
+            <div class="stat__text">
+              <span class="stat__label">{s.label}</span>
+              <span class="stat__value">{s.value}</span>
+            </div>
+          </li>
+        </template>
+      </ul>
+
+      <template lwc:if={hasCertifications}>
+        <section class="section">
+          <h3 class="section__title">Certifications</h3>
+          <div class="toolbar">
+            <div
+              class="chips chips_inline"
+              role="group"
+              aria-label="Filter by product"
+            >
+              <template for:each={productChips} for:item="chip">
+                <button
+                  key={chip.key}
+                  type="button"
+                  class={chip.className}
+                  style={chip.toneStyle}
+                  aria-pressed={chip.pressed}
+                  data-value={chip.value}
+                  data-id="product-chip"
+                  onclick={handleProductChip}
+                >
+                  <span class="chip__dot" aria-hidden="true"></span>
+                  <span>{chip.label}</span>
+                  <span class="chip__count">{chip.count}</span>
+                </button>
+              </template>
+            </div>
+            <div class="segmented" role="group" aria-label="Sort by">
+              <template for:each={certSortButtons} for:item="b">
+                <button
+                  key={b.value}
+                  type="button"
+                  class={b.className}
+                  aria-pressed={b.pressed}
+                  data-value={b.value}
+                  data-id="cert-sort"
+                  onclick={handleCertSort}
+                >
+                  {b.label}
+                </button>
+              </template>
+            </div>
+          </div>
+          <ul class="certs">
+            <template for:each={certifications} for:item="c">
+              <li
+                key={c.id}
+                class="cert panel"
+                style={c.toneStyle}
+                data-id="certification"
+              >
+                <template lwc:if={c.image}>
+                  <img
+                    class="cert__img"
+                    src={c.image}
+                    alt=""
+                    loading="lazy"
+                    data-url={c.image}
+                    onerror={handleImageError}
+                  />
+                </template>
+                <div>
+                  <p class="cert__name">
+                    <template lwc:if={c.webUrl}>
+                      <a
+                        class="link"
+                        href={c.webUrl}
+                        target="_blank"
+                        rel="noopener"
+                        >{c.name}</a
+                      >
+                    </template>
+                    <template lwc:else>{c.name}</template>
+                  </p>
+                  <template lwc:if={c.earnedOn}>
+                    <p class="cert__detail">
+                      Earned&nbsp;<lightning-formatted-date-time
+                        value={c.earnedOn}
+                        time-zone="UTC"
+                        day="numeric"
+                        month="short"
+                        year="numeric"
+                      ></lightning-formatted-date-time>
+                    </p>
+                  </template>
+                  <p class="cert__detail">
+                    <span class={c.statusClass}>{c.status}</span>
+                    <template lwc:if={c.maintenanceDueOn}>
+                      &nbsp;· maintain by&nbsp;<lightning-formatted-date-time
+                        value={c.maintenanceDueOn}
+                        time-zone="UTC"
+                        day="numeric"
+                        month="short"
+                        year="numeric"
+                      ></lightning-formatted-date-time>
+                    </template>
+                  </p>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </section>
+      </template>
+
+      <template lwc:if={hasSkills}>
+        <section class="section">
+          <h3 class="section__title">Points by skill</h3>
+          <div class="skills panel">
+            <template for:each={skills} for:item="s">
+              <div key={s.name} class="meter" data-id="skill">
+                <div class="meter__text">
+                  <span>{s.name}</span><span>{s.text}</span>
+                </div>
+                <div class="meter__track" aria-hidden="true">
+                  <div class="meter__fill" style={s.style}></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+      </template>
+
+      <section class="section">
+        <h3 class="section__title">Badges</h3>
+        <div class="chips" role="group" aria-label="Filter by type">
+          <template for:each={typeChips} for:item="chip">
+            <button
+              key={chip.key}
+              type="button"
+              class={chip.className}
+              style={chip.toneStyle}
+              aria-pressed={chip.pressed}
+              data-value={chip.value}
+              data-id="type-chip"
+              onclick={handleTypeChip}
+            >
+              <span class="chip__dot" aria-hidden="true"></span>
+              <span>{chip.label}</span>
+              <span class="chip__count">{chip.count}</span>
+            </button>
+          </template>
+        </div>
+        <div class="toolbar">
+          <label class="search">
+            <span class="assistive">Search badges</span>
+            <lightning-icon
+              icon-name="utility:search"
+              size="x-small"
+              variant="inverse"
+              class="search__icon"
+            ></lightning-icon>
+            <input
+              class="search__input"
+              type="search"
+              placeholder="Search badges"
+              value={searchTerm}
+              oninput={handleSearch}
+              data-id="search"
+            />
+          </label>
+          <span class="results__count" role="status" data-id="count"
+            >{countLabel}</span
+          >
+        </div>
+        <ul class="badges">
+          <template for:each={visibleAwards} for:item="a">
+            <li
+              key={a.id}
+              class="badge"
+              style={a.toneStyle}
+              title={a.description}
+              data-id="badge"
+            >
+              <template lwc:if={a.image}>
+                <img
+                  class="badge__img"
+                  src={a.image}
+                  alt=""
+                  loading="lazy"
+                  data-url={a.image}
+                  onerror={handleImageError}
+                />
+              </template>
+              <template lwc:else>
+                <span class="badge__glyph" aria-hidden="true">🏅</span>
+              </template>
+              <span class="badge__name">
+                <template lwc:if={a.webUrl}>
+                  <a class="link" href={a.webUrl} target="_blank" rel="noopener"
+                    >{a.name}</a
+                  >
+                </template>
+                <template lwc:else>{a.name}</template>
+              </span>
+              <span class="badge__type">{a.typeLabel}</span>
+            </li>
+          </template>
+        </ul>
+        <template lwc:if={hasMore}>
+          <div class="more">
+            <button
+              type="button"
+              class="glass"
+              data-id="more"
+              onclick={handleShowMore}
+            >
+              Show more
+            </button>
+          </div>
+        </template>
+      </section>
+    </template>
+  </article>
+</template>

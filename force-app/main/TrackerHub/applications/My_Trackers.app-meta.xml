@@ -5,7 +5,7 @@
         <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
     </brand>
     <description
-  >One place for all personal trackers: expenses, media, ages, savings, certifications, leaves, cycles, work experience and games. Also has the Image Downloader.</description>
+  >One place for all personal trackers: expenses, media, ages, savings, certifications, leaves, cycles, work experience, games and Trailhead. Also has the Image Downloader.</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
     <label>My Trackers</label>
@@ -19,6 +19,7 @@
     <tabs>Cycle_Tracker</tabs>
     <tabs>Work_Tracker</tabs>
     <tabs>Game_Tracker</tabs>
+    <tabs>Trailhead_Tracker</tabs>
     <tabs>Image_Downloader</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>
