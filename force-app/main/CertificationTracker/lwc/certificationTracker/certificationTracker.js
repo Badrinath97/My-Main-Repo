@@ -5,10 +5,12 @@ import getCertifications from "@salesforce/apex/CertificationTrackerController.g
 import getFormOptions from "@salesforce/apex/CertificationTrackerController.getFormOptions";
 import deleteCertification from "@salesforce/apex/CertificationTrackerController.deleteCertification";
 import CertificationForm from "c/certificationForm";
+import CertificationDetails from "c/certificationDetails";
 import {
   FREE,
   PAID,
   boolAttr,
+  costBadge,
   countBy,
   daysBetween,
   formatDate,
@@ -23,7 +25,6 @@ import {
   outOfPocket,
   parseIsoDate,
   plural,
-  rateLabel,
   reduceErrors,
   summarise,
   timeAgo,
@@ -83,18 +84,20 @@ const NEW_FOR_DAYS = 30;
  * - Platform chips double as a one-click filter; search, level, free / paid
  *   and sort refine further.
  * - One card per certification with its platform badge, area, role, level,
- *   when it was earned ("1 year 9 months ago") and its cost: Free, or the
- *   dollar price, the rupees spent and the effective rupees per dollar.
- *   A reimbursed one keeps showing those amounts, with a "Reimbursed · you
- *   paid ₹0" tag, and counts as zero in the totals and in "Most spent".
+ *   when it was earned ("1 year 9 months ago") and one word for its cost:
+ *   Free, Paid or Reimbursed. A reimbursed one counts as zero in the totals
+ *   and in "Most spent".
+ * - Click a card to open its details window (certificationDetails): every
+ *   field entered, with the dollar price, rupees spent, rate and whether it
+ *   was reimbursed, plus Edit, Mark as earned and Delete.
  * - Sorted by date, the cards are grouped by year, like a timeline.
  * - Cards or a compact list (the choice is remembered in this browser).
- *   Click a name to edit it; the ⋮ menu has Edit and Delete.
+ *   The ⋮ menu has Edit, Mark as earned (To-do) and Delete.
  * - Dark "glossy matte black" theme shared with the Age Tracker: each
  *   platform's colour tints its card, chip and badge.
  * - Earned / To-do switch: the To-do list holds certifications you plan to
- *   take next, soonest target date first, with their expected cost and a
- *   "Mark as earned" button. They never count in the earned totals.
+ *   take next, soonest target date first. "Mark as earned" is in the ⋮ menu
+ *   and the details window. They never count in the earned totals.
  */
 export default class CertificationTracker extends LightningElement {
   @api cardTitle = "Certification Tracker";
@@ -255,23 +258,8 @@ export default class CertificationTracker extends LightningElement {
           className: i < rank ? "dot dot_on" : "dot"
         })),
         levelLabel: `Level: ${c.level}`,
-        usdLabel: paid ? formatUsd(c.costUsd) : "",
-        // Earned free: what it saved. To-do: free for now, priced later.
-        regularLabel:
-          !paid && toAmount(c.regularPriceUsd) > 0
-            ? `Regular price ${formatUsd(c.regularPriceUsd)}${planned ? "" : " · saved"}`
-            : "",
-        inrLabel: paid ? formatInr(c.costInr) : "",
-        // Under the dollar price: what you spent, or (To-do) the estimate.
-        inrText: inrText(c, paid, planned),
-        paidBackLabel: reimbursed
-          ? `Reimbursed · you paid ${formatInr(0)}`
-          : "",
-        amountsClass: reimbursed
-          ? "cost__amounts cost__amounts_reimbursed"
-          : "cost__amounts",
-        rateLabel: paid && !planned ? rateLabel(c.costUsd, c.costInr) : "",
-        ...listCost(c, paid, reimbursed, planned),
+        // Free, Paid or Reimbursed; the amounts are in the details window.
+        price: costBadge(c),
         cardClass: [
           "cert",
           isNew ? "cert_new" : "",
@@ -284,8 +272,7 @@ export default class CertificationTracker extends LightningElement {
         rowClass: menuOpen ? "row row_menu-open" : "row",
         menuOpen,
         menuExpanded: String(menuOpen),
-        editLabel: `Edit ${c.name}`,
-        markEarnedLabel: `Mark ${c.name} as earned`,
+        openLabel: `Show the details of ${c.name}`,
         menuLabel: `Actions for ${c.name}`
       };
     });
@@ -733,13 +720,16 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  /** "Mark as earned" on a To-do card: the form, unticked, dated today. */
+  /** "Mark as earned" in a To-do card's menu. */
   handleMarkEarned(event) {
     event.stopPropagation();
     this.openMenuId = undefined;
-    const record = this.certifications.find(
-      (c) => c.id === event.currentTarget.dataset.id
-    );
+    this.markEarnedById(event.currentTarget.dataset.id);
+  }
+
+  /** The form, unticked and dated today, for a To-do certification. */
+  markEarnedById(id) {
+    const record = this.certifications.find((c) => c.id === id);
     if (record) {
       this.openForm(
         {
@@ -754,8 +744,36 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  handleEdit(event) {
-    this.editById(event.currentTarget.dataset.id);
+  /** A click anywhere on a card or row opens its details window. */
+  handleOpen(event) {
+    this.openMenuId = undefined;
+    this.openDetails(event.currentTarget.dataset.id);
+  }
+
+  /** Clicks in the ⋮ menu stay there and do not open the details. */
+  stopClick(event) {
+    event.stopPropagation();
+  }
+
+  /** The details window closes with the action chosen in it, if any. */
+  async openDetails(id) {
+    const record = this.certifications.find((c) => c.id === id);
+    if (!record) {
+      return;
+    }
+    const action = await CertificationDetails.open({
+      size: "small",
+      label: record.name,
+      description: `Details of ${record.name}`,
+      record
+    });
+    if (action === "edit") {
+      this.editById(id);
+    } else if (action === "mark-earned") {
+      this.markEarnedById(id);
+    } else if (action === "delete") {
+      this.deleteById(id);
+    }
   }
 
   handleKeydown(event) {
@@ -861,47 +879,6 @@ function saveView(view) {
   } catch {
     // storage blocked: the choice lasts until the page reloads
   }
-}
-
-/** Under a card's dollar price: "₹17,150 spent", or the To-do estimate. */
-function inrText(c, paid, planned) {
-  if (!paid) {
-    return "";
-  }
-  if (!planned) {
-    return `${formatInr(c.costInr)} spent`;
-  }
-  return toAmount(c.costInr) > 0
-    ? `about ${formatInr(c.costInr)} · expected`
-    : "expected price";
-}
-
-/** The cost column of the list: a headline and a short detail. */
-function listCost(c, paid, reimbursed, planned) {
-  if (paid && planned) {
-    return {
-      costHeadline: formatUsd(c.costUsd),
-      costDetail: "expected",
-      rowCostClass: "row__cost row__cost_expected"
-    };
-  }
-  if (!paid) {
-    return {
-      costHeadline: "Free",
-      costDetail:
-        toAmount(c.regularPriceUsd) > 0
-          ? `was ${formatUsd(c.regularPriceUsd)}`
-          : "",
-      rowCostClass: "row__cost row__cost_free"
-    };
-  }
-  return {
-    costHeadline: formatInr(c.costInr),
-    costDetail: reimbursed
-      ? `${formatUsd(c.costUsd)} · reimbursed`
-      : formatUsd(c.costUsd),
-    rowCostClass: reimbursed ? "row__cost row__cost_reimbursed" : "row__cost"
-  };
 }
 
 /** Native <option>s: mark the chosen one, since <select value> is not bound. */

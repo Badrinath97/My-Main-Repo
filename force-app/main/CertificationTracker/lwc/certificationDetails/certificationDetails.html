@@ -1,0 +1,137 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the title and buttons are drawn here
+    so the whole window carries the dark glass theme of the tracker.
+  -->
+  <lightning-modal-body>
+    <div class="panel" style={toneStyle}>
+      <header class="head">
+        <span class="medal" data-id="medal">
+          <template lwc:if={showImage}>
+            <img
+              class="medal__img"
+              src={cert.badgeImageUrl}
+              alt={imageAlt}
+              onerror={handleImageError}
+            />
+          </template>
+          <template lwc:else>
+            <span class="medal__badge" aria-hidden="true">{badge}</span>
+          </template>
+        </span>
+        <div class="head__text">
+          <p class="head__platform" data-id="platform">{cert.platform}</p>
+          <h2 class="head__title" data-id="name">{cert.name}</h2>
+          <span class={status.className} data-id="status">{status.label}</span>
+        </div>
+      </header>
+
+      <!-- What it is -->
+      <dl class="facts">
+        <div class="fact">
+          <dt class="fact__label">Area of expertise</dt>
+          <dd class="fact__value" data-id="area">{cert.areaOfExpertise}</dd>
+        </div>
+        <div class="fact">
+          <dt class="fact__label">Role</dt>
+          <dd class="fact__value" data-id="role">{cert.role}</dd>
+        </div>
+        <div class="fact">
+          <dt class="fact__label">Level</dt>
+          <dd class="fact__value" data-id="level">
+            <span>{cert.level}</span>
+            <span class="dots" aria-hidden="true">
+              <template for:each={levelDots} for:item="d">
+                <span key={d.key} class={d.className}></span>
+              </template>
+            </span>
+          </dd>
+        </div>
+        <div class="fact">
+          <dt class="fact__label">{dateLabel}</dt>
+          <dd class="fact__value" data-id="date">
+            <span>{dateValue}</span>
+            <span class={dateNoteClass} data-id="date-note">{dateNote}</span>
+          </dd>
+        </div>
+      </dl>
+
+      <!-- What it cost -->
+      <section class="cost" data-id="cost">
+        <h3 class="cost__title">Cost</h3>
+        <p class={headlineClass} data-id="headline">{costHeadline}</p>
+        <p class="cost__caption" data-id="caption">{costCaption}</p>
+        <template lwc:if={hasCostRows}>
+          <dl class="cost__rows">
+            <template for:each={costRows} for:item="r">
+              <div key={r.key} class="cost__row" data-row={r.key}>
+                <dt class="cost__label">{r.label}</dt>
+                <dd class={r.className}>{r.value}</dd>
+              </div>
+            </template>
+          </dl>
+        </template>
+      </section>
+
+      <template lwc:if={hasBadgeLink}>
+        <a
+          class="link"
+          href={cert.badgeImageUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-id="badge-link"
+          >Open the badge image ↗</a
+        >
+      </template>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass glass_danger"
+          data-action="delete"
+          onclick={handleAction}
+        >
+          <lightning-icon
+            icon-name="utility:delete"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          Delete
+        </button>
+        <span class="actions__gap"></span>
+        <button
+          type="button"
+          class="glass"
+          data-action="close"
+          onclick={handleClose}
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          class="glass glass_primary"
+          title={editLabel}
+          data-action="edit"
+          onclick={handleAction}
+        >
+          <lightning-icon
+            icon-name="utility:edit"
+            size="x-small"
+            variant="inverse"
+          ></lightning-icon>
+          Edit
+        </button>
+        <template lwc:if={planned}>
+          <button
+            type="button"
+            class="glass glass_earned"
+            data-action="mark-earned"
+            onclick={handleAction}
+          >
+            ✓ Mark as earned
+          </button>
+        </template>
+      </footer>
+    </div>
+  </lightning-modal-body>
+</template>

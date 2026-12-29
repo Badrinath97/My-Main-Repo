@@ -411,3 +411,17 @@ export function isImageUrl(value) {
 export function boolAttr(on) {
   return on ? true : null;
 }
+
+/**
+ * The one cost word a card shows - the amounts are in the details window:
+ * { label: "Free" | "Paid" | "Reimbursed", className } for a pill.
+ */
+export function costBadge(cert = {}) {
+  if (cert.costType !== PAID) {
+    return { label: FREE, className: "price price_free" };
+  }
+  if (isReimbursed(cert)) {
+    return { label: "Reimbursed", className: "price price_reimbursed" };
+  }
+  return { label: PAID, className: "price price_paid" };
+}

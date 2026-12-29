@@ -788,7 +788,7 @@ button:focus-visible,
   text-transform: uppercase;
 }
 
-/* The name opens the certification for editing. */
+/* The name is a button, so the keyboard can open the details too. */
 .cert__open {
   display: block;
   width: 100%;
@@ -922,84 +922,6 @@ button:focus-visible,
   margin-top: auto;
   padding-top: 0.875rem;
   border-top: 1px solid var(--line);
-}
-
-.cost__amounts {
-  display: flex;
-  flex-direction: column;
-}
-
-.cost__usd {
-  font-size: 1.5rem;
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffffff 35%, #a1a1aa 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.cost__inr {
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-.cost__rate {
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--line-strong);
-  color: var(--ink-soft);
-  font-size: 0.6875rem;
-  white-space: nowrap;
-}
-
-.cost__free {
-  width: fit-content;
-  padding: 0.2rem 0.85rem;
-  border-radius: 999px;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.18),
-      rgba(255, 255, 255, 0.02) 50%,
-      transparent 52%
-    ),
-    rgba(var(--green-rgb), 0.16);
-  border: 1px solid rgba(var(--green-rgb), 0.55);
-  color: var(--green);
-  font-weight: 700;
-  font-size: 0.8125rem;
-  box-shadow: 0 0 18px -6px rgba(var(--green-rgb), 0.7);
-}
-
-.cost__regular {
-  margin-top: 0.375rem;
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-/* The entered amounts stay readable: toned down, never struck out. */
-.cost__amounts_reimbursed .cost__usd {
-  background: linear-gradient(180deg, #a1a1aa 35%, #71717a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-.cost__paidback {
-  width: fit-content;
-  margin-top: 0.375rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(var(--green-rgb), 0.14);
-  border: 1px solid rgba(var(--green-rgb), 0.45);
-  color: var(--green);
-  font-size: 0.6875rem;
-  font-weight: 700;
 }
 
 /* ⋮ menu: a small dark-glass popover under the button. */
@@ -1157,19 +1079,6 @@ button:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-.row__cost_free strong {
-  color: var(--green);
-}
-
-.row__cost_reimbursed strong {
-  color: var(--ink-soft);
-}
-
-.row__cost-detail {
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-}
-
 .row .menu {
   align-self: center;
 }
@@ -1261,9 +1170,8 @@ button:focus-visible,
   }
 }
 
-/* A tick before "reimbursed" and "saved" (decoration, not read out). */
-.stat__note::before,
-.cost__paidback::before {
+/* A tick before the "reimbursed" and "saved" notes (decoration, not read out). */
+.stat__note::before {
   content: "✓ ";
 }
 
@@ -1362,33 +1270,12 @@ button:focus-visible,
   font-weight: 700;
 }
 
-/* "Mark as earned": green glass, the colour of success on the cards. */
-.glass_earned {
-  --glass-rgb: var(--green-rgb);
-  padding: 0.45rem 0.95rem;
-  font-size: 0.8125rem;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.24) 0%,
-      rgba(255, 255, 255, 0.06) 48%,
-      rgba(255, 255, 255, 0) 52%
-    ),
-    rgba(var(--green-rgb), 0.18);
-  border-color: rgba(var(--green-rgb), 0.55);
-  white-space: nowrap;
-}
-
 .menu__item_earned {
   color: var(--green);
 }
 
 .menu__item_earned:hover {
   background: rgba(var(--green-rgb), 0.16);
-}
-
-.row__cost_expected strong {
-  color: var(--gold);
 }
 
 @media (max-width: 30em) {
@@ -1405,4 +1292,53 @@ button:focus-visible,
   .tab {
     transition: none;
   }
+}
+
+/* --------------------------------------------------------- cost pills */
+
+/*
+ * A card says only Free, Paid or Reimbursed; the amounts are in the details
+ * window it opens. Green for free, the accent for paid, sky for paid back.
+ */
+.price {
+  --price-rgb: var(--accent-rgb);
+  width: fit-content;
+  padding: 0.2rem 0.85rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--price-rgb), 0.16);
+  border: 1px solid rgba(var(--price-rgb), 0.55);
+  color: rgb(var(--price-rgb));
+  font-weight: 700;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  box-shadow: 0 0 18px -6px rgba(var(--price-rgb), 0.7);
+}
+
+.price_free {
+  --price-rgb: var(--green-rgb);
+}
+
+.price_reimbursed {
+  --price-rgb: 125, 211, 252;
+}
+
+.price_reimbursed::before {
+  content: "✓ ";
+}
+
+/* The whole card or row opens the details window. */
+.cert,
+.row {
+  cursor: pointer;
+}
+
+.menu {
+  cursor: default;
 }

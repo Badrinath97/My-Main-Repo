@@ -20,7 +20,8 @@ import {
   hexToRgb,
   toneStyle,
   isPlanned,
-  timeUntil
+  timeUntil,
+  costBadge
 } from "c/certificationTrackerUtils";
 
 const d = (year, month, day) => ({ year, month, day });
@@ -270,5 +271,21 @@ describe("To-do certifications", () => {
     expect(s.usd).toBe(100);
     expect(s.platforms).toBe(1);
     expect(outOfPocket(certs[1])).toEqual({ usd: 0, inr: 0 });
+  });
+});
+
+describe("costBadge", () => {
+  it("names the cost in one word", () => {
+    expect(costBadge({ costType: "Free" }).label).toBe("Free");
+    expect(costBadge({ costType: "Paid", costUsd: 200 })).toEqual({
+      label: "Paid",
+      className: "price price_paid"
+    });
+    expect(
+      costBadge({ costType: "Paid", costUsd: 200, reimbursed: true }).label
+    ).toBe("Reimbursed");
+    expect(costBadge({ costType: "Free", reimbursed: true }).label).toBe(
+      "Free"
+    );
   });
 });

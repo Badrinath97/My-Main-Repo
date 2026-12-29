@@ -1,0 +1,511 @@
+/*
+ * Certification details window in the tracker's glossy matte black theme (the same
+ * look as the Age Tracker dialogs).
+ *
+ * The SLDS styling hooks below are custom properties, so they are inherited
+ * by <lightning-modal-body>'s internals: they turn the standard white dialog
+ * surface black and remove its padding (the panel adds its own). Both the
+ * component hooks (--slds-c-*) and the SLDS 2 global surface hooks
+ * (--slds-g-*) are set, so it works under either theme.
+ *
+ * The chosen platform's colour arrives as --tone / --tone-rgb / --tone-text
+ * on the panel (certificationTrackerUtils.toneStyle).
+ */
+:host {
+  --slds-c-modal-content-color-background: #0b0b0d;
+  --slds-c-modal-content-text-color: #f4f4f5;
+  --slds-c-modal-content-spacing-block-start: 0;
+  --slds-c-modal-content-spacing-block-end: 0;
+  --slds-c-modal-content-spacing-inline-start: 0;
+  --slds-c-modal-content-spacing-inline-end: 0;
+  --slds-g-color-surface-container-1: #0b0b0d;
+  --slds-g-color-surface-1: #0b0b0d;
+
+  --ink: #f4f4f5;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #f472b6;
+  --accent-rgb: 244, 114, 182;
+  --violet-rgb: 167, 139, 250;
+  --green: #34d399;
+  --green-rgb: 52, 211, 153;
+  --gold: #fbbf24;
+  --gold-rgb: 251, 191, 36;
+  --danger: #fca5a5;
+  --danger-rgb: 239, 68, 68;
+  --tone: #a78bfa;
+  --tone-rgb: 167, 139, 250;
+  --tone-text: #c4b5fd;
+}
+
+/* ---------------------------------------------------------------- panel */
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.75rem;
+  color: var(--ink);
+  color-scheme: dark;
+  background:
+    radial-gradient(
+      36rem 16rem at 0% 0%,
+      rgba(var(--tone-rgb), 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      30rem 16rem at 100% 100%,
+      rgba(var(--accent-rgb), 0.1),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #18181b 0%, #0c0c0e 50%, #050506 100%);
+  transition: background 0.3s;
+}
+
+/* Gloss across the top, as on the tracker. */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 9rem;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.015) 55%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.head__text {
+  min-width: 0;
+}
+
+.head__title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.head__sub {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* Header badge: the platform's initials in its colour, or the badge image. */
+.medal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.medal__badge {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--tone-text);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.02) 50%,
+      transparent 52%
+    ),
+    rgba(var(--tone-rgb), 0.18);
+  border: 1px solid rgba(var(--tone-rgb), 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 22px -6px rgba(var(--tone-rgb), 0.9);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.medal__img {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 12px rgba(var(--tone-rgb), 0.6));
+}
+
+/* A badge image is shown larger than the initials. */
+.medal {
+  width: auto;
+  height: auto;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+}
+
+.medal__img {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.head__platform {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tone-text);
+}
+
+.head__title {
+  margin-top: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+/* Earned (green), On your To-do list (gold), Overdue (red). */
+.status {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+
+.status_earned {
+  color: var(--green);
+  background: rgba(var(--green-rgb), 0.14);
+  border-color: rgba(var(--green-rgb), 0.5);
+}
+
+.status_todo {
+  color: var(--gold);
+  background: rgba(var(--gold-rgb), 0.14);
+  border-color: rgba(var(--gold-rgb), 0.5);
+}
+
+.status_overdue {
+  color: var(--danger);
+  background: rgba(var(--danger-rgb), 0.16);
+  border-color: rgba(var(--danger-rgb), 0.5);
+}
+
+/* -------------------------------------------------------------- details */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--line);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.875rem 1rem;
+  background: linear-gradient(180deg, #141417, #0e0e10);
+}
+
+.fact__label,
+.cost__title,
+.cost__label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.fact__value {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.fact__note {
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.fact__note_overdue {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.dots {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dot_on {
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(var(--gold-rgb), 0.8);
+}
+
+/* ----------------------------------------------------------------- cost */
+
+.cost {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      20rem 8rem at 100% 0%,
+      rgba(var(--tone-rgb), 0.12),
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0.01)
+    );
+}
+
+.cost__headline {
+  margin-top: 0.4rem;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 35%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cost__headline_free {
+  background: linear-gradient(180deg, #6ee7b7 30%, #059669 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Reimbursed: the price stays readable, toned down. */
+.cost__headline_muted {
+  background: linear-gradient(180deg, #a1a1aa 35%, #71717a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.cost__caption {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.cost__rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0.875rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.cost__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cost__row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.cost__value {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cost__value_good {
+  color: var(--green);
+}
+
+.link {
+  width: fit-content;
+  font-size: 0.8125rem;
+  color: var(--tone-text);
+  text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* -------------------------------------------------------------- buttons */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.actions__gap {
+  flex: 1;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.9);
+  outline-offset: 2px;
+}
+
+/* Partial glass: a reflection on the upper half over a tinted body. */
+.glass {
+  --glass-rgb: 255, 255, 255;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #fff;
+  white-space: nowrap;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--glass-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 22px -12px rgba(var(--glass-rgb), 0.55);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.glass:hover {
+  transform: translateY(-1px);
+  background-color: rgba(var(--glass-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 28px -12px rgba(var(--glass-rgb), 0.75);
+}
+
+.glass_primary {
+  --glass-rgb: var(--accent-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(var(--accent-rgb), 0.55),
+      rgba(var(--violet-rgb), 0.45)
+    );
+  border-color: rgba(var(--accent-rgb), 0.55);
+}
+
+/* Mark as earned: green, the colour of success on the cards. */
+.glass_earned {
+  --glass-rgb: var(--green-rgb);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--green-rgb), 0.2);
+  border-color: rgba(var(--green-rgb), 0.55);
+}
+
+.glass_danger {
+  --glass-rgb: var(--danger-rgb);
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.4);
+}
+
+/* --------------------------------------------------------------- mobile */
+
+@media (max-width: 30em) {
+  .panel {
+    padding: 1.25rem;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  .actions__gap {
+    display: none;
+  }
+  .actions .glass {
+    flex: 1 1 40%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass,
+  .medal__badge,
+  .panel {
+    transition: none;
+  }
+  .glass:hover {
+    transform: none;
+  }
+}

@@ -77,8 +77,12 @@ private class MediaItemServiceTest {
     input.progressCurrent = 3;
 
     MediaItemData saved;
+    Date usersToday;
     System.runAs(MediaTestDataFactory.getTrackerUser()) {
       saved = MediaItemService.saveMediaItem(input);
+      // "Today" in the test user's time zone, which the service used. It can
+      // differ from the deploying user's date (e.g. India vs Los Angeles).
+      usersToday = Date.today();
     }
 
     Assert.areEqual(
@@ -87,8 +91,8 @@ private class MediaItemServiceTest {
       'Completing a tracked item fills progress'
     );
     Assert.areEqual(100, saved.progressPercent);
-    Assert.areEqual(Date.today(), saved.completedDate);
-    Assert.areEqual(Date.today(), saved.startDate);
+    Assert.areEqual(usersToday, saved.completedDate);
+    Assert.areEqual(usersToday, saved.startDate);
   }
 
   @IsTest

@@ -224,6 +224,7 @@
                   class={c.cardClass}
                   style={c.toneStyle}
                   data-id={c.id}
+                  onclick={handleOpen}
                 >
                   <header class="cert__head">
                     <span class="medal">
@@ -252,15 +253,13 @@
                         <button
                           type="button"
                           class="cert__open"
-                          title={c.editLabel}
-                          data-id={c.id}
-                          onclick={handleEdit}
+                          title={c.openLabel}
                         >
                           <span class="cert__name">{c.name}</span>
                         </button>
                       </h4>
                     </div>
-                    <div class="menu">
+                    <div class="menu" onclick={stopClick}>
                       <button
                         type="button"
                         class="glass glass_icon"
@@ -354,48 +353,11 @@
                     </div>
                   </dl>
 
+                  <!-- Just Free / Paid / Reimbursed: the amounts are in the details. -->
                   <footer class="cost" data-id="cost">
-                    <template lwc:if={c.paid}>
-                      <div class={c.amountsClass}>
-                        <span class="cost__usd" data-id="usd"
-                          >{c.usdLabel}</span
-                        >
-                        <span class="cost__inr" data-id="inr">{c.inrText}</span>
-                        <template lwc:if={c.reimbursed}>
-                          <span class="cost__paidback" data-id="reimbursed"
-                            >{c.paidBackLabel}</span
-                          >
-                        </template>
-                      </div>
-                      <template lwc:if={c.rateLabel}>
-                        <span class="cost__rate" data-id="rate"
-                          >{c.rateLabel}</span
-                        >
-                      </template>
-                    </template>
-                    <template lwc:else>
-                      <div class="cost__amounts">
-                        <span class="cost__free" data-id="free">Free</span>
-                        <template lwc:if={c.regularLabel}>
-                          <span class="cost__regular" data-id="regular"
-                            >{c.regularLabel}</span
-                          >
-                        </template>
-                      </div>
-                    </template>
-                    <!-- To-do: one click once you pass. -->
-                    <template lwc:if={c.planned}>
-                      <button
-                        type="button"
-                        class="glass glass_earned"
-                        title={c.markEarnedLabel}
-                        data-id={c.id}
-                        data-action="mark-earned-button"
-                        onclick={handleMarkEarned}
-                      >
-                        ✓ Mark as earned
-                      </button>
-                    </template>
+                    <span class={c.price.className} data-id="price"
+                      >{c.price.label}</span
+                    >
                   </footer>
                 </li>
               </template>
@@ -411,6 +373,7 @@
                   class={c.rowClass}
                   style={c.toneStyle}
                   data-id={c.id}
+                  onclick={handleOpen}
                 >
                   <span class="row__medal">
                     <template lwc:if={c.showImage}>
@@ -433,9 +396,7 @@
                     <button
                       type="button"
                       class="cert__open"
-                      title={c.editLabel}
-                      data-id={c.id}
-                      onclick={handleEdit}
+                      title={c.openLabel}
                     >
                       <span class="cert__name">{c.name}</span>
                     </button>
@@ -459,11 +420,10 @@
                     <strong>{c.earnedLabel}</strong>
                     <span class={c.agoClass}>{c.agoLabel}</span>
                   </span>
-                  <span class={c.rowCostClass} data-id="row-cost">
-                    <strong>{c.costHeadline}</strong>
-                    <span class="row__cost-detail">{c.costDetail}</span>
+                  <span class="row__cost" data-id="row-cost">
+                    <span class={c.price.className}>{c.price.label}</span>
                   </span>
-                  <div class="menu">
+                  <div class="menu" onclick={stopClick}>
                     <button
                       type="button"
                       class="glass glass_icon"

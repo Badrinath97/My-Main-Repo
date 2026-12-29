@@ -4,6 +4,7 @@ import getCertifications from "@salesforce/apex/CertificationTrackerController.g
 import getFormOptions from "@salesforce/apex/CertificationTrackerController.getFormOptions";
 import deleteCertification from "@salesforce/apex/CertificationTrackerController.deleteCertification";
 import CertificationForm from "c/certificationForm";
+import CertificationDetails from "c/certificationDetails";
 import LightningConfirm from "lightning/confirm";
 
 jest.mock(
@@ -27,6 +28,11 @@ jest.mock(
 // lightning/modal has no Jest stub; the form is exercised in the org.
 jest.mock(
   "c/certificationForm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+jest.mock(
+  "c/certificationDetails",
   () => ({ __esModule: true, default: { open: jest.fn() } }),
   { virtual: true }
 );
@@ -116,6 +122,9 @@ const openMenu = async (el, id, action) => {
   $(el, `li[data-id="${id}"] [data-action="${action}"]`).click();
 };
 /** Native controls: set the value, then fire the event the component listens to. */
+/** The Free / Paid / Reimbursed pill on a card. */
+const price = (el, id) =>
+  $(el, `li[data-id="${id}"] [data-id="price"]`).textContent.trim();
 const setValue = (node, value, type) => {
   node.value = value;
   node.dispatchEvent(new CustomEvent(type));
@@ -165,16 +174,14 @@ describe("c-certification-tracker", () => {
     ]);
   });
 
-  it("shows cost, rate and when each certification was earned", async () => {
+  it("shows level, when it was earned and only Free or Paid", async () => {
     const el = mount();
     await flush();
     const pd1 = $(el, 'li[data-id="a01000000000001"]');
-    expect(pd1.querySelector('[data-id="usd"]').textContent).toBe("$200");
-    expect(pd1.querySelector('[data-id="inr"]').textContent).toBe(
-      "₹17,150 spent"
-    );
-    expect(pd1.querySelector('[data-id="rate"]').textContent).toBe(
-      "₹85.75 per $1"
+    expect(price(el, "a01000000000001")).toBe("Paid");
+    // The amounts are in the details window, not on the card.
+    expect(pd1.querySelector('[data-id="cost"]').textContent.trim()).toBe(
+      "Paid"
     );
     expect(pd1.querySelector(".earned").textContent).toContain(
       "1 year 9 months ago"
@@ -183,7 +190,7 @@ describe("c-certification-tracker", () => {
     expect(pd1.querySelectorAll(".dot_on").length).toBe(4); // Professional
 
     const ai = $(el, 'li[data-id="a01000000000002"]');
-    expect(ai.querySelector('[data-id="free"]').textContent).toBe("Free");
+    expect(price(el, "a01000000000002")).toBe("Free");
     expect(ai.querySelector('[data-id="new"]')).not.toBeNull();
     expect(pd1.querySelector('[data-id="new"]')).toBeNull();
   });
@@ -242,16 +249,11 @@ describe("c-certification-tracker", () => {
       );
     });
 
-    it("shows the regular price under Free", async () => {
+    it("still shows just Free on the card", async () => {
       const el = mount();
       await flush();
-      const ai = $(el, 'li[data-id="a01000000000002"]');
-      expect(ai.querySelector('[data-id="free"]').textContent).toBe("Free");
-      expect(ai.querySelector('[data-id="regular"]').textContent).toBe(
-        "Regular price $200 · saved"
-      );
-      const pd1 = $(el, 'li[data-id="a01000000000001"]');
-      expect(pd1.querySelector('[data-id="regular"]')).toBeNull();
+      const ai = $(el, 'li[data-id="a01000000000002"] [data-id="cost"]');
+      expect(ai.textContent.trim()).toBe("Free");
     });
 
     it("adds the saving to the Free / Paid tile, not to the spend", async () => {
@@ -284,19 +286,11 @@ describe("c-certification-tracker", () => {
       getCertifications.mockResolvedValue([...CERTS, REFUNDED]);
     });
 
-    it("still shows the amounts entered, tagged as reimbursed", async () => {
+    it("is tagged Reimbursed on the card", async () => {
       const el = mount();
       await flush();
-      const card = $(el, 'li[data-id="a01000000000004"]');
-      expect(card.querySelector('[data-id="usd"]').textContent).toBe("$165");
-      expect(card.querySelector('[data-id="inr"]').textContent).toBe(
-        "₹14,200 spent"
-      );
-      expect(
-        card.querySelector('[data-id="reimbursed"]').textContent.trim()
-      ).toBe("Reimbursed · you paid ₹0");
-      const pd1 = $(el, 'li[data-id="a01000000000001"]');
-      expect(pd1.querySelector('[data-id="reimbursed"]')).toBeNull();
+      expect(price(el, "a01000000000004")).toBe("Reimbursed");
+      expect(price(el, "a01000000000001")).toBe("Paid");
     });
 
     it("leaves it out of the total spent", async () => {
@@ -412,16 +406,63 @@ describe("c-certification-tracker", () => {
     expect(deleteCertification).not.toHaveBeenCalled();
   });
 
-  it("opens a certification from its name or its menu", async () => {
+  it("opens the details window on a click anywhere on a card", async () => {
+    CertificationDetails.open.mockResolvedValue(undefined);
+    const el = mount();
+    await flush();
+    $(el, 'li[data-id="a01000000000001"] .facts').click();
+    await flush();
+    expect(CertificationDetails.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: "Platform Developer I",
+        record: expect.objectContaining({ id: "a01000000000001" })
+      })
+    );
+    // The name is a button: the keyboard opens it too.
+    $(el, 'li[data-id="a01000000000003"] .cert__open').click();
+    await flush();
+    expect(CertificationDetails.open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ label: "Cloud Practitioner" })
+    );
+    expect(CertificationForm.open).not.toHaveBeenCalled();
+  });
+
+  it("does not open the details from the ⋮ menu", async () => {
     CertificationForm.open.mockResolvedValue(undefined);
     const el = mount();
     await flush();
-    $(el, 'li[data-id="a01000000000001"] .cert__open').click();
+    await openMenu(el, "a01000000000003", "edit");
     await flush();
-    expect(CertificationForm.open).toHaveBeenLastCalledWith(
+    expect(CertificationDetails.open).not.toHaveBeenCalled();
+    expect(CertificationForm.open).toHaveBeenCalled();
+  });
+
+  it("carries out Edit and Delete chosen in the details window", async () => {
+    CertificationForm.open.mockResolvedValue(undefined);
+    LightningConfirm.open.mockResolvedValue(true);
+    deleteCertification.mockResolvedValue();
+    const el = mount();
+    await flush();
+    CertificationDetails.open.mockResolvedValueOnce("edit");
+    $(el, 'li[data-id="a01000000000001"]').click();
+    await flush();
+    expect(CertificationForm.open).toHaveBeenCalledWith(
       expect.objectContaining({ label: "Edit Platform Developer I" })
     );
 
+    CertificationDetails.open.mockResolvedValueOnce("delete");
+    $(el, 'li[data-id="a01000000000003"]').click();
+    await flush();
+    await flush();
+    expect(deleteCertification).toHaveBeenCalledWith({
+      recordId: "a01000000000003"
+    });
+  });
+
+  it("opens a certification for editing from its menu", async () => {
+    CertificationForm.open.mockResolvedValue(undefined);
+    const el = mount();
+    await flush();
     await openMenu(el, "a01000000000003", "edit");
     await flush();
     expect(CertificationForm.open).toHaveBeenLastCalledWith(
@@ -457,11 +498,16 @@ describe("c-certification-tracker", () => {
       "Cloud Practitioner",
       "Platform Developer I"
     ]);
-    const pd1 = $(el, 'li[data-id="a01000000000001"] [data-id="row-cost"]');
-    expect(pd1.textContent).toContain("₹17,150");
-    expect(pd1.textContent).toContain("$200");
-    const ai = $(el, 'li[data-id="a01000000000002"] [data-id="row-cost"]');
-    expect(ai.textContent).toContain("Free");
+    const cost = (id) =>
+      $(el, `li[data-id="${id}"] [data-id="row-cost"]`).textContent.trim();
+    expect(cost("a01000000000001")).toBe("Paid");
+    expect(cost("a01000000000002")).toBe("Free");
+    CertificationDetails.open.mockResolvedValue(undefined);
+    $(el, 'li[data-id="a01000000000002"]').click();
+    await flush();
+    expect(CertificationDetails.open).toHaveBeenCalledWith(
+      expect.objectContaining({ label: "AI Associate" })
+    );
 
     const again = mount();
     await flush();
@@ -627,10 +673,7 @@ describe("c-certification-tracker", () => {
       const dc = $(el, 'li[data-id="a01000000000010"]');
       expect(dc.querySelector(".fact__label:last-of-type")).not.toBeNull();
       expect(dc.querySelector(".earned").textContent).toContain("15 Feb 2027");
-      expect(dc.querySelector('[data-id="inr"]').textContent).toBe(
-        "expected price"
-      );
-      expect(dc.querySelector('[data-id="rate"]')).toBeNull();
+      expect(price(el, "a01000000000010")).toBe("Paid");
       const overdue = $(el, 'li[data-id="a01000000000012"]');
       expect(overdue.querySelector(".earned__ago_overdue").textContent).toBe(
         "3 weeks overdue"
@@ -638,6 +681,21 @@ describe("c-certification-tracker", () => {
       const free = $(el, 'li[data-id="a01000000000011"]');
       expect(free.querySelector(".earned").textContent).toContain(
         "No date yet"
+      );
+    });
+
+    it("marks a To-do certification as earned from the details window", async () => {
+      CertificationDetails.open.mockResolvedValue("mark-earned");
+      CertificationForm.open.mockResolvedValue(undefined);
+      const el = mount();
+      await flush();
+      await showTodo(el);
+      $(el, 'li[data-id="a01000000000010"]').click();
+      await flush();
+      expect(CertificationForm.open).toHaveBeenCalledWith(
+        expect.objectContaining({
+          label: "Mark Data Cloud Consultant as earned"
+        })
       );
     });
 
@@ -650,10 +708,7 @@ describe("c-certification-tracker", () => {
       const el = mount();
       await flush();
       await showTodo(el);
-      $(
-        el,
-        'li[data-id="a01000000000010"] [data-action="mark-earned-button"]'
-      ).click();
+      await openMenu(el, "a01000000000010", "mark-earned");
       await flush();
       expect(CertificationForm.open).toHaveBeenCalledWith(
         expect.objectContaining({
