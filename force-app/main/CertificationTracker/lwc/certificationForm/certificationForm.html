@@ -435,6 +435,166 @@
         </template>
       </section>
 
+      <!-- 5. Exam score: earned Salesforce certifications, optional. -->
+      <template lwc:if={showScores}>
+        <section class="step" data-id="score-step">
+          <h3 class="step__title">
+            <span class="step__no" aria-hidden="true">5</span>Exam score
+            <span class="optional">(optional)</span>
+          </h3>
+          <p class="help" data-id="score-intro">{scoreIntro}</p>
+
+          <div class={cls.sections}>
+            <template lwc:if={hasSections}>
+              <ol class="sections" data-id="sections">
+                <template for:each={sectionRows} for:item="r">
+                  <li key={r.key} class={r.className}>
+                    <span class="section__no" aria-hidden="true"
+                      >{r.number}</span
+                    >
+                    <input
+                      class="input section__name"
+                      type="text"
+                      maxlength="80"
+                      autocomplete="off"
+                      placeholder="Section name"
+                      aria-label={r.nameLabel}
+                      aria-invalid={r.invalid}
+                      value={r.name}
+                      data-index={r.index}
+                      data-part="name"
+                      oninput={handleSectionInput}
+                    />
+                    <span class="section__score">
+                      <input
+                        class="input input_center"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="5"
+                        autocomplete="off"
+                        placeholder="%"
+                        aria-label={r.scoreLabel}
+                        aria-invalid={r.invalid}
+                        value={r.score}
+                        data-index={r.index}
+                        data-part="score"
+                        oninput={handleSectionInput}
+                      />
+                      <span class="section__unit" aria-hidden="true">%</span>
+                    </span>
+                    <button
+                      type="button"
+                      class="section__remove"
+                      title={r.removeLabel}
+                      aria-label={r.removeLabel}
+                      data-index={r.index}
+                      data-id="remove-section"
+                      onclick={handleRemoveSection}
+                    >
+                      ✕
+                    </button>
+                    <span class="section__bar" aria-hidden="true"
+                      ><span class="section__fill" style={r.barStyle}></span
+                    ></span>
+                  </li>
+                </template>
+              </ol>
+            </template>
+            <template lwc:if={err.sections}>
+              <p class="error">{err.sections}</p>
+            </template>
+          </div>
+
+          <div class="score__foot">
+            <button
+              type="button"
+              class="glass glass_small"
+              data-id="add-section"
+              onclick={handleAddSection}
+            >
+              + Add a section
+            </button>
+            <template lwc:if={overallPreview}>
+              <p class="overall" data-id="overall">
+                <span class="overall__label">Overall</span>
+                <span class="overall__value" data-id="overall-value"
+                  >{overallPreview}</span
+                >
+              </p>
+            </template>
+          </div>
+
+          <div class={cls.time}>
+            <div class="grid">
+              <div>
+                <span class="label">Time taken</span>
+                <div class="date__row">
+                  <div class="date__part">
+                    <label class="sublabel" for="time-min">Minutes</label>
+                    <input
+                      id="time-min"
+                      class="input input_center"
+                      data-field="timeMin"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="3"
+                      autocomplete="off"
+                      placeholder="min"
+                      value={draft.timeMin}
+                      aria-invalid={invalid.time}
+                      oninput={handleInput}
+                    />
+                  </div>
+                  <div class="date__part">
+                    <label class="sublabel" for="time-sec">Seconds</label>
+                    <input
+                      id="time-sec"
+                      class="input input_center"
+                      data-field="timeSec"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="2"
+                      autocomplete="off"
+                      placeholder="sec"
+                      value={draft.timeSec}
+                      aria-invalid={invalid.time}
+                      oninput={handleInput}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <span class="label">Exam length</span>
+                <div class="date__row">
+                  <div class="date__part">
+                    <label class="sublabel" for="exam-minutes">Minutes</label>
+                    <input
+                      id="exam-minutes"
+                      class="input input_center"
+                      data-field="examMinutes"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="3"
+                      autocomplete="off"
+                      placeholder="e.g. 105"
+                      value={draft.examMinutes}
+                      aria-invalid={invalid.time}
+                      oninput={handleInput}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <template lwc:if={err.time}>
+              <p class="error">{err.time}</p>
+            </template>
+            <template lwc:elseif={timePreview}>
+              <p class="good" data-id="time-preview">{timePreview}</p>
+            </template>
+          </div>
+        </section>
+      </template>
+
       <footer class="actions">
         <button
           type="button"

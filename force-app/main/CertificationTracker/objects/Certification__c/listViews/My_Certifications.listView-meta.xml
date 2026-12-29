@@ -9,6 +9,7 @@
     <columns>Planned__c</columns>
     <columns>Earned_On__c</columns>
     <columns>Target_Date__c</columns>
+    <columns>Overall_Score__c</columns>
     <columns>Cost_Type__c</columns>
     <columns>Cost_USD__c</columns>
     <columns>Cost_INR__c</columns>

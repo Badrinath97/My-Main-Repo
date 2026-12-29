@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Time_Taken__c</fullName>
+    <label>Time Taken</label>
+    <description>Time Taken (Seconds) in words, e.g. "23 min 5 s".</description>
+    <formula
+  >IF(ISBLANK(Time_Taken_Seconds__c), NULL, TEXT(FLOOR(Time_Taken_Seconds__c / 60)) &amp; &quot; min &quot; &amp; TEXT(MOD(Time_Taken_Seconds__c, 60)) &amp; &quot; s&quot;)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

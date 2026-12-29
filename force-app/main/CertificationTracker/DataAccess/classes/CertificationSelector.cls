@@ -24,11 +24,21 @@ public inherited sharing class CertificationSelector {
     'Cost_INR__c',
     'Reimbursed__c',
     'Badge_Image_URL__c',
-    'Regular_Price_USD__c'
+    'Regular_Price_USD__c',
+    'Overall_Score__c',
+    'Time_Taken_Seconds__c',
+    'Exam_Duration_Minutes__c'
   };
 
+  /** Each certification's exam section scores, in exam order. */
+  private static final String SECTIONS_SUBQUERY = '(SELECT Id, Name, Score__c FROM Exam_Section_Scores__r ORDER BY Sort_Order__c ASC NULLS LAST, Name ASC)';
+
   private static String selectClause() {
-    return 'SELECT ' + String.join(FIELDS, ', ') + ' FROM Certification__c';
+    return 'SELECT ' +
+      String.join(FIELDS, ', ') +
+      ', ' +
+      SECTIONS_SUBQUERY +
+      ' FROM Certification__c';
   }
 
   /**

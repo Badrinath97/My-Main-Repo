@@ -157,6 +157,45 @@ describe("c-certification-details", () => {
     expect($(el, ".medal__badge").textContent).toBe("SA");
   });
 
+  it("charts the exam score: overall, each section and the time", async () => {
+    const el = mount({
+      ...PAID,
+      overallScore: 85.5,
+      timeTakenSeconds: 1385,
+      examDurationMinutes: 105,
+      sections: [
+        { name: "Developer Fundamentals", score: 75 },
+        { name: "Process Automation and Logic", score: 88 },
+        { name: "User Interface", score: 87 },
+        { name: "Testing, Debugging, and Deployment", score: 92 }
+      ]
+    });
+    await flush();
+    expect(text(el, '[data-id="overall"]')).toBe("85.5%");
+    expect(text(el, '[data-id="overall-caption"]')).toBe(
+      "Overall · average of 4 sections"
+    );
+    expect(text(el, '[data-id="time"]')).toContain("23 min 5 s of 105 min");
+    expect(text(el, '[data-id="time-note"]')).toBe("81 min 55 s to spare");
+    const bars = [...el.shadowRoot.querySelectorAll(".bar")];
+    expect(bars.map((b) => b.querySelector(".bar__value").textContent)).toEqual(
+      ["75%", "88%", "87%", "92%"]
+    );
+    expect(bars[0].getAttribute("title")).toBe("Developer Fundamentals: 75%");
+    expect(bars[0].querySelector(".bar__fill").getAttribute("style")).toContain(
+      "width: 75%"
+    );
+    expect(bars[0].querySelector(".bar__tag").textContent).toBe("Lowest");
+    expect(bars[3].querySelector(".bar__tag").textContent).toBe("Highest");
+    expect(bars[1].querySelector(".bar__tag")).toBeNull();
+  });
+
+  it("has no exam score section without section scores", async () => {
+    const el = mount(PAID);
+    await flush();
+    expect($(el, '[data-id="score"]')).toBeNull();
+  });
+
   it.each(["edit", "delete", "mark-earned"])(
     "closes with the %s action for the tracker",
     async (action) => {

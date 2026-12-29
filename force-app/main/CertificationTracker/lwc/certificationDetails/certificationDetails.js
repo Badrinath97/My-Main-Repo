@@ -3,14 +3,18 @@ import LightningModal from "lightning/modal";
 import {
   MAX_LEVEL,
   PAID,
+  averageScore,
   daysBetween,
   formatDate,
+  formatDuration,
   formatInr,
+  formatScore,
   formatUsd,
   initials,
   isImageUrl,
   isPlanned,
   isReimbursed,
+  plural,
   levelRank,
   parseIsoDate,
   rateLabel,
@@ -24,6 +28,9 @@ import {
 /**
  * The mini window a certification card opens: everything entered for it,
  * with the cost in full (the cards only say Free, Paid or Reimbursed).
+ * A Salesforce certification with section scores also shows its exam
+ * score: the overall score (the average), one bar per section in exam
+ * order, and the time taken out of the exam length.
  *
  * Closes with the action chosen, for the tracker to carry out:
  * 'edit' | 'mark-earned' | 'delete', or nothing for Close.
@@ -122,6 +129,91 @@ export default class CertificationDetails extends LightningModal {
       key: i,
       className: i < rank ? "dot dot_on" : "dot"
     }));
+  }
+
+  // -------------------------------------------------------- exam score
+
+  get sections() {
+    return this.planned ? [] : this.cert.sections || [];
+  }
+
+  get hasScore() {
+    return this.sections.length > 0;
+  }
+
+  get overallLabel() {
+    const overall = this.cert.overallScore ?? averageScore(this.sections);
+    return formatScore(overall);
+  }
+
+  get overallCaption() {
+    return `Overall · average of ${plural(this.sections.length, "section")}`;
+  }
+
+  /**
+   * One bar per section, in exam order. A single hue (the platform's);
+   * the value is written beside each bar, and the highest and lowest
+   * sections are named in words, not by colour.
+   */
+  get scoreBars() {
+    const scores = this.sections.map((s) => toAmount(s.score) ?? 0);
+    const max = Math.max(...scores);
+    const min = Math.min(...scores);
+    const spread = max !== min;
+    return this.sections.map((s, i) => {
+      const score = scores[i];
+      let tag = "";
+      if (spread && score === max) {
+        tag = "Highest";
+      } else if (spread && score === min) {
+        tag = "Lowest";
+      }
+      const value = formatScore(score);
+      return {
+        key: `${i}-${s.name}`,
+        name: s.name,
+        value,
+        tag,
+        tagClass: tag === "Highest" ? "bar__tag bar__tag_high" : "bar__tag",
+        title: `${s.name}: ${value}`,
+        fillStyle: `width: ${Math.min(Math.max(score, 0), 100)}%`
+      };
+    });
+  }
+
+  get hasTime() {
+    return !this.planned && toAmount(this.cert.timeTakenSeconds) > 0;
+  }
+
+  /** "23 min 5 s of 105 min". */
+  get timeLabel() {
+    const taken = formatDuration(this.cert.timeTakenSeconds);
+    const minutes = toAmount(this.cert.examDurationMinutes);
+    return minutes ? `${taken} of ${minutes} min` : taken;
+  }
+
+  /** "81 min 55 s to spare". */
+  get timeNote() {
+    const minutes = toAmount(this.cert.examDurationMinutes);
+    if (!minutes) {
+      return "";
+    }
+    const spare = minutes * 60 - this.cert.timeTakenSeconds;
+    return spare > 0
+      ? `${formatDuration(spare)} to spare`
+      : "Used all the time";
+  }
+
+  get timeFillStyle() {
+    const minutes = toAmount(this.cert.examDurationMinutes);
+    const share = minutes
+      ? Math.min(this.cert.timeTakenSeconds / (minutes * 60), 1)
+      : 0;
+    return `width: ${Math.round(share * 1000) / 10}%`;
+  }
+
+  get hasTimeBar() {
+    return toAmount(this.cert.examDurationMinutes) > 0;
   }
 
   // -------------------------------------------------------------- cost

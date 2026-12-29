@@ -115,11 +115,11 @@ const statText = (el, key, part) => {
   const node = $(el, `[data-stat="${key}"] .stat__${part}`);
   return node ? node.textContent.trim() : null;
 };
-/** Opens a certification's ⋮ menu and picks an item (edit or delete). */
-const openMenu = async (el, id, action) => {
-  $(el, `li[data-id="${id}"] [data-action="menu"]`).click();
+/** Opens a certification's details window and picks an action in it. */
+const chooseInDetails = async (el, id, action) => {
+  CertificationDetails.open.mockResolvedValueOnce(action);
+  $(el, `li[data-id="${id}"]`).click();
   await flush();
-  $(el, `li[data-id="${id}"] [data-action="${action}"]`).click();
 };
 /** Native controls: set the value, then fire the event the component listens to. */
 /** The Free / Paid / Reimbursed pill on a card. */
@@ -390,7 +390,7 @@ describe("c-certification-tracker", () => {
     deleteCertification.mockResolvedValue();
     const el = mount();
     await flush();
-    await openMenu(el, "a01000000000003", "delete");
+    await chooseInDetails(el, "a01000000000003", "delete");
     await flush();
     expect(deleteCertification).toHaveBeenCalledWith({
       recordId: "a01000000000003"
@@ -401,7 +401,7 @@ describe("c-certification-tracker", () => {
     LightningConfirm.open.mockResolvedValue(false);
     const el = mount();
     await flush();
-    await openMenu(el, "a01000000000003", "delete");
+    await chooseInDetails(el, "a01000000000003", "delete");
     await flush();
     expect(deleteCertification).not.toHaveBeenCalled();
   });
@@ -427,14 +427,41 @@ describe("c-certification-tracker", () => {
     expect(CertificationForm.open).not.toHaveBeenCalled();
   });
 
-  it("does not open the details from the ⋮ menu", async () => {
-    CertificationForm.open.mockResolvedValue(undefined);
+  it("has no ⋮ menu: the actions are in the details window", async () => {
     const el = mount();
     await flush();
-    await openMenu(el, "a01000000000003", "edit");
+    expect($(el, '[data-action="menu"]')).toBeNull();
+    $$(el, '[data-id="view"]')
+      .find((b) => b.dataset.view === "list")
+      .click();
     await flush();
-    expect(CertificationDetails.open).not.toHaveBeenCalled();
-    expect(CertificationForm.open).toHaveBeenCalled();
+    expect($(el, '[data-action="menu"]')).toBeNull();
+  });
+
+  it("shows the overall exam score on a card", async () => {
+    getCertifications.mockResolvedValue(
+      CERTS.map((c) => {
+        if (c.id !== "a01000000000001") {
+          return c;
+        }
+        return {
+          ...c,
+          overallScore: 85.5,
+          sections: [
+            { name: "Developer Fundamentals", score: 75 },
+            { name: "User Interface", score: 96 }
+          ]
+        };
+      })
+    );
+    const el = mount();
+    await flush();
+    const chip = $(el, 'li[data-id="a01000000000001"] [data-id="score"]');
+    expect(chip.textContent).toContain("85.5%");
+    expect(chip.getAttribute("title")).toBe(
+      "Overall exam score: average of 2 sections"
+    );
+    expect($(el, 'li[data-id="a01000000000003"] [data-id="score"]')).toBeNull();
   });
 
   it("carries out Edit and Delete chosen in the details window", async () => {
@@ -457,18 +484,6 @@ describe("c-certification-tracker", () => {
     expect(deleteCertification).toHaveBeenCalledWith({
       recordId: "a01000000000003"
     });
-  });
-
-  it("opens a certification for editing from its menu", async () => {
-    CertificationForm.open.mockResolvedValue(undefined);
-    const el = mount();
-    await flush();
-    await openMenu(el, "a01000000000003", "edit");
-    await flush();
-    expect(CertificationForm.open).toHaveBeenLastCalledWith(
-      expect.objectContaining({ label: "Edit Cloud Practitioner" })
-    );
-    expect(getCertifications).toHaveBeenCalledTimes(1); // nothing saved
   });
 
   it("offers Clear filters next to the count while filtering", async () => {
@@ -518,29 +533,6 @@ describe("c-certification-tracker", () => {
     const el = mount({ defaultView: "list" });
     await flush();
     expect($(el, '[data-id="list"]')).not.toBeNull();
-  });
-
-  it("closes the ⋮ menu on a click elsewhere or Escape", async () => {
-    const el = mount();
-    await flush();
-    const button = () =>
-      $(el, 'li[data-id="a01000000000003"] [data-action="menu"]');
-    button().click();
-    await flush();
-    expect(button().getAttribute("aria-expanded")).toBe("true");
-    expect($(el, '[role="menu"]')).not.toBeNull();
-
-    document.body.click();
-    await flush();
-    expect($(el, '[role="menu"]')).toBeNull();
-
-    button().click();
-    await flush();
-    $(el, "article").dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape" })
-    );
-    await flush();
-    expect($(el, '[role="menu"]')).toBeNull();
   });
 
   it("sorts from the segmented control and shows the title and summary", async () => {
@@ -708,7 +700,7 @@ describe("c-certification-tracker", () => {
       const el = mount();
       await flush();
       await showTodo(el);
-      await openMenu(el, "a01000000000010", "mark-earned");
+      await chooseInDetails(el, "a01000000000010", "mark-earned");
       await flush();
       expect(CertificationForm.open).toHaveBeenCalledWith(
         expect.objectContaining({

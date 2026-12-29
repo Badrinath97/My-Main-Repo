@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Overall_Score__c</fullName>
+    <label>Overall Score</label>
+    <description
+  >Average of the exam section scores (Salesforce score reports give a percentage per section, not an overall one). Blank when no section scores are entered. Always up to date, also when sections are edited in the related list.</description>
+    <formula
+  >IF(Section_Count__c &gt; 0, Section_Score_Total__c / Section_Count__c, NULL)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <inlineHelpText>Average of the exam section scores below.</inlineHelpText>
+    <precision>4</precision>
+    <scale>1</scale>
+    <trackHistory>false</trackHistory>
+    <type>Percent</type>
+    <unique>false</unique>
+</CustomField>

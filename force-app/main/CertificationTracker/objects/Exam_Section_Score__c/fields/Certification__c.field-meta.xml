@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Certification__c</fullName>
+    <label>Certification</label>
+    <description
+  >The certification this section score belongs to. Deleting the certification deletes its section scores.</description>
+    <referenceTo>Certification__c</referenceTo>
+    <relationshipLabel>Exam Section Scores</relationshipLabel>
+    <relationshipName>Exam_Section_Scores</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+    <trackHistory>false</trackHistory>
+    <type>MasterDetail</type>
+</CustomField>

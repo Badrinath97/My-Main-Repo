@@ -425,3 +425,146 @@ export function costBadge(cert = {}) {
   }
   return { label: PAID, className: "price price_paid" };
 }
+
+// ------------------------------------------------------------ exam score
+
+/** The platform whose exams have a section-level score report. */
+export const SCORED_PLATFORM = "Salesforce";
+
+/**
+ * Salesforce exam outlines: the sections on each score report, in order,
+ * and the time the exam allows. `match` is tested against the lower-case
+ * certification name; the first outline that matches wins, so the more
+ * specific names (Developer II) come first.
+ */
+export const EXAM_OUTLINES = [
+  {
+    exam: "Platform Developer II",
+    match: /platform developer (ii|2)\b/,
+    minutes: 120,
+    sections: [
+      "Advanced Developer Fundamentals",
+      "Process Automation, Logic, and Integration",
+      "User Interface",
+      "Testing, Debugging, and Deployment",
+      "Performance"
+    ]
+  },
+  {
+    exam: "Platform Developer",
+    match: /platform developer( (i|1))?$/,
+    minutes: 105,
+    sections: [
+      "Developer Fundamentals",
+      "Process Automation and Logic",
+      "User Interface",
+      "Testing, Debugging, and Deployment"
+    ]
+  },
+  {
+    exam: "Platform Administrator",
+    match: /(platform )?administrator$/,
+    minutes: 105,
+    sections: [
+      "Configuration and Setup",
+      "Object Manager and Lightning App Builder",
+      "Sales and Marketing Applications",
+      "Service and Support Applications",
+      "Productivity and Collaboration",
+      "Data and Analytics Management",
+      "Workflow/Process Automation"
+    ]
+  },
+  {
+    exam: "Data 360 Consultant",
+    match: /data (360|cloud) consultant/,
+    minutes: 105,
+    sections: [
+      "Solution Overview",
+      "Data Cloud Setup and Administration",
+      "Data Ingestion and Modeling",
+      "Identity Resolution",
+      "Segmentation and Insights",
+      "Act on Data"
+    ]
+  },
+  {
+    exam: "Agentforce Specialist",
+    match: /agentforce specialist/,
+    minutes: 105,
+    sections: [
+      "AI Agents",
+      "Prompt Engineering",
+      "Data Cloud for Agentforce",
+      "Deployment Lifecycle",
+      "Multi-Agent Interoperability"
+    ]
+  },
+  {
+    exam: "Agentforce Service Consultant",
+    match: /service (cloud )?consultant/,
+    minutes: 105,
+    sections: [
+      "Industry Knowledge",
+      "Implementation Strategies",
+      "Service Cloud Solution Design",
+      "Knowledge Management",
+      "Intake and Interaction Channels",
+      "Case Management",
+      "Contact Center Analytics",
+      "Integrations"
+    ]
+  }
+];
+
+/** True for a platform whose exams report a score per section. */
+export function hasExamScore(platform) {
+  return platform === SCORED_PLATFORM;
+}
+
+/** The known outline for a Salesforce certification's name, or null. */
+export function examOutline(name = "", platform = SCORED_PLATFORM) {
+  if (!hasExamScore(platform)) {
+    return null;
+  }
+  const key = String(name || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  return (key && EXAM_OUTLINES.find((o) => o.match.test(key))) || null;
+}
+
+/** Average of the section scores, to one decimal (85.5), or null. */
+export function averageScore(sections = []) {
+  const scores = (sections || [])
+    .map((s) => toAmount(s && s.score))
+    .filter((n) => n !== null);
+  if (!scores.length) {
+    return null;
+  }
+  const mean = scores.reduce((sum, n) => sum + n, 0) / scores.length;
+  return Math.round(mean * 10) / 10;
+}
+
+/** 85.5 -> "85.5%", 91 -> "91%"; null -> "". */
+export function formatScore(value) {
+  const n = toAmount(value);
+  if (n === null) {
+    return "";
+  }
+  return `${Math.round(n * 10) / 10}%`;
+}
+
+/** 1385 -> "23 min 5 s", 600 -> "10 min", 45 -> "45 s"; null -> "". */
+export function formatDuration(seconds) {
+  const total = toAmount(seconds);
+  if (total === null || total < 0) {
+    return "";
+  }
+  const min = Math.floor(total / 60);
+  const sec = Math.round(total % 60);
+  if (min === 0) {
+    return `${sec} s`;
+  }
+  return sec === 0 ? `${min} min` : `${min} min ${sec} s`;
+}

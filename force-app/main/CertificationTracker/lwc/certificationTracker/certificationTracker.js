@@ -14,6 +14,7 @@ import {
   countBy,
   daysBetween,
   formatDate,
+  formatScore,
   formatInr,
   formatUsd,
   initials,
@@ -92,12 +93,12 @@ const NEW_FOR_DAYS = 30;
  *   was reimbursed, plus Edit, Mark as earned and Delete.
  * - Sorted by date, the cards are grouped by year, like a timeline.
  * - Cards or a compact list (the choice is remembered in this browser).
- *   The ⋮ menu has Edit, Mark as earned (To-do) and Delete.
+ *   Edit, Mark as earned (To-do) and Delete are in the details window.
  * - Dark "glossy matte black" theme shared with the Age Tracker: each
  *   platform's colour tints its card, chip and badge.
  * - Earned / To-do switch: the To-do list holds certifications you plan to
- *   take next, soonest target date first. "Mark as earned" is in the ⋮ menu
- *   and the details window. They never count in the earned totals.
+ *   take next, soonest target date first. "Mark as earned" is in the
+ *   details window. They never count in the earned totals.
  */
 export default class CertificationTracker extends LightningElement {
   @api cardTitle = "Certification Tracker";
@@ -122,15 +123,8 @@ export default class CertificationTracker extends LightningElement {
   tab = "earned";
   view = "cards";
   _firstLoad = true;
-  /** Id of the certification whose ⋮ menu is open. */
-  openMenuId;
   isLoading = false;
   error;
-
-  // Any click outside a menu closes it (the menu button stops propagation).
-  _onDocumentClick = () => {
-    this.openMenuId = undefined;
-  };
 
   @wire(getFormOptions)
   wiredOptions({ data, error }) {
@@ -151,12 +145,7 @@ export default class CertificationTracker extends LightningElement {
       : isView(this.defaultView)
         ? this.defaultView
         : "cards";
-    document.addEventListener("click", this._onDocumentClick);
     this.loadCertifications();
-  }
-
-  disconnectedCallback() {
-    document.removeEventListener("click", this._onDocumentClick);
   }
 
   // ---------------------------------------------------------------- data
@@ -213,7 +202,7 @@ export default class CertificationTracker extends LightningElement {
       const showImage = isImageUrl(c.badgeImageUrl) && !this.brokenImages[c.id];
       const isNew =
         !planned && !!earned && daysBetween(earned, today) <= NEW_FOR_DAYS;
-      const menuOpen = c.id === this.openMenuId;
+      const sectionCount = (c.sections || []).length;
       return {
         ...c,
         earned,
@@ -260,20 +249,21 @@ export default class CertificationTracker extends LightningElement {
         levelLabel: `Level: ${c.level}`,
         // Free, Paid or Reimbursed; the amounts are in the details window.
         price: costBadge(c),
+        // Salesforce exams: the average of the section scores.
+        scoreLabel: planned ? "" : formatScore(c.overallScore),
+        scoreTitle: sectionCount
+          ? `Overall exam score: average of ${plural(sectionCount, "section")}`
+          : "",
         cardClass: [
           "cert",
           isNew ? "cert_new" : "",
           planned ? "cert_todo" : "",
-          overdue ? "cert_overdue" : "",
-          menuOpen ? "cert_menu-open" : ""
+          overdue ? "cert_overdue" : ""
         ]
           .filter(Boolean)
           .join(" "),
-        rowClass: menuOpen ? "row row_menu-open" : "row",
-        menuOpen,
-        menuExpanded: String(menuOpen),
-        openLabel: `Show the details of ${c.name}`,
-        menuLabel: `Actions for ${c.name}`
+        rowClass: "row",
+        openLabel: `Show the details of ${c.name}`
       };
     });
   }
@@ -690,7 +680,6 @@ export default class CertificationTracker extends LightningElement {
   /** Earned / To-do. Filters start fresh: each list has its own platforms. */
   handleTab(event) {
     this.tab = event.currentTarget.dataset.tab;
-    this.openMenuId = undefined;
     this.handleClearFilters();
   }
 
@@ -720,13 +709,6 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  /** "Mark as earned" in a To-do card's menu. */
-  handleMarkEarned(event) {
-    event.stopPropagation();
-    this.openMenuId = undefined;
-    this.markEarnedById(event.currentTarget.dataset.id);
-  }
-
   /** The form, unticked and dated today, for a To-do certification. */
   markEarnedById(id) {
     const record = this.certifications.find((c) => c.id === id);
@@ -744,15 +726,12 @@ export default class CertificationTracker extends LightningElement {
     }
   }
 
-  /** A click anywhere on a card or row opens its details window. */
+  /**
+   * A click anywhere on a card or row opens its details window, which has
+   * Edit, Mark as earned and Delete.
+   */
   handleOpen(event) {
-    this.openMenuId = undefined;
     this.openDetails(event.currentTarget.dataset.id);
-  }
-
-  /** Clicks in the ⋮ menu stay there and do not open the details. */
-  stopClick(event) {
-    event.stopPropagation();
   }
 
   /** The details window closes with the action chosen in it, if any. */
@@ -774,32 +753,6 @@ export default class CertificationTracker extends LightningElement {
     } else if (action === "delete") {
       this.deleteById(id);
     }
-  }
-
-  handleKeydown(event) {
-    if (event.key === "Escape") {
-      this.openMenuId = undefined;
-    }
-  }
-
-  /** The ⋮ menu on a certification: Edit or Delete. */
-  handleMenuToggle(event) {
-    // Keep the document listener from closing the menu this click opens.
-    event.stopPropagation();
-    const { id } = event.currentTarget.dataset;
-    this.openMenuId = this.openMenuId === id ? undefined : id;
-  }
-
-  handleMenuEdit(event) {
-    event.stopPropagation();
-    this.openMenuId = undefined;
-    this.editById(event.currentTarget.dataset.id);
-  }
-
-  handleMenuDelete(event) {
-    event.stopPropagation();
-    this.openMenuId = undefined;
-    this.deleteById(event.currentTarget.dataset.id);
   }
 
   editById(id) {

@@ -6,7 +6,12 @@ import {
   MONTHS,
   PAID,
   boolAttr,
+  averageScore,
   compareDates,
+  examOutline,
+  formatDuration,
+  formatScore,
+  hasExamScore,
   formatDate,
   formatInr,
   formatUsd,
@@ -40,12 +45,21 @@ const FIELDS = [
   "date",
   "costUsd",
   "costInr",
-  "regularPriceUsd"
+  "regularPriceUsd",
+  "sections",
+  "time"
 ];
+
+/** The most sections an exam score can have (as the server allows). */
+const MAX_SECTIONS = 20;
+/** The longest exam length accepted, in minutes. */
+const MAX_EXAM_MINUTES = 600;
 
 /** Where focus goes for each field's error. */
 const FOCUS = {
   date: "day",
+  time: "timeMin",
+  sections: null, // the first section row that needs attention
   level: null // the level pills: focus the first one
 };
 
@@ -73,6 +87,13 @@ const FOCUS = {
  * paid one, rupees optional, and no reimbursement (nothing is paid yet).
  * The tracker's "Mark as earned" opens this form with the box unticked and
  * today's date filled in.
+ *
+ * Exam score (step 5, earned Salesforce certifications, optional): one row
+ * per section of the score report with its percentage, the overall score
+ * (their average) shown as you type, and the time taken out of the exam
+ * length. For a known exam (Platform Developer, Administrator, Data 360
+ * Consultant, ...) the sections and exam length are filled in from the
+ * certification name until a score is typed.
  */
 export default class CertificationForm extends LightningModal {
   /** CertificationData to edit; omit to create. */
@@ -88,6 +109,10 @@ export default class CertificationForm extends LightningModal {
   isSaving = false;
   error;
   _focused = false;
+  /** Gives each section row a stable key. */
+  _rowKey = 0;
+  /** The exam whose outline filled the rows, and its length in minutes. */
+  _outline = null;
 
   connectedCallback() {
     const r = this.record || {};
@@ -111,8 +136,28 @@ export default class CertificationForm extends LightningModal {
       costInr: amount(r.costInr),
       reimbursed: r.reimbursed === true,
       badgeImageUrl: r.badgeImageUrl || "",
-      regularPriceUsd: amount(r.regularPriceUsd)
+      regularPriceUsd: amount(r.regularPriceUsd),
+      sections: (r.sections || []).map((sec) =>
+        this.newRow(sec.name, amount(sec.score))
+      ),
+      timeMin:
+        toAmount(r.timeTakenSeconds) === null
+          ? ""
+          : String(Math.floor(r.timeTakenSeconds / 60)),
+      timeSec:
+        toAmount(r.timeTakenSeconds) === null
+          ? ""
+          : String(r.timeTakenSeconds % 60),
+      examMinutes: amount(r.examDurationMinutes)
     };
+    if (!this.draft.sections.length) {
+      this.applyOutline();
+    }
+  }
+
+  newRow(name = "", score = "") {
+    this._rowKey += 1;
+    return { key: `s${this._rowKey}`, name, score };
   }
 
   renderedCallback() {
@@ -401,6 +446,149 @@ export default class CertificationForm extends LightningModal {
     return this.imageStatus === "loaded" ? "good" : "warn";
   }
 
+  // -------------------------------------------------------- exam score
+
+  /** Step 5 is for earned certifications of a platform with score reports. */
+  get showScores() {
+    return hasExamScore(this.draft.platform) && !this.draft.planned;
+  }
+
+  get anyScoreTyped() {
+    return this.draft.sections.some((r) => r.score.trim());
+  }
+
+  get scoreIntro() {
+    return this._outline
+      ? `The sections of the ${this._outline.exam} exam are filled in. Enter the percentage you got in each, from your score report.`
+      : "Add each section of your score report and the percentage you got in it.";
+  }
+
+  /** Each row's problem ('' when fine), once any score is typed. */
+  get rowProblems() {
+    if (!this.showScores || !this.anyScoreTyped) {
+      return this.draft.sections.map(() => "");
+    }
+    const seen = new Set();
+    return this.draft.sections.map((r) => {
+      const name = r.name.trim();
+      if (!name) {
+        return "Give every section a name, or remove it.";
+      }
+      const key = name.toLowerCase();
+      if (seen.has(key)) {
+        return `"${name}" is listed twice.`;
+      }
+      seen.add(key);
+      const score = parseScore(r.score);
+      return score === null || score < 0 || score > 100
+        ? "Enter a score from 0 to 100 for every section, or remove the ones you do not need."
+        : "";
+    });
+  }
+
+  get sectionsProblem() {
+    if (this.showScores && this.draft.sections.length > MAX_SECTIONS) {
+      return `Keep the exam score to ${MAX_SECTIONS} sections or fewer.`;
+    }
+    return this.rowProblems.find(Boolean) || "";
+  }
+
+  get sectionRows() {
+    const problems = this.rowProblems;
+    const show = this.submitted;
+    return this.draft.sections.map((r, i) => {
+      const score = parseScore(r.score);
+      const ok = score !== null && score >= 0 && score <= 100;
+      const bad = show && !!problems[i];
+      return {
+        ...r,
+        index: i,
+        number: i + 1,
+        nameLabel: `Section ${i + 1} name`,
+        scoreLabel: `Score for ${r.name.trim() || `section ${i + 1}`} (%)`,
+        removeLabel: `Remove ${r.name.trim() || `section ${i + 1}`}`,
+        className: bad ? "section section_invalid" : "section",
+        invalid: bad ? "true" : null,
+        barStyle: `width: ${ok ? score : 0}%`
+      };
+    });
+  }
+
+  get hasSections() {
+    return this.draft.sections.length > 0;
+  }
+
+  /** "Overall 85.5% · average of 4 sections" as you type. */
+  get overallPreview() {
+    const valid = this.draft.sections
+      .map((r) => ({ score: parseScore(r.score) }))
+      .filter((r) => r.score !== null && r.score >= 0 && r.score <= 100);
+    const avg = averageScore(valid);
+    if (avg === null) {
+      return "";
+    }
+    const n = valid.length;
+    return `${formatScore(avg)} · average of ${n} section${n === 1 ? "" : "s"}`;
+  }
+
+  /** Minutes and seconds typed, as seconds; null when both are empty. */
+  get timeSeconds() {
+    const min = this.draft.timeMin.trim();
+    const sec = this.draft.timeSec.trim();
+    if (!min && !sec) {
+      return null;
+    }
+    const m = min ? wholeNumber(min) : 0;
+    const sc = sec ? wholeNumber(sec) : 0;
+    if (m === null || sc === null || sc > 59) {
+      return NaN;
+    }
+    return m * 60 + sc;
+  }
+
+  get examMinutesValue() {
+    const v = this.draft.examMinutes.trim();
+    return v ? wholeNumber(v) : null;
+  }
+
+  get timeProblem() {
+    if (!this.showScores) {
+      return "";
+    }
+    const minutes = this.examMinutesValue;
+    if (
+      this.draft.examMinutes.trim() &&
+      (minutes === null || minutes < 1 || minutes > MAX_EXAM_MINUTES)
+    ) {
+      return `Enter the exam length in minutes (1 to ${MAX_EXAM_MINUTES}).`;
+    }
+    const taken = this.timeSeconds;
+    if (taken === null) {
+      return "";
+    }
+    if (Number.isNaN(taken) || taken <= 0) {
+      return "Enter the time you took as minutes and seconds (0 to 59), or leave both empty.";
+    }
+    if (minutes && taken > minutes * 60) {
+      return "The time you took cannot be longer than the exam length.";
+    }
+    return "";
+  }
+
+  /** "23 min 5 s of 105 min · 81 min 55 s to spare". */
+  get timePreview() {
+    const taken = this.timeSeconds;
+    if (this.timeProblem || !taken) {
+      return "";
+    }
+    const minutes = this.examMinutesValue;
+    if (!minutes) {
+      return formatDuration(taken);
+    }
+    const spare = minutes * 60 - taken;
+    return `${formatDuration(taken)} of ${minutes} min${spare > 0 ? ` · ${formatDuration(spare)} to spare` : ""}`;
+  }
+
   // -------------------------------------------------------- validation
 
   /** Every field's problem ('' when fine), whether or not it is shown yet. */
@@ -432,7 +620,9 @@ export default class CertificationForm extends LightningModal {
       regularPriceUsd:
         !this.isPaid && regular && !(parseMoney(regular) > 0)
           ? "Enter a regular price above 0, or leave it empty."
-          : ""
+          : "",
+      sections: this.sectionsProblem,
+      time: this.timeProblem
     };
   }
 
@@ -502,6 +692,69 @@ export default class CertificationForm extends LightningModal {
     const { field } = event.target.dataset;
     this.draft = { ...this.draft, [field]: event.target.value ?? "" };
     this.error = undefined;
+    if (field === "name" || field === "platform") {
+      this.applyOutline();
+    }
+  }
+
+  /**
+   * Fills the section rows (and exam length) from the known outline of the
+   * exam named, until a score has been typed. A name without a known
+   * outline takes away rows an outline filled in.
+   */
+  applyOutline() {
+    if (this.anyScoreTyped) {
+      return;
+    }
+    const outline = examOutline(this.draft.name, this.draft.platform);
+    const previous = this._outline;
+    if (outline === previous) {
+      return;
+    }
+    const keepRows = !previous && this.draft.sections.length > 0;
+    const sections = keepRows
+      ? this.draft.sections
+      : (outline ? outline.sections : []).map((name) => this.newRow(name));
+    const minutes = this.draft.examMinutes.trim();
+    const presetMinutes = previous ? String(previous.minutes) : "";
+    const examMinutes =
+      !minutes || minutes === presetMinutes
+        ? outline
+          ? String(outline.minutes)
+          : ""
+        : this.draft.examMinutes;
+    this._outline = keepRows ? null : outline;
+    this.draft = { ...this.draft, sections, examMinutes };
+  }
+
+  /** A section row's name or score. */
+  handleSectionInput(event) {
+    const { index, part } = event.target.dataset;
+    const at = Number(index);
+    const value = event.target.value ?? "";
+    const sections = this.draft.sections.map((r, i) => {
+      return i === at ? { ...r, [part]: value } : r;
+    });
+    this.draft = { ...this.draft, sections };
+    this.error = undefined;
+  }
+
+  handleAddSection() {
+    this.draft = {
+      ...this.draft,
+      sections: [...this.draft.sections, this.newRow()]
+    };
+  }
+
+  handleRemoveSection(event) {
+    const index = Number(event.currentTarget.dataset.index);
+    this.draft = {
+      ...this.draft,
+      sections: this.draft.sections.filter((_, i) => i !== index)
+    };
+    if (!this.draft.sections.length) {
+      this._outline = null;
+    }
   }
 
   /** "Not taken yet? Add it to my To-do list". */
@@ -582,6 +835,13 @@ export default class CertificationForm extends LightningModal {
   /** Moves the cursor to the first field that needs attention. */
   focusField(field) {
     const target = field in FOCUS ? FOCUS[field] : field;
+    if (field === "sections") {
+      const row =
+        this.template.querySelector(".section_invalid input") ||
+        this.template.querySelector('[data-part="score"]');
+      row?.focus?.();
+      return;
+    }
     const node = target
       ? this.template.querySelector(`[data-field="${target}"]`)
       : this.template.querySelector('[data-id="level-group"] button');
@@ -592,6 +852,10 @@ export default class CertificationForm extends LightningModal {
   toPayload() {
     const d = this.draft;
     const paid = d.costType === PAID;
+    // Exam score: only for an earned certification of a scored platform.
+    const scored = this.showScores;
+    const anyScore = scored && this.anyScoreTyped;
+    const taken = scored ? this.timeSeconds : null;
     return {
       id: d.id || null,
       name: d.name.trim(),
@@ -608,7 +872,16 @@ export default class CertificationForm extends LightningModal {
       costInr: paid ? this.inr : null,
       reimbursed: paid && !d.planned && d.reimbursed === true,
       badgeImageUrl: this.previewUrl || null,
-      regularPriceUsd: paid ? null : parseMoney(d.regularPriceUsd)
+      regularPriceUsd: paid ? null : parseMoney(d.regularPriceUsd),
+      sections: anyScore
+        ? d.sections.map((r) => ({
+            name: r.name.trim(),
+            score: parseScore(r.score)
+          }))
+        : [],
+      timeTakenSeconds: taken,
+      examDurationMinutes:
+        scored && (anyScore || taken !== null) ? this.examMinutesValue : null
     };
   }
 }
@@ -616,6 +889,17 @@ export default class CertificationForm extends LightningModal {
 /** "17,150", "₹ 17150" or "$200" -> a number; blank or invalid -> null. */
 function parseMoney(value) {
   return toAmount(String(value ?? "").replace(/[,\s₹$]/g, ""));
+}
+
+/** "87", "87%" or " 87 " -> 87; blank or invalid -> null. */
+function parseScore(value) {
+  return toAmount(String(value ?? "").replace(/[%\s]/g, ""));
+}
+
+/** "23" -> 23; blank, negative or not whole -> null. */
+function wholeNumber(value) {
+  const n = toAmount(String(value).trim());
+  return n !== null && n >= 0 && Number.isInteger(n) ? n : null;
 }
 
 /** Picklist options with the chosen one marked for a native <select>. */

@@ -21,7 +21,12 @@ import {
   toneStyle,
   isPlanned,
   timeUntil,
-  costBadge
+  costBadge,
+  averageScore,
+  examOutline,
+  formatDuration,
+  formatScore,
+  hasExamScore
 } from "c/certificationTrackerUtils";
 
 const d = (year, month, day) => ({ year, month, day });
@@ -287,5 +292,58 @@ describe("costBadge", () => {
     expect(costBadge({ costType: "Free", reimbursed: true }).label).toBe(
       "Free"
     );
+  });
+});
+
+describe("exam score", () => {
+  it("finds the outline of a Salesforce exam from its name", () => {
+    const pd2 = examOutline("Salesforce Certified Platform Developer II");
+    expect(pd2.exam).toBe("Platform Developer II");
+    expect(pd2.minutes).toBe(120);
+    expect(pd2.sections).toHaveLength(5);
+    expect(examOutline("Salesforce Certified Platform Developer").exam).toBe(
+      "Platform Developer"
+    );
+    expect(examOutline("Platform Developer I").sections[0]).toBe(
+      "Developer Fundamentals"
+    );
+    expect(
+      examOutline("Salesforce Certified Platform Administrator").sections
+    ).toHaveLength(7);
+    expect(examOutline("Salesforce Certified Data 360 Consultant").exam).toBe(
+      "Data 360 Consultant"
+    );
+    expect(
+      examOutline("Salesforce Certified Agentforce Specialist").sections
+    ).toContain("Prompt Engineering");
+    expect(
+      examOutline("Salesforce Certified Agentforce Service Consultant").sections
+    ).toHaveLength(8);
+    expect(examOutline("Salesforce Certified AI Associate")).toBeNull();
+    expect(examOutline("Platform Developer", "AWS")).toBeNull();
+    expect(hasExamScore("Salesforce")).toBe(true);
+    expect(hasExamScore("AWS")).toBe(false);
+  });
+
+  it("averages the scores and formats them", () => {
+    const sections = [
+      { score: 75 },
+      { score: 88 },
+      { score: 87 },
+      { score: 92 }
+    ];
+    expect(averageScore(sections)).toBe(85.5);
+    expect(averageScore([])).toBeNull();
+    expect(averageScore([{ score: "" }])).toBeNull();
+    expect(formatScore(85.5)).toBe("85.5%");
+    expect(formatScore(91)).toBe("91%");
+    expect(formatScore(null)).toBe("");
+  });
+
+  it("writes a duration in minutes and seconds", () => {
+    expect(formatDuration(1385)).toBe("23 min 5 s");
+    expect(formatDuration(600)).toBe("10 min");
+    expect(formatDuration(45)).toBe("45 s");
+    expect(formatDuration(null)).toBe("");
   });
 });

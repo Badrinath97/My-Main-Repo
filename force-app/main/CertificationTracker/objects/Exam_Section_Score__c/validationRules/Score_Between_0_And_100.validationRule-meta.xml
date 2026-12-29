@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Score_Between_0_And_100</fullName>
+    <active>true</active>
+    <description
+  >A section score is a percentage from the score report. In formulas a percent is a fraction, so 100% is 1.</description>
+    <errorConditionFormula
+  >Score__c &lt; 0 || Score__c &gt; 1</errorConditionFormula>
+    <errorDisplayField>Score__c</errorDisplayField>
+    <errorMessage>Enter a score from 0% to 100%.</errorMessage>
+</ValidationRule>

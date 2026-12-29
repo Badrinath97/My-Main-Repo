@@ -796,3 +796,131 @@ button:disabled {
     transition: none;
   }
 }
+
+/* ----------------------------------------------------------- exam score */
+
+/*
+ * One row per section of the score report: number, name, score and a
+ * remove button, with a thin bar in the platform's colour underneath that
+ * previews the score.
+ */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) 5.5rem 2rem;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.section__no {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.section__score {
+  position: relative;
+}
+
+.section__score .input {
+  padding-right: 1.6rem;
+}
+
+.section__unit {
+  position: absolute;
+  right: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.section__remove {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.section__remove:hover {
+  color: var(--danger);
+  border-color: rgba(var(--danger-rgb), 0.4);
+  background: rgba(var(--danger-rgb), 0.12);
+}
+
+.section__bar {
+  grid-column: 2 / 4;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.section__fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--tone-text);
+  transition: width 0.25s;
+}
+
+.section_invalid .input {
+  border-color: rgba(var(--danger-rgb), 0.7);
+}
+
+.score__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.overall {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.overall__label {
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 30em) {
+  .section {
+    grid-template-columns: minmax(0, 1fr) 5rem 2rem;
+  }
+  .section__no {
+    display: none;
+  }
+  .section__bar {
+    grid-column: 1 / 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section__fill {
+    transition: none;
+  }
+}

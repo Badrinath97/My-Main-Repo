@@ -210,7 +210,11 @@ describe("c-certification-form", () => {
         costInr: null,
         reimbursed: false,
         badgeImageUrl: null,
-        regularPriceUsd: 200
+        regularPriceUsd: 200,
+        // Sections were filled in, but no score typed: nothing to save.
+        sections: [],
+        timeTakenSeconds: null,
+        examDurationMinutes: null
       }
     });
     expect(closed.mock.calls[0][0].detail).toEqual({
@@ -404,6 +408,161 @@ describe("c-certification-form", () => {
       expect(text(el, '[data-id="subheading"]')).toBe(
         "🎯 To-do · Salesforce · Professional · Development"
       );
+    });
+  });
+
+  describe("exam score", () => {
+    /** Types into a section row's name or score. */
+    const typeSection = (el, index, part, value) => {
+      const input = $(el, `[data-index="${index}"][data-part="${part}"]`);
+      input.value = value;
+      input.dispatchEvent(new CustomEvent("input"));
+    };
+    const sectionNames = (el) =>
+      $$(el, '[data-part="name"]').map((i) => i.value);
+
+    it("fills in the sections of a known Salesforce exam and saves the scores", async () => {
+      saveCertification.mockResolvedValue({ id: "a05" });
+      const el = mount();
+      await flush();
+      await fillFree(el);
+      expect(sectionNames(el)).toEqual([
+        "AI Agents",
+        "Prompt Engineering",
+        "Data Cloud for Agentforce",
+        "Deployment Lifecycle",
+        "Multi-Agent Interoperability"
+      ]);
+      expect($(el, '[data-field="examMinutes"]').value).toBe("105");
+
+      ["81", "75", "92%", "100", "100"].forEach((v, i) =>
+        typeSection(el, i, "score", v)
+      );
+      type(el, "timeMin", "11");
+      type(el, "timeSec", "10");
+      await flush();
+      expect(text(el, '[data-id="overall-value"]')).toBe(
+        "89.6% · average of 5 sections"
+      );
+      expect(text(el, '[data-id="time-preview"]')).toBe(
+        "11 min 10 s of 105 min · 93 min 50 s to spare"
+      );
+
+      submit(el);
+      await flush();
+      const sent = saveCertification.mock.calls[0][0].certification;
+      expect(sent.sections).toEqual([
+        { name: "AI Agents", score: 81 },
+        { name: "Prompt Engineering", score: 75 },
+        { name: "Data Cloud for Agentforce", score: 92 },
+        { name: "Deployment Lifecycle", score: 100 },
+        { name: "Multi-Agent Interoperability", score: 100 }
+      ]);
+      expect(sent.timeTakenSeconds).toBe(670);
+      expect(sent.examDurationMinutes).toBe(105);
+    });
+
+    it("asks for every score once one is typed, and lets a section go", async () => {
+      const el = mount();
+      await flush();
+      await fillFree(el);
+      typeSection(el, 0, "score", "81");
+      submit(el);
+      await flush();
+      expect(saveCertification).not.toHaveBeenCalled();
+      expect(errors(el)).toContain(
+        "Enter a score from 0 to 100 for every section, or remove the ones you do not need."
+      );
+      typeSection(el, 1, "score", "120");
+      await flush();
+      expect($$(el, ".section_invalid").length).toBe(4);
+
+      // Keep only the first section.
+      for (let i = 0; i < 4; i++) {
+        $$(el, '[data-id="remove-section"]')[1].click();
+        // eslint-disable-next-line no-await-in-loop
+        await flush();
+      }
+      expect(sectionNames(el)).toEqual(["AI Agents"]);
+      click(el, '[data-id="add-section"]');
+      await flush();
+      typeSection(el, 1, "name", "ai agents");
+      typeSection(el, 1, "score", "50");
+      await flush();
+      expect(errors(el)).toContain('"ai agents" is listed twice.');
+    });
+
+    it("checks the time against the exam length", async () => {
+      const el = mount();
+      await flush();
+      await fillFree(el);
+      type(el, "timeMin", "106");
+      submit(el);
+      await flush();
+      expect(errors(el)).toContain(
+        "The time you took cannot be longer than the exam length."
+      );
+      type(el, "timeMin", "10");
+      type(el, "timeSec", "75");
+      await flush();
+      expect(errors(el)).toContain(
+        "Enter the time you took as minutes and seconds (0 to 59), or leave both empty."
+      );
+    });
+
+    it("is only offered for earned Salesforce certifications", async () => {
+      const el = mount();
+      await flush();
+      expect($(el, '[data-id="score-step"]')).toBeNull(); // no platform yet
+      await fillFree(el);
+      expect($(el, '[data-id="score-step"]')).not.toBeNull();
+      const box = $(el, '[data-id="planned"]');
+      box.checked = true;
+      box.dispatchEvent(new CustomEvent("change"));
+      await flush();
+      expect($(el, '[data-id="score-step"]')).toBeNull();
+      box.checked = false;
+      box.dispatchEvent(new CustomEvent("change"));
+      type(el, "platform", "AWS");
+      await flush();
+      expect($(el, '[data-id="score-step"]')).toBeNull();
+    });
+
+    it("loads the saved scores instead of the outline", async () => {
+      const el = mount({
+        record: {
+          ...RECORD,
+          sections: [
+            { name: "User Interface", score: 87 },
+            { name: "Performance", score: 91 }
+          ],
+          timeTakenSeconds: 1381,
+          examDurationMinutes: 120
+        }
+      });
+      await flush();
+      expect(sectionNames(el)).toEqual(["User Interface", "Performance"]);
+      expect($(el, '[data-part="score"]').value).toBe("87");
+      expect($(el, '[data-field="timeMin"]').value).toBe("23");
+      expect($(el, '[data-field="timeSec"]').value).toBe("1");
+      expect(text(el, '[data-id="overall-value"]')).toBe(
+        "89% · average of 2 sections"
+      );
+    });
+
+    it("changes the outline with the name until a score is typed", async () => {
+      const el = mount();
+      await flush();
+      await fillFree(el);
+      type(el, "name", "Salesforce Certified Platform Developer II");
+      await flush();
+      expect(sectionNames(el)).toHaveLength(5);
+      expect(sectionNames(el)[4]).toBe("Performance");
+      expect($(el, '[data-field="examMinutes"]').value).toBe("120");
+      type(el, "name", "Salesforce Certified AI Associate");
+      await flush();
+      expect(sectionNames(el)).toEqual([]);
+      expect($(el, '[data-field="examMinutes"]').value).toBe("");
     });
   });
 });

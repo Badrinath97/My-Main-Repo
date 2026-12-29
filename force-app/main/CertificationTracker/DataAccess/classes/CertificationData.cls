@@ -21,6 +21,12 @@
  * date (targetDate, optional, is when you aim to take it), its cost is the
  * expected price (costInr optional) and it is never reimbursed. Untick
  * planned and enter earnedOn once you pass.
+ *
+ * Exam score (earned only, optional): sections holds each topic of the exam
+ * and the percentage scored in it, in exam order (Exam_Section_Score__c
+ * children). overallScore is their average, worked out by the
+ * Overall_Score__c formula, so it is read-only here. timeTakenSeconds and
+ * examDurationMinutes record how long the exam took and allowed.
  */
 public class CertificationData {
   public static final String FREE = 'Free';
@@ -71,6 +77,21 @@ public class CertificationData {
    */
   @AuraEnabled
   public Decimal regularPriceUsd { get; set; }
+  /**
+   * Exam topics and scores, in exam order. Null when saving means "leave the
+   * sections as they are"; an empty list removes them.
+   */
+  @AuraEnabled
+  public List<SectionScore> sections { get; set; }
+  /** Average of the section scores (e.g. 89.6), or null. Read-only. */
+  @AuraEnabled
+  public Decimal overallScore { get; set; }
+  /** Optional: how long the exam took, in seconds. */
+  @AuraEnabled
+  public Integer timeTakenSeconds { get; set; }
+  /** Optional: the time the exam allows, in minutes (e.g. 105). */
+  @AuraEnabled
+  public Integer examDurationMinutes { get; set; }
 
   /** Used when the LWC sends a certification to save. */
   public CertificationData() {
@@ -93,6 +114,13 @@ public class CertificationData {
     this.reimbursed = rec.Reimbursed__c == true;
     this.badgeImageUrl = rec.Badge_Image_URL__c;
     this.regularPriceUsd = rec.Regular_Price_USD__c;
+    this.overallScore = rec.Overall_Score__c;
+    this.timeTakenSeconds = rec.Time_Taken_Seconds__c?.intValue();
+    this.examDurationMinutes = rec.Exam_Duration_Minutes__c?.intValue();
+    this.sections = new List<SectionScore>();
+    for (Exam_Section_Score__c section : rec.Exam_Section_Scores__r) {
+      this.sections.add(new SectionScore(section.Name, section.Score__c));
+    }
   }
 
   public Boolean isPaid() {
@@ -130,7 +158,48 @@ public class CertificationData {
       Regular_Price_USD__c = paid ? null : this.regularPriceUsd?.setScale(2),
       Badge_Image_URL__c = String.isBlank(this.badgeImageUrl)
         ? null
-        : this.badgeImageUrl.trim()
+        : this.badgeImageUrl.trim(),
+      Time_Taken_Seconds__c = todo ? null : this.timeTakenSeconds,
+      Exam_Duration_Minutes__c = todo ? null : this.examDurationMinutes
     );
+  }
+
+  /**
+   * The section scores as child records of the given certification, numbered
+   * in order. None for a To-do certification: it has not been taken.
+   */
+  public List<Exam_Section_Score__c> toSectionRecords(Id certificationId) {
+    List<Exam_Section_Score__c> records = new List<Exam_Section_Score__c>();
+    if (isPlanned() || this.sections == null) {
+      return records;
+    }
+    for (Integer i = 0; i < this.sections.size(); i++) {
+      SectionScore section = this.sections[i];
+      records.add(
+        new Exam_Section_Score__c(
+          Certification__c = certificationId,
+          Name = section.name.trim(),
+          Score__c = section.score.setScale(0, RoundingMode.HALF_UP),
+          Sort_Order__c = i + 1
+        )
+      );
+    }
+    return records;
+  }
+
+  /** One exam topic and the percentage scored in it (0-100). */
+  public class SectionScore {
+    @AuraEnabled
+    public String name { get; set; }
+    @AuraEnabled
+    public Decimal score { get; set; }
+
+    public SectionScore() {
+    }
+
+    public SectionScore(String name, Decimal score) {
+      this.name = name;
+      this.score = score;
+    }
   }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Time_Taken_Seconds__c</fullName>
+    <label>Time Taken (Seconds)</label>
+    <description
+  >Optional: how long you took to finish the exam, in seconds (23 minutes 5 seconds = 1385). Earned certifications only.</description>
+    <inlineHelpText
+  >Minutes × 60 + seconds, e.g. 23 min 5 s = 1385.</inlineHelpText>
+    <precision>5</precision>
+    <scale>0</scale>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

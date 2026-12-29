@@ -56,6 +56,52 @@
         </div>
       </dl>
 
+      <!-- Exam score: overall, one bar per section, time taken. -->
+      <template lwc:if={hasScore}>
+        <section class="score" data-id="score">
+          <div class="score__head">
+            <h3 class="score__title">Exam score</h3>
+            <template lwc:if={hasTime}>
+              <p class="score__time" data-id="time">
+                <span aria-hidden="true">⏱</span> {timeLabel}
+              </p>
+            </template>
+          </div>
+          <div class="score__hero">
+            <p class="score__value" data-id="overall">{overallLabel}</p>
+            <p class="score__caption" data-id="overall-caption">
+              {overallCaption}
+            </p>
+          </div>
+          <template lwc:if={hasTime}>
+            <template lwc:if={hasTimeBar}>
+              <div class="time">
+                <span class="time__track" aria-hidden="true"
+                  ><span class="time__fill" style={timeFillStyle}></span
+                ></span>
+                <span class="time__note" data-id="time-note">{timeNote}</span>
+              </div>
+            </template>
+          </template>
+          <ul class="bars" data-id="bars">
+            <template for:each={scoreBars} for:item="b">
+              <li key={b.key} class="bar" title={b.title}>
+                <span class="bar__name">
+                  {b.name}
+                  <template lwc:if={b.tag}>
+                    <span class={b.tagClass}>{b.tag}</span>
+                  </template>
+                </span>
+                <span class="bar__track" aria-hidden="true"
+                  ><span class="bar__fill" style={b.fillStyle}></span
+                ></span>
+                <span class="bar__value">{b.value}</span>
+              </li>
+            </template>
+          </ul>
+        </section>
+      </template>
+
       <!-- What it cost -->
       <section class="cost" data-id="cost">
         <h3 class="cost__title">Cost</h3>

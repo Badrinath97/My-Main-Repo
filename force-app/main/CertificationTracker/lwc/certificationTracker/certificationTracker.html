@@ -5,7 +5,7 @@
     certificationTracker.css apply fully; the base components render
     light-theme internals that cannot be restyled.
   -->
-  <article class="shell" onkeydown={handleKeydown}>
+  <article class="shell">
     <header class="header">
       <div class="header__text">
         <template lwc:if={hasTitle}>
@@ -259,72 +259,6 @@
                         </button>
                       </h4>
                     </div>
-                    <div class="menu" onclick={stopClick}>
-                      <button
-                        type="button"
-                        class="glass glass_icon"
-                        data-id={c.id}
-                        data-action="menu"
-                        aria-haspopup="true"
-                        aria-expanded={c.menuExpanded}
-                        aria-label={c.menuLabel}
-                        title={c.menuLabel}
-                        onclick={handleMenuToggle}
-                      >
-                        <lightning-icon
-                          icon-name="utility:threedots_vertical"
-                          size="xx-small"
-                          variant="inverse"
-                        ></lightning-icon>
-                      </button>
-                      <template lwc:if={c.menuOpen}>
-                        <div class="menu__list" role="menu">
-                          <button
-                            type="button"
-                            class="menu__item"
-                            role="menuitem"
-                            data-id={c.id}
-                            data-action="edit"
-                            onclick={handleMenuEdit}
-                          >
-                            <lightning-icon
-                              icon-name="utility:edit"
-                              size="xx-small"
-                              variant="inverse"
-                            ></lightning-icon>
-                            Edit
-                          </button>
-                          <template lwc:if={c.planned}>
-                            <button
-                              type="button"
-                              class="menu__item menu__item_earned"
-                              role="menuitem"
-                              data-id={c.id}
-                              data-action="mark-earned"
-                              onclick={handleMarkEarned}
-                            >
-                              <span aria-hidden="true">✓</span>
-                              Mark as earned
-                            </button>
-                          </template>
-                          <button
-                            type="button"
-                            class="menu__item menu__item_danger"
-                            role="menuitem"
-                            data-id={c.id}
-                            data-action="delete"
-                            onclick={handleMenuDelete}
-                          >
-                            <lightning-icon
-                              icon-name="utility:delete"
-                              size="xx-small"
-                              variant="inverse"
-                            ></lightning-icon>
-                            Delete
-                          </button>
-                        </div>
-                      </template>
-                    </div>
                   </header>
 
                   <div class="tags">
@@ -358,6 +292,17 @@
                     <span class={c.price.className} data-id="price"
                       >{c.price.label}</span
                     >
+                    <!-- Salesforce exams: the overall score (average of the sections). -->
+                    <template lwc:if={c.scoreLabel}>
+                      <span
+                        class="score-chip"
+                        title={c.scoreTitle}
+                        data-id="score"
+                      >
+                        <span class="score-chip__label">Score</span>
+                        {c.scoreLabel}
+                      </span>
+                    </template>
                   </footer>
                 </li>
               </template>
@@ -421,74 +366,16 @@
                     <span class={c.agoClass}>{c.agoLabel}</span>
                   </span>
                   <span class="row__cost" data-id="row-cost">
+                    <template lwc:if={c.scoreLabel}>
+                      <span
+                        class="score-chip"
+                        title={c.scoreTitle}
+                        data-id="score"
+                        >{c.scoreLabel}</span
+                      >
+                    </template>
                     <span class={c.price.className}>{c.price.label}</span>
                   </span>
-                  <div class="menu" onclick={stopClick}>
-                    <button
-                      type="button"
-                      class="glass glass_icon"
-                      data-id={c.id}
-                      data-action="menu"
-                      aria-haspopup="true"
-                      aria-expanded={c.menuExpanded}
-                      aria-label={c.menuLabel}
-                      title={c.menuLabel}
-                      onclick={handleMenuToggle}
-                    >
-                      <lightning-icon
-                        icon-name="utility:threedots_vertical"
-                        size="xx-small"
-                        variant="inverse"
-                      ></lightning-icon>
-                    </button>
-                    <template lwc:if={c.menuOpen}>
-                      <div class="menu__list" role="menu">
-                        <button
-                          type="button"
-                          class="menu__item"
-                          role="menuitem"
-                          data-id={c.id}
-                          data-action="edit"
-                          onclick={handleMenuEdit}
-                        >
-                          <lightning-icon
-                            icon-name="utility:edit"
-                            size="xx-small"
-                            variant="inverse"
-                          ></lightning-icon>
-                          Edit
-                        </button>
-                        <template lwc:if={c.planned}>
-                          <button
-                            type="button"
-                            class="menu__item menu__item_earned"
-                            role="menuitem"
-                            data-id={c.id}
-                            data-action="mark-earned"
-                            onclick={handleMarkEarned}
-                          >
-                            <span aria-hidden="true">✓</span>
-                            Mark as earned
-                          </button>
-                        </template>
-                        <button
-                          type="button"
-                          class="menu__item menu__item_danger"
-                          role="menuitem"
-                          data-id={c.id}
-                          data-action="delete"
-                          onclick={handleMenuDelete}
-                        >
-                          <lightning-icon
-                            icon-name="utility:delete"
-                            size="xx-small"
-                            variant="inverse"
-                          ></lightning-icon>
-                          Delete
-                        </button>
-                      </div>
-                    </template>
-                  </div>
                 </li>
               </template>
             </ul>

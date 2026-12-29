@@ -10,6 +10,13 @@ public with sharing class CertificationService {
   public class CertificationException extends Exception {
   }
 
+  /** The most topics an exam score can have. */
+  @TestVisible
+  private static final Integer MAX_SECTIONS = 20;
+  /** The longest exam length accepted, in minutes. */
+  @TestVisible
+  private static final Integer MAX_EXAM_MINUTES = 600;
+
   /** The running user's certifications, most recently earned first, then the To-do list. */
   public static List<CertificationData> getCertifications() {
     List<CertificationData> result = new List<CertificationData>();
@@ -100,12 +107,101 @@ public with sharing class CertificationService {
         );
       }
     }
-    if (cert.id != null) {
-      requireCertification(cert.id); // ownership check
-    }
+    requireExamScore(cert);
+    // Ownership check; also gives the sections to replace.
+    Certification__c existing = cert.id == null
+      ? null
+      : requireCertification(cert.id);
     Certification__c rec = cert.toRecord();
-    upsert as user rec;
+    Savepoint beforeSave = Database.setSavepoint();
+    try {
+      upsert as user rec;
+      replaceSections(cert, existing, rec.Id);
+    } catch (Exception e) {
+      Database.rollback(beforeSave);
+      throw e;
+    }
     return new CertificationData(requireCertification(rec.Id));
+  }
+
+  /**
+   * Swaps the stored section scores for the ones sent. Null sections leave
+   * them alone; a To-do certification keeps none.
+   */
+  private static void replaceSections(
+    CertificationData cert,
+    Certification__c existing,
+    Id certificationId
+  ) {
+    if (cert.sections == null && !cert.isPlanned()) {
+      return;
+    }
+    if (existing != null && !existing.Exam_Section_Scores__r.isEmpty()) {
+      delete as user existing.Exam_Section_Scores__r;
+    }
+    List<Exam_Section_Score__c> sections = cert.toSectionRecords(
+      certificationId
+    );
+    if (!sections.isEmpty()) {
+      insert as user sections;
+    }
+  }
+
+  /**
+   * Exam topics: each needs a name (once only) and a score from 0 to 100.
+   * The exam time, when given, is above 0 and within the exam length.
+   * A To-do certification's scores and times are ignored: it is not taken.
+   */
+  private static void requireExamScore(CertificationData cert) {
+    if (cert.isPlanned()) {
+      return;
+    }
+    if (cert.sections != null) {
+      if (cert.sections.size() > MAX_SECTIONS) {
+        throw new CertificationException(
+          'Keep the exam score to ' + MAX_SECTIONS + ' sections or fewer.'
+        );
+      }
+      Set<String> seen = new Set<String>();
+      for (CertificationData.SectionScore section : cert.sections) {
+        if (section == null || String.isBlank(section.name)) {
+          throw new CertificationException('Give every section a name.');
+        }
+        String name = section.name.trim();
+        if (name.length() > 80) {
+          throw new CertificationException(
+            'Keep section names to 80 characters or fewer.'
+          );
+        }
+        if (!seen.add(name.toLowerCase())) {
+          throw new CertificationException(
+            'The section "' + name + '" is listed twice.'
+          );
+        }
+        if (section.score == null || section.score < 0 || section.score > 100) {
+          throw new CertificationException(
+            'Enter a score from 0 to 100 for "' + name + '".'
+          );
+        }
+      }
+    }
+    Integer minutes = cert.examDurationMinutes;
+    if (minutes != null && (minutes <= 0 || minutes > MAX_EXAM_MINUTES)) {
+      throw new CertificationException(
+        'Enter the exam length in minutes (1 to ' + MAX_EXAM_MINUTES + ').'
+      );
+    }
+    Integer seconds = cert.timeTakenSeconds;
+    if (seconds != null && seconds <= 0) {
+      throw new CertificationException(
+        'Enter the time you took (more than 0), or leave it empty.'
+      );
+    }
+    if (seconds != null && minutes != null && seconds > minutes * 60) {
+      throw new CertificationException(
+        'The time you took cannot be longer than the exam length.'
+      );
+    }
   }
 
   /** Deletes one of the running user's certifications. */

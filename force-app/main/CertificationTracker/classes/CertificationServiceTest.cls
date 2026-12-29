@@ -416,6 +416,209 @@ private class CertificationServiceTest {
     }
   }
 
+  @IsTest
+  static void examScoreSavesTheSectionsInOrderWithTheirAverage() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData cert = CertificationTestDataFactory.buildPaid(
+        'Platform Developer I',
+        200,
+        17150
+      );
+      cert.sections = sections(
+        new List<String>{
+          'Developer Fundamentals',
+          'Process Automation and Logic',
+          'User Interface',
+          'Testing, Debugging, and Deployment'
+        },
+        new List<Decimal>{ 75, 88, 87, 92 }
+      );
+      cert.timeTakenSeconds = 1385;
+      cert.examDurationMinutes = 105;
+      CertificationData saved = CertificationTestDataFactory.save(cert);
+
+      Assert.areEqual(4, saved.sections.size());
+      Assert.areEqual('Developer Fundamentals', saved.sections[0].name);
+      Assert.areEqual(75, saved.sections[0].score);
+      Assert.areEqual(
+        'Testing, Debugging, and Deployment',
+        saved.sections[3].name,
+        'Kept in exam order'
+      );
+      Assert.areEqual(85.5, saved.overallScore, 'Average of the sections');
+      Assert.areEqual(1385, saved.timeTakenSeconds);
+      Assert.areEqual(105, saved.examDurationMinutes);
+      Certification__c rec = [
+        SELECT Time_Taken__c
+        FROM Certification__c
+        WHERE Id = :saved.id
+      ];
+      Assert.areEqual('23 min 5 s', rec.Time_Taken__c);
+
+      // Sent again: replaced, not added to.
+      saved.sections = sections(
+        new List<String>{ 'User Interface', 'Performance' },
+        new List<Decimal>{ 90, 80.6 }
+      );
+      CertificationData replaced = CertificationService.saveCertification(
+        saved
+      );
+      Assert.areEqual(2, replaced.sections.size());
+      Assert.areEqual(81, replaced.sections[1].score, 'Rounded to a whole %');
+      Assert.areEqual(85.5, replaced.overallScore);
+
+      // Not sent: left alone.
+      replaced.sections = null;
+      replaced.level = 'Advanced';
+      Assert.areEqual(
+        2,
+        CertificationService.saveCertification(replaced).sections.size()
+      );
+
+      // Empty: removed.
+      replaced.sections = new List<CertificationData.SectionScore>();
+      CertificationData cleared = CertificationService.saveCertification(
+        replaced
+      );
+      Assert.isTrue(cleared.sections.isEmpty());
+      Assert.isNull(cleared.overallScore, 'No sections, no overall score');
+    }
+  }
+
+  @IsTest
+  static void examScoreRejectsBadSectionsAndTimes() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData cert = CertificationTestDataFactory.buildFree('Admin');
+      cert.sections = sections(
+        new List<String>{ ' ' },
+        new List<Decimal>{ 90 }
+      );
+      assertRejected(cert, 'Give every section a name.');
+
+      cert.sections = sections(
+        new List<String>{ 'User Interface', 'user interface ' },
+        new List<Decimal>{ 90, 80 }
+      );
+      assertRejected(cert, 'The section "user interface" is listed twice.');
+
+      cert.sections = sections(
+        new List<String>{ 'Performance' },
+        new List<Decimal>{ 101 }
+      );
+      assertRejected(cert, 'Enter a score from 0 to 100 for "Performance".');
+
+      cert.sections = sections(
+        new List<String>{ 'Performance' },
+        new List<Decimal>{ null }
+      );
+      assertRejected(cert, 'Enter a score from 0 to 100 for "Performance".');
+
+      cert.sections = sections(
+        new List<String>{ 'x'.repeat(81) },
+        new List<Decimal>{ 50 }
+      );
+      assertRejected(cert, 'Keep section names to 80 characters or fewer.');
+
+      List<String> names = new List<String>();
+      List<Decimal> scores = new List<Decimal>();
+      for (Integer i = 0; i <= CertificationService.MAX_SECTIONS; i++) {
+        names.add('Section ' + i);
+        scores.add(50);
+      }
+      cert.sections = sections(names, scores);
+      assertRejected(cert, 'Keep the exam score to 20 sections or fewer.');
+
+      cert.sections = null;
+      cert.examDurationMinutes = 0;
+      assertRejected(cert, 'Enter the exam length in minutes (1 to 600).');
+      cert.examDurationMinutes = 105;
+      cert.timeTakenSeconds = 0;
+      assertRejected(
+        cert,
+        'Enter the time you took (more than 0), or leave it empty.'
+      );
+      cert.timeTakenSeconds = 105 * 60 + 1;
+      assertRejected(
+        cert,
+        'The time you took cannot be longer than the exam length.'
+      );
+      Assert.isTrue(CertificationService.getCertifications().isEmpty());
+    }
+  }
+
+  @IsTest
+  static void toDoCertificationKeepsNoExamScore() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData cert = CertificationTestDataFactory.buildFree('Admin');
+      cert.sections = sections(
+        new List<String>{ 'Configuration and Setup' },
+        new List<Decimal>{ 91 }
+      );
+      cert.timeTakenSeconds = 600;
+      cert.examDurationMinutes = 105;
+      CertificationData saved = CertificationTestDataFactory.save(cert);
+      Assert.areEqual(1, saved.sections.size());
+
+      // Moved back to the To-do list: not taken, so no score or times.
+      saved.planned = true;
+      saved.earnedOn = null;
+      CertificationData todo = CertificationService.saveCertification(saved);
+      Assert.isTrue(todo.sections.isEmpty());
+      Assert.isNull(todo.overallScore);
+      Assert.isNull(todo.timeTakenSeconds);
+      Assert.isNull(todo.examDurationMinutes);
+      Assert.areEqual(
+        0,
+        [SELECT COUNT() FROM Exam_Section_Score__c],
+        'Section records are deleted'
+      );
+    }
+  }
+
+  @IsTest
+  static void validationRulesGuardTheExamScore() {
+    System.runAs(CertificationTestDataFactory.getTrackerUser()) {
+      CertificationData saved = CertificationTestDataFactory.save(
+        CertificationTestDataFactory.buildFree('Admin')
+      );
+      try {
+        insert as user new Exam_Section_Score__c(
+          Certification__c = saved.id,
+          Name = 'Performance',
+          Score__c = 120
+        );
+        Assert.fail('A score above 100% should be blocked');
+      } catch (DmlException e) {
+        Assert.isTrue(
+          e.getDmlMessage(0).contains('from 0% to 100%'),
+          'Unexpected message: ' + e.getDmlMessage(0)
+        );
+      }
+
+      Certification__c tooLong = CertificationTestDataFactory.buildFree('Cert')
+        .toRecord();
+      tooLong.Exam_Duration_Minutes__c = 105;
+      tooLong.Time_Taken_Seconds__c = 105 * 60 + 1;
+      assertRuleFails(tooLong, 'within the exam length');
+
+      Certification__c fine = CertificationTestDataFactory.buildFree('Cert')
+        .toRecord();
+      insert as user fine; // no times at all is fine
+      Assert.isNotNull(fine.Id);
+    }
+  }
+
+  private static List<CertificationData.SectionScore> sections(
+    List<String> names,
+    List<Decimal> scores
+  ) {
+    List<CertificationData.SectionScore> result = new List<CertificationData.SectionScore>();
+    for (Integer i = 0; i < names.size(); i++) {
+      result.add(new CertificationData.SectionScore(names[i], scores[i]));
+    }
+    return result;
+  }
+
   private static void assertRuleFails(Certification__c rec, String fragment) {
     try {
       insert as user rec;
