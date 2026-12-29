@@ -1,0 +1,175 @@
+<template>
+  <article class="shell">
+    <header class="header">
+      <div>
+        <template lwc:if={cardTitle}>
+          <h2 class="header__title">{cardTitle}</h2>
+        </template>
+        <p class="header__sub" data-id="updated">{updatedLabel}</p>
+      </div>
+      <button
+        class="glass glass_primary"
+        data-id="refresh"
+        disabled={isBusy}
+        onclick={handleRefresh}
+      >
+        <lightning-icon
+          icon-name="utility:refresh"
+          size="x-small"
+          variant="inverse"
+        ></lightning-icon>
+        {refreshLabel}
+      </button>
+    </header>
+
+    <template lwc:if={error}>
+      <div class="alert" role="alert">{error}</div>
+    </template>
+    <template lwc:if={isLoading}>
+      <lightning-spinner
+        alternative-text="Loading"
+        size="small"
+        variant="inverse"
+      ></lightning-spinner>
+    </template>
+
+    <template lwc:if={latest}>
+      <div class="cards">
+        <section class="card" aria-label="Latest rate">
+          <div class="card__head">
+            <h3 class="card__title">1 US dollar</h3>
+            <span class="pill">Indicative</span>
+          </div>
+          <p class="rate" data-id="rate">{latestRate}</p>
+          <template lwc:if={change}>
+            <p class="change" data-id="change">
+              <strong class={change.className}>{change.text}</strong>
+              {change.since}
+            </p>
+          </template>
+          <p class="card__note" data-id="rate-date">{latestDate}</p>
+        </section>
+
+        <section class="card" aria-label="Converter">
+          <h3 class="card__title">Converter</h3>
+          <div class="converter">
+            <label class="field">
+              <span class="field__label">US dollars ($)</span>
+              <input
+                class="field__input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                data-side="usd"
+                value={usdText}
+                oninput={handleAmount}
+              />
+            </label>
+            <span class="converter__equals" aria-hidden="true">=</span>
+            <label class="field">
+              <span class="field__label">Indian rupees (₹)</span>
+              <input
+                class="field__input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                data-side="inr"
+                value={inrText}
+                oninput={handleAmount}
+              />
+            </label>
+          </div>
+          <p class="card__error" role="status">{converterError}</p>
+        </section>
+      </div>
+
+      <section class="card" aria-label="Trend">
+        <div class="card__head">
+          <h3 class="card__title">Trend</h3>
+          <div class="segments" role="group" aria-label="Period">
+            <template for:each={rangeOptions} for:item="o">
+              <button
+                key={o.value}
+                type="button"
+                class="segment"
+                data-range={o.value}
+                aria-pressed={o.pressed}
+                onclick={handleRange}
+              >
+                {o.label}
+              </button>
+            </template>
+          </div>
+        </div>
+        <p class="card__sub" data-id="trend-note">{trendNote}</p>
+        <template lwc:if={chart}>
+          <div class="chart">
+            <template for:each={chart.ticks} for:item="t">
+              <div key={t.key} class="gridline" style={t.style}>
+                <span class="gridline__label">{t.label}</span>
+              </div>
+            </template>
+            <svg
+              class="chart__svg"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path class="chart__line" d={chart.path}></path>
+            </svg>
+            <span class="dot" style={chart.endStyle}></span>
+            <template lwc:if={tip}>
+              <span class="crosshair" style={tip.lineStyle}></span>
+              <span class="dot" style={tip.dotStyle}></span>
+            </template>
+            <div class="chart__dates" aria-hidden="true">
+              <span>{chart.firstDate}</span>
+              <span>{chart.lastDate}</span>
+            </div>
+            <div
+              class="chart__hit"
+              tabindex="0"
+              role="img"
+              aria-label={chart.summary}
+              onpointermove={handlePointerMove}
+              onpointerdown={handlePointerMove}
+              onpointerleave={handleChartLeave}
+              onfocus={handleChartFocus}
+              onblur={handleChartLeave}
+              onkeydown={handleChartKey}
+            ></div>
+            <template lwc:if={tip}>
+              <div class={tip.className} style={tip.lineStyle} role="status">
+                <strong>{tip.rate}</strong>
+                <span>{tip.date}</span>
+                <span>{tip.change}</span>
+              </div>
+            </template>
+          </div>
+        </template>
+        <template lwc:else>
+          <p class="note">{noChartText}</p>
+        </template>
+      </section>
+
+      <p class="footnote">
+        Indicative daily rate from
+        <a href="https://frankfurter.dev" target="_blank" rel="noopener"
+          >Frankfurter</a
+        >. Monthly averages are from the US Federal Reserve. No new rate on
+        weekends and bank holidays. Banks and cards add their own markup. For
+        the official Indian rate, see
+        <a href="https://www.rbi.org.in" target="_blank" rel="noopener"
+          >rbi.org.in</a
+        >.
+      </p>
+    </template>
+    <template lwc:elseif={showEmptyState}>
+      <div class="empty" data-id="empty">
+        <p class="empty__icon" aria-hidden="true">💱</p>
+        <p class="empty__title">No rates yet</p>
+        <p>Choose Refresh now to load the last year of rates.</p>
+      </div>
+    </template>
+  </article>
+</template>
