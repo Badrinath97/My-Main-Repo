@@ -17,6 +17,26 @@ const PRODUCTS = {
   Platform: "148, 163, 255",
   Service: "244, 114, 152"
 };
+/**
+ * Every Trailblazer rank, lowest first: [name, badges, points]. Trailhead only
+ * shares the current and next rank, so update this if Salesforce changes them.
+ */
+const RANKS = [
+  ["Scout", 0, 0],
+  ["Hiker", 1, 200],
+  ["Explorer", 5, 3000],
+  ["Adventurer", 10, 9000],
+  ["Mountaineer", 25, 18000],
+  ["Expeditioner", 50, 35000],
+  ["Ranger", 100, 50000],
+  ["Double Star Ranger", 200, 100000],
+  ["Triple Star Ranger", 300, 150000],
+  ["Four Star Ranger", 400, 200000],
+  ["Five Star Ranger", 500, 250000],
+  ["All Star Ranger", 600, 300000]
+];
+const RANK_IMAGES =
+  "https://res.cloudinary.com/trailhead/image/upload/public-trailhead/assets/images/ranks/";
 const FALLBACK = "161, 161, 170";
 
 export function typeLabel(type) {
@@ -31,6 +51,20 @@ export function typeLabel(type) {
 export function toneStyle(value) {
   const rgb = TYPES[value]?.rgb || PRODUCTS[value] || FALLBACK;
   return `--tone-rgb:${rgb};--tone-text:rgb(${rgb})`;
+}
+
+/** All ranks, each marked as reached and / or current for the given rank. */
+export function rankLadder(currentRank) {
+  const current = RANKS.findIndex(([name]) => name === currentRank);
+  return RANKS.map(([name, badges, points], index) => ({
+    name,
+    badges,
+    points,
+    imageUrl: `${RANK_IMAGES}${name.toLowerCase().replaceAll(" ", "-")}.png`,
+    isRanger: name.endsWith("Ranger"),
+    isReached: index <= current,
+    isCurrent: index === current
+  }));
 }
 
 /** 74575 -> "74,575"; no value is 0. */

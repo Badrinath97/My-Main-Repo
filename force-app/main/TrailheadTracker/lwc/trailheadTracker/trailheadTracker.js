@@ -8,6 +8,7 @@ import {
   formatNumber,
   isStale,
   percentOf,
+  rankLadder,
   reduceErrors,
   sortByDate,
   toneStyle,
@@ -73,6 +74,7 @@ export default class TrailheadTracker extends LightningElement {
   productFilter = "";
   certSort = "newest";
   shownCount = PAGE_SIZE;
+  isRankGuideOpen = false;
   /** Image links that failed to load. */
   brokenImages = {};
 
@@ -165,6 +167,28 @@ export default class TrailheadTracker extends LightningElement {
     this.certSort = event.currentTarget.dataset.value;
   }
 
+  async handleRankGuideToggle() {
+    this.isRankGuideOpen = !this.isRankGuideOpen;
+    if (this.isRankGuideOpen) {
+      // Focus moves in, so that leaving the guide in any way closes it.
+      await Promise.resolve();
+      this.template.querySelector('[data-id="rank-guide"]')?.focus();
+    }
+  }
+
+  handleRankGuideFocusOut(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      this.isRankGuideOpen = false;
+    }
+  }
+
+  handleRankGuideKey(event) {
+    if (event.key === "Escape" && this.isRankGuideOpen) {
+      this.template.querySelector('[data-id="rank-info"]').focus();
+      this.isRankGuideOpen = false;
+    }
+  }
+
   handleShowMore() {
     this.shownCount += PAGE_SIZE;
   }
@@ -210,6 +234,39 @@ export default class TrailheadTracker extends LightningElement {
 
   get rankImage() {
     return this.imageOf(this.profile.rankImageUrl);
+  }
+
+  get rankGuideExpanded() {
+    return String(this.isRankGuideOpen);
+  }
+
+  /** The rank guide's two columns. */
+  get rankGroups() {
+    const ranks = rankLadder(this.profile.rank).map((r) => ({
+      ...r,
+      image: this.imageOf(r.imageUrl),
+      needs: `${formatNumber(r.badges)} ${r.badges === 1 ? "badge" : "badges"} · ${formatNumber(r.points)} points`,
+      showTick: r.isReached && !r.isCurrent,
+      className: [
+        "step",
+        r.isReached ? "step_reached" : "",
+        r.isCurrent ? "step_current" : ""
+      ]
+        .join(" ")
+        .trim()
+    }));
+    return [
+      {
+        title: "Getting started",
+        className: "ladder ladder_green",
+        ranks: ranks.filter((r) => !r.isRanger)
+      },
+      {
+        title: "Ranger ranks",
+        className: "ladder ladder_pink",
+        ranks: ranks.filter((r) => r.isRanger)
+      }
+    ];
   }
 
   get nextRankLabel() {

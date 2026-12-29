@@ -95,7 +95,78 @@
           />
         </template>
         <div class="rank__body">
-          <p class="rank__name" data-id="rank">{profile.rank}</p>
+          <div
+            class="rank__heading"
+            onfocusout={handleRankGuideFocusOut}
+            onkeydown={handleRankGuideKey}
+          >
+            <p class="rank__name" data-id="rank">{profile.rank}</p>
+            <button
+              type="button"
+              class="info"
+              title="See all ranks"
+              aria-label="See all ranks"
+              aria-haspopup="dialog"
+              aria-expanded={rankGuideExpanded}
+              data-id="rank-info"
+              onclick={handleRankGuideToggle}
+            >
+              i
+            </button>
+            <template lwc:if={isRankGuideOpen}>
+              <div
+                class="guide"
+                role="dialog"
+                aria-label="Trailblazer ranks"
+                tabindex="-1"
+                data-id="rank-guide"
+              >
+                <p class="guide__title">Trailblazer ranks</p>
+                <p class="guide__intro">
+                  You need both the badges and the points to reach a rank.
+                </p>
+                <div class="guide__groups">
+                  <template for:each={rankGroups} for:item="group">
+                    <section key={group.title} class={group.className}>
+                      <h4 class="ladder__title">{group.title}</h4>
+                      <ol>
+                        <template for:each={group.ranks} for:item="r">
+                          <li
+                            key={r.name}
+                            class={r.className}
+                            data-id="rank-step"
+                          >
+                            <template lwc:if={r.image}>
+                              <img
+                                class="step__img"
+                                src={r.image}
+                                alt=""
+                                data-url={r.image}
+                                onerror={handleImageError}
+                              />
+                            </template>
+                            <div class="step__text">
+                              <p class="step__name">{r.name}</p>
+                              <p class="step__needs">{r.needs}</p>
+                            </div>
+                            <template lwc:if={r.isCurrent}>
+                              <span class="step__here">You are here</span>
+                            </template>
+                            <template lwc:if={r.showTick}>
+                              <span class="step__tick"
+                                ><span aria-hidden="true">✓</span
+                                ><span class="assistive">Reached</span></span
+                              >
+                            </template>
+                          </li>
+                        </template>
+                      </ol>
+                    </section>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
           <p class="rank__next" data-id="next-rank">{nextRankLabel}</p>
           <template lwc:if={hasGoals}>
             <ul class="goals">

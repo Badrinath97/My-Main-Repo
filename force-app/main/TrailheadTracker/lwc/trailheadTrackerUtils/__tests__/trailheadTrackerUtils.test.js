@@ -3,6 +3,7 @@ import {
   formatNumber,
   isStale,
   percentOf,
+  rankLadder,
   reduceErrors,
   sortByDate,
   toneStyle,
@@ -23,6 +24,18 @@ describe("c-trailhead-tracker-utils", () => {
     expect(percentOf(74575, 100000)).toBe(74);
     expect(percentOf(300, 200)).toBe(100);
     expect(percentOf(5, 0)).toBe(0);
+  });
+
+  it("marks the ranks up to the current one as reached", () => {
+    const ladder = rankLadder("Ranger");
+    expect(ladder).toHaveLength(12);
+    expect(ladder.filter((r) => r.isReached)).toHaveLength(7);
+    expect(ladder.filter((r) => r.isCurrent).map((r) => r.name)).toEqual([
+      "Ranger"
+    ]);
+    expect(ladder[7]).toMatchObject({ badges: 200, points: 100000 });
+    expect(ladder[7].imageUrl).toMatch(/\/double-star-ranger\.png$/);
+    expect(rankLadder("New rank").some((r) => r.isReached)).toBe(false);
   });
 
   it("counts items per value, most first, then by name", () => {

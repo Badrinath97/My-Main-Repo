@@ -39,6 +39,8 @@ To stop the hourly sync, delete **Trailhead sync** in **Setup → Scheduled Jobs
 
 The same layers as the other trackers, in `force-app/main/TrailheadTracker`: the `trailheadTracker` LWC calls `TrailheadTrackerController`, which passes each call to `TrailheadSyncService`. That reads Trailhead through `TrailheadApi` and Salesforce through `TrailheadSelector`. `TrailheadSyncJob` runs the same sync on a schedule.
 
+**Rank guide:** the list behind the **i** next to your rank is `RANKS` in `trailheadTrackerUtils`. Trailhead only shares your current and next rank, so update it there if Salesforce changes the ranks.
+
 **Images:** Lightning only shows images from trusted sites. If a badge shows 🏅 instead of its image, add the image's site in **Setup → Trusted URLs** with **img-src** ticked.
 
 ## Tests

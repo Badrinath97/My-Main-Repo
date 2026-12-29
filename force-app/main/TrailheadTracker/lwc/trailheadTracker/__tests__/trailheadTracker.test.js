@@ -121,6 +121,38 @@ describe("c-trailhead-tracker", () => {
     expect(byId(el, "next-rank").textContent).toContain("highest rank");
   });
 
+  it("opens the rank guide and closes it again", async () => {
+    getProfile.mockResolvedValue(profile());
+    const el = await mount();
+    const info = byId(el, "rank-info");
+    expect(byId(el, "rank-guide")).toBeNull();
+
+    info.click();
+    await flush();
+    const steps = allById(el, "rank-step").map((s) => s.textContent);
+    expect(steps).toHaveLength(12);
+    expect(steps[1]).toContain("1 badge · 200 points");
+    expect(steps[5]).toContain("Reached");
+    expect(steps[6]).toContain("100 badges · 50,000 points");
+    expect(steps[6]).toContain("You are here");
+    expect(steps[7]).not.toContain("Reached");
+    expect(info.getAttribute("aria-expanded")).toBe("true");
+
+    byId(el, "rank-guide").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+    await flush();
+    expect(byId(el, "rank-guide")).toBeNull();
+
+    info.click();
+    await flush();
+    byId(el, "rank-guide").dispatchEvent(
+      new FocusEvent("focusout", { bubbles: true, relatedTarget: null })
+    );
+    await flush();
+    expect(byId(el, "rank-guide")).toBeNull();
+  });
+
   it("gives the relative time a timestamp, not text", async () => {
     getProfile.mockResolvedValue(profile());
     const el = await mount();
