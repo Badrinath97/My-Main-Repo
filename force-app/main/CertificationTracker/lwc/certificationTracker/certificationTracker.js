@@ -91,7 +91,9 @@ const NEW_FOR_DAYS = 30;
  * - Click a card to open its details window (certificationDetails): every
  *   field entered, with the dollar price, rupees spent, rate and whether it
  *   was reimbursed, plus Edit, Mark as earned and Delete.
- * - Sorted by date, the cards are grouped by year, like a timeline.
+ * - Year tabs (Earned): All, then one tab per year with its count. All
+ *   shows every certification (grouped by year when sorted by date); a
+ *   year shows only that year's, so there is no long scroll.
  * - Cards or a compact list (the choice is remembered in this browser).
  *   Edit, Mark as earned (To-do) and Delete are in the details window.
  * - Dark "glossy matte black" theme shared with the Age Tracker: each
@@ -121,6 +123,8 @@ export default class CertificationTracker extends LightningElement {
   todoSort = "soonest";
   /** 'earned' | 'todo' */
   tab = "earned";
+  /** The year tab chosen on the Earned list ('' = All). */
+  yearFilter = "";
   view = "cards";
   _firstLoad = true;
   isLoading = false;
@@ -268,7 +272,15 @@ export default class CertificationTracker extends LightningElement {
     });
   }
 
+  /** The cards shown: the matching ones, narrowed to the chosen year. */
   get visibleCards() {
+    const year = this.activeYear;
+    const list = this.matchingCards;
+    return year ? list.filter((c) => String(c.year) === year) : list;
+  }
+
+  /** The cards that match the search, filters and sort (any year). */
+  get matchingCards() {
     const term = this.searchTerm.trim().toLowerCase();
     const matches = (c) =>
       !term ||
@@ -324,6 +336,7 @@ export default class CertificationTracker extends LightningElement {
     const cards = this.visibleCards;
     if (
       this.isTodoTab ||
+      this.activeYear || // one year: its tab already says which
       (this.sortBy !== "newest" && this.sortBy !== "oldest")
     ) {
       return [{ key: "all", hasHeading: false, cards }];
@@ -555,6 +568,50 @@ export default class CertificationTracker extends LightningElement {
     });
   }
 
+  /** The years of the earned certifications, newest first ("Oldest": oldest first). */
+  get years() {
+    if (this.isTodoTab) {
+      return [];
+    }
+    const years = [...new Set(this.cards.map((c) => c.year).filter(Boolean))];
+    return years.sort((a, b) => (this.sortBy === "oldest" ? a - b : b - a));
+  }
+
+  /** The chosen year, or '' for All (also when that year has gone). */
+  get activeYear() {
+    return this.years.some((y) => String(y) === this.yearFilter)
+      ? this.yearFilter
+      : "";
+  }
+
+  /** Only worth showing when there is more than one year. */
+  get showYearTabs() {
+    return this.years.length > 1;
+  }
+
+  /** "All", then one tab per year; counts follow the search and filters. */
+  get yearTabs() {
+    const matching = this.matchingCards;
+    const active = this.activeYear;
+    const tab = (value, label, count) => {
+      const on = active === value;
+      return {
+        key: value || "all",
+        value,
+        label,
+        count,
+        pressed: String(on),
+        className: on ? "year year_on" : "year"
+      };
+    };
+    return [
+      tab("", "All", matching.length),
+      ...this.years.map((y) =>
+        tab(String(y), String(y), matching.filter((c) => c.year === y).length)
+      )
+    ];
+  }
+
   get tabButtons() {
     return TABS.map((t) => {
       const active = this.tab === t.value;
@@ -680,7 +737,13 @@ export default class CertificationTracker extends LightningElement {
   /** Earned / To-do. Filters start fresh: each list has its own platforms. */
   handleTab(event) {
     this.tab = event.currentTarget.dataset.tab;
+    this.yearFilter = "";
     this.handleClearFilters();
+  }
+
+  /** A year tab: only that year's certifications ('' = All). */
+  handleYear(event) {
+    this.yearFilter = event.currentTarget.dataset.year || "";
   }
 
   handleView(event) {

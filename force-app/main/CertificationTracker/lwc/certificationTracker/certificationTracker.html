@@ -205,6 +205,26 @@
       ></lightning-spinner>
     </template>
 
+    <!-- Year tabs: All, or one year at a time (no long scroll). -->
+    <template lwc:if={showYearTabs}>
+      <div class="years" role="group" aria-label="Year" data-id="years">
+        <template for:each={yearTabs} for:item="y">
+          <button
+            key={y.key}
+            type="button"
+            class={y.className}
+            aria-pressed={y.pressed}
+            data-year={y.value}
+            data-id="year-tab"
+            onclick={handleYear}
+          >
+            <span class="year__label">{y.label}</span>
+            <span class="year__count">{y.count}</span>
+          </button>
+        </template>
+      </div>
+    </template>
+
     <template lwc:if={hasVisibleCards}>
       <template for:each={groups} for:item="g">
         <section key={g.key} class="group">

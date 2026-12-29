@@ -1296,3 +1296,89 @@ button:focus-visible,
   justify-content: flex-end;
   gap: 0.4rem;
 }
+
+/* ------------------------------------------------------------ year tabs */
+
+/*
+ * All / 2026 / 2025 ...: the year headings as tabs on one line, with the
+ * count beside each. The chosen year is lit and underlined in violet.
+ * Scrolls sideways when there are many years.
+ */
+.years {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.125rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.year {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  flex: none;
+  padding: 0.5rem 0.9rem 0.7rem;
+  border: 0;
+  border-radius: 0.625rem 0.625rem 0 0;
+  background: transparent;
+  color: var(--ink-soft);
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.year:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.year__label {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.year__count {
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.year_on {
+  color: #fff;
+}
+
+.year_on .year__count {
+  background: rgba(var(--violet-rgb), 0.3);
+  color: #fff;
+}
+
+.year_on::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--violet-rgb), 0.9),
+    rgba(var(--accent-rgb), 0.9)
+  );
+  box-shadow: 0 0 12px rgba(var(--violet-rgb), 0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year {
+    transition: none;
+  }
+}

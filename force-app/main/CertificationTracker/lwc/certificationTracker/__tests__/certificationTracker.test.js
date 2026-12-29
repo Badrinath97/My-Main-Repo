@@ -229,6 +229,81 @@ describe("c-certification-tracker", () => {
     expect(names(el).length).toBe(3);
   });
 
+  describe("year tabs", () => {
+    const yearTabs = (el) =>
+      $$(el, '[data-id="year-tab"]').map(
+        (t) =>
+          `${t.querySelector(".year__label").textContent} (${t.querySelector(".year__count").textContent})`
+      );
+    const pickYear = async (el, year) => {
+      $$(el, '[data-id="year-tab"]')
+        .find((t) => t.dataset.year === year)
+        .click();
+      await flush();
+    };
+
+    it("offers All and one tab per year, newest first", async () => {
+      const el = mount();
+      await flush();
+      expect(yearTabs(el)).toEqual(["All (3)", "2026 (2)", "2025 (1)"]);
+      const all = $(el, '[data-id="year-tab"]');
+      expect(all.getAttribute("aria-pressed")).toBe("true");
+      // All: every year, grouped by year as before.
+      expect($$(el, ".group__year").length).toBe(2);
+    });
+
+    it("shows only the chosen year, without a heading", async () => {
+      const el = mount();
+      await flush();
+      await pickYear(el, "2025");
+      expect(names(el)).toEqual(["Platform Developer I"]);
+      expect($(el, ".group__year")).toBeNull();
+      expect($(el, '[data-id="count"]').textContent).toBe(
+        "1 of 3 certifications"
+      );
+      await pickYear(el, "2026");
+      expect(names(el)).toEqual(["AI Associate", "Cloud Practitioner"]);
+      await pickYear(el, "");
+      expect(names(el)).toHaveLength(3);
+    });
+
+    it("counts what the filters leave and keeps the year through a sort", async () => {
+      const el = mount();
+      await flush();
+      setValue($(el, '[data-id="cost-filter"]'), "Paid", "change");
+      await flush();
+      expect(yearTabs(el)).toEqual(["All (2)", "2026 (1)", "2025 (1)"]);
+      await pickYear(el, "2026");
+      $$(el, '[data-id="sort"]')
+        .find((b) => b.dataset.sort === "oldest")
+        .click();
+      await flush();
+      expect(yearTabs(el)).toEqual(["All (2)", "2025 (1)", "2026 (1)"]);
+      expect(names(el)).toEqual(["Cloud Practitioner"]);
+    });
+
+    it("is hidden on the To-do list and with a single year", async () => {
+      const el = mount();
+      await flush();
+      await pickYear(el, "2025");
+      $$(el, '[data-id="tab"]')
+        .find((b) => b.dataset.tab === "todo")
+        .click();
+      await flush();
+      expect($(el, '[data-id="years"]')).toBeNull();
+      $$(el, '[data-id="tab"]')
+        .find((b) => b.dataset.tab === "earned")
+        .click();
+      await flush();
+      expect(names(el)).toHaveLength(3); // back to All
+
+      getCertifications.mockResolvedValue([CERTS[1], CERTS[2]]);
+      const single = mount();
+      await flush();
+      expect($(single, '[data-id="years"]')).toBeNull();
+    });
+  });
+
   it("sorts by highest cost without year headings", async () => {
     const el = mount({ defaultSort: "cost" });
     await flush();
