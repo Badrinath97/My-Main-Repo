@@ -70,3 +70,35 @@ describe("c-expense-year-view", () => {
     ]);
   });
 });
+
+describe("c-expense-year-view tiles and empty months", () => {
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+  });
+
+  it("adds hints to the year tiles and dims months without data", () => {
+    const element = createElement("c-expense-year-view", {
+      is: ExpenseYearView
+    });
+    Object.assign(element, { yearData: yearData(), currencyCode: "USD" });
+    document.body.appendChild(element);
+
+    const hints = [...element.shadowRoot.querySelectorAll(".total-hint")].map(
+      (h) => h.textContent
+    );
+    expect(hints).toEqual([
+      "$50,000 / month on average",
+      "Credit cards included",
+      "10% of income",
+      "50% of income"
+    ]);
+    const rows = element.shadowRoot.querySelectorAll("button.table-row");
+    expect(rows[0].className).toContain("table-row_empty");
+    expect(rows[8].className).not.toContain("table-row_empty");
+    expect(element.shadowRoot.querySelectorAll(".column")[8].title).toContain(
+      "Left over $25,000"
+    );
+  });
+});

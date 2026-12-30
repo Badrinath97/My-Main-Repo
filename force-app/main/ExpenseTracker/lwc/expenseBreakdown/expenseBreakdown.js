@@ -19,6 +19,8 @@ const DEFAULT_MAX_ITEMS = 6;
  */
 export default class ExpenseBreakdown extends LightningElement {
   @api title;
+  /** Optional note under the title, e.g. "All spending, credit cards included". */
+  @api subtitle;
   @api iconName = "utility:chart";
   /** ExpenseSummaryData.Bucket[] */
   @api buckets = [];

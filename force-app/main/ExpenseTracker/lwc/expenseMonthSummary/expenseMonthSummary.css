@@ -126,6 +126,12 @@
   white-space: nowrap;
 }
 
+/* Two classes so it beats .tile-value's own colour above: a negative Left
+   over must read red, not white. */
+.tile-value.amount_negative {
+  color: var(--x-spent);
+}
+
 .tile-hint {
   color: var(--x-ink-faint);
   font-size: 0.75rem;

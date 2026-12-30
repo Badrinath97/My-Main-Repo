@@ -82,7 +82,9 @@ export default class ExpenseMonthSummary extends LightningElement {
         barStyle: barStyle(budgetPercent),
         barClass: `fill ${budgetPercent > 100 ? "fill_over" : budgetPercent > 80 ? "fill_warn" : "fill_ok"}`,
         barLabel: `${formatPercent(budgetPercent)} of ${money(budget)} budget`,
-        barPercent: Math.round(clampPercent(budgetPercent))
+        barPercent: Math.round(clampPercent(budgetPercent)),
+        explain:
+          "Spending paid by UPI, cash, bank etc. Credit card spending is on its own tile"
       },
       {
         key: FOCUS.SAVED,
@@ -126,20 +128,31 @@ export default class ExpenseMonthSummary extends LightningElement {
         label: "On credit cards",
         iconName: "utility:identity",
         value: money(s.creditSpent),
-        hint: "Paid by credit"
+        hint: "Paid by credit",
+        explain: "Not in Spent, but still deducted from Left over"
       },
       // Left over has no focus of its own: clicking it clears the quick filter.
+      // The hint says how the month went (share of income kept, or how far
+      // over), which a bare transaction count could not; the count moves to
+      // the second row.
       {
         key: "",
         label: "Left over",
         iconName: "utility:currency",
         value: money(net),
-        hint: `${s.transactionCount || 0} transactions`,
+        hint: this.netHint(net, Number(s.income) || 0, money),
+        subHint: `${s.transactionCount || 0} transactions`,
         valueClass: net < 0 ? "tile-value amount_negative" : "tile-value",
-        isNet: true
+        isNet: true,
+        explain: this.netExplain()
       }
     ].map((tile) => {
       const active = Boolean(tile.key) && tile.key === this.activeFocus;
+      const action = tile.isNet
+        ? "Click to show everything"
+        : active
+          ? `Showing ${tile.label.toLowerCase()} only - click to show everything`
+          : `Click to show ${tile.label.toLowerCase()} only`;
       return {
         ...tile,
         valueClass: tile.valueClass || "tile-value",
@@ -147,11 +160,10 @@ export default class ExpenseMonthSummary extends LightningElement {
         className: `tile glass tile_${tile.cssKey || tile.key || "net"}${active ? " tile_active" : ""}`,
         style: tile.style || "",
         pressed: active ? "true" : "false",
-        title: tile.isNet
-          ? "Show everything"
-          : active
-            ? `Showing ${tile.label.toLowerCase()} only - click to show everything`
-            : `Show ${tile.label.toLowerCase()} only`
+        // Tooltip: what the figure includes (if it needs saying), then what a
+        // click does - the totals deliberately differ (e.g. Spent leaves out
+        // credit, Left over does not), so the tile explains itself on hover.
+        title: tile.explain ? `${tile.explain}.\n${action}` : action
       };
     });
   }
@@ -201,6 +213,25 @@ export default class ExpenseMonthSummary extends LightningElement {
       .map((t) => t.label)
       .join(" & ");
     return `${money(salary - setAside)} after ${names}`;
+  }
+
+  /**
+   * "42% of income left" or "₹5,226.46 more out than in". Without income the
+   * percentage means nothing, so only the overspend case is described.
+   */
+  netHint(net, income, money) {
+    if (net < 0) {
+      return `${money(-net)} more out than in`;
+    }
+    return income > 0
+      ? `${formatPercent((net / income) * 100)} of income left`
+      : "No money in yet";
+  }
+
+  /** Tooltip spelling out the Left over formula, naming this instance's tiles. */
+  netExplain() {
+    const names = this.separateTiles.map((t) => t.label);
+    return `Income − all spending (credit cards included) − saved${names.length ? ` − ${names.join(" − ")}` : ""}`;
   }
 
   /** Tags shown as their own tiles (e.g. ['Bujji']). The container parses the App Builder string. */

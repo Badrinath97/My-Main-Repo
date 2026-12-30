@@ -67,19 +67,22 @@
           </template>
         </div>
         <div class={fields.transactionDate.className}>
-          <label class="label" for="date"
-            >Date<span class="req" aria-hidden="true">*</span></label
+          <!-- No for/id pairing: the input lives inside the picker's shadow
+               DOM, so the picker gets its accessible name from label. -->
+          <span class="label"
+            >Date<span class="req" aria-hidden="true">*</span></span
           >
-          <input
-            id="date"
-            class="input"
+          <!-- Dark calendar (the Media Tracker's mediaDatePicker, reused) instead
+               of the browser's date input: type DD-MM-YYYY or pick a day, with
+               month / year grids. Exposes value + change like an input, so
+               handleChange works unchanged. -->
+          <c-media-date-picker
             data-field="transactionDate"
-            type="date"
-            required
+            label="Transaction date"
             value={draft.transactionDate}
-            aria-invalid={fields.transactionDate.invalid}
+            invalid={fields.transactionDate.hasError}
             onchange={handleChange}
-          />
+          ></c-media-date-picker>
           <template lwc:if={fields.transactionDate.error}>
             <p class="error">{fields.transactionDate.error}</p>
           </template>

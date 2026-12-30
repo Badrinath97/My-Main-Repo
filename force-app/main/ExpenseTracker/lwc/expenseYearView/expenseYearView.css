@@ -9,11 +9,68 @@
   margin-bottom: 1rem;
 }
 
+/* Same look as the month tiles (expenseMonthSummary): one --tile-accent per
+   tile drives the top strip and the icon badge. */
 .total {
+  --tile-accent: var(--x-transfer);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
+  min-width: 0;
   padding: 0.875rem 1rem;
+  overflow: hidden;
+}
+
+.total::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--tile-accent);
+  opacity: 0.85;
+}
+
+.total_income {
+  --tile-accent: var(--x-income);
+}
+
+.total_spent {
+  --tile-accent: var(--x-spent);
+}
+
+.total_saved {
+  --tile-accent: var(--x-saved);
+}
+
+.total_separate {
+  --tile-accent: var(--x-separate);
+}
+
+.total_net {
+  --tile-accent: #38bdf8;
+}
+
+.total-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.total-icon {
+  --slds-c-icon-color-foreground-default: var(--tile-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tile-accent) 20%, transparent);
+}
+
+.total-hint {
+  color: var(--x-ink-faint);
+  font-size: 0.75rem;
 }
 
 .total-label {
@@ -25,7 +82,29 @@
 }
 
 .total-value {
-  font-size: 1.25rem;
+  color: var(--x-ink);
+  font-size: 1.375rem;
+  font-weight: 800;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Two classes beat .total-value's colour, keeping the per-kind colours. */
+.total-value.amount_income {
+  color: var(--x-income);
+}
+
+.total-value.amount_saved {
+  color: var(--x-saved);
+}
+
+.total-value.amount_separate {
+  color: var(--x-separate);
+}
+
+.total-value.amount_negative {
+  color: var(--x-spent);
 }
 
 .chart,
@@ -176,6 +255,17 @@ button.table-row:hover,
 button.table-row:focus-visible {
   outline: 2px solid rgba(167, 139, 250, 0.9);
   outline-offset: 1px;
+}
+
+/* Months with nothing recorded fade back so the real months stand out;
+   full strength again on hover since they still open the month. */
+.table-row_empty {
+  opacity: 0.4;
+}
+
+button.table-row_empty:hover,
+button.table-row_empty:focus-visible {
+  opacity: 1;
 }
 
 .table-head {

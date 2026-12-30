@@ -251,3 +251,44 @@ describe("c-expense-month-summary", () => {
     });
   });
 });
+
+describe("c-expense-month-summary left over", () => {
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+  });
+
+  const netHints = (element) =>
+    [...element.shadowRoot.querySelectorAll(".tile_net .tile-hint")].map(
+      (h) => h.textContent
+    );
+
+  it("says how far over the month went, then the transaction count", () => {
+    expect(netHints(render())).toEqual([
+      "$5,708.82 more out than in",
+      "4 transactions"
+    ]);
+  });
+
+  it("shows the share of income left when positive", () => {
+    const element = render({ summary: { ...SUMMARY, income: 1000, net: 420 } });
+    expect(netHints(element)[0]).toBe("42% of income left");
+  });
+
+  it("explains on hover what Left over and Spent include", () => {
+    const element = render({
+      summary: {
+        ...SUMMARY,
+        separateTiles: [{ key: "Home-Salary", label: "Home-Salary", amount: 1 }]
+      }
+    });
+    const net = element.shadowRoot.querySelector(".tile_net").title;
+    expect(net).toContain("credit cards included");
+    expect(net).toContain("− Home-Salary");
+    expect(net).toContain("Click to show everything");
+    expect(element.shadowRoot.querySelector(".tile_spent").title).toContain(
+      "Credit card spending is on its own tile"
+    );
+  });
+});

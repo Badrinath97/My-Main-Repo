@@ -338,7 +338,10 @@ export default class ExpenseTransactionForm extends LightningModal {
         {
           className: errors[name] ? "field field_invalid" : "field",
           error: errors[name],
-          invalid: errors[name] ? "true" : "false"
+          invalid: errors[name] ? "true" : "false",
+          // Boolean twin for c-media-date-picker, whose invalid flag is a
+          // real boolean (aria-invalid above needs the string form).
+          hasError: Boolean(errors[name])
         }
       ])
     );

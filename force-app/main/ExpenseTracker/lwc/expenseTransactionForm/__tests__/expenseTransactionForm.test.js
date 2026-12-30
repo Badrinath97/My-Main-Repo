@@ -155,4 +155,39 @@ describe("c-expense-transaction-form", () => {
     });
     expect(closed.mock.calls[0][0].detail.savedCount).toBe(1);
   });
+
+  it("uses the Media Tracker date picker for the date and saves what is picked", async () => {
+    saveTransaction.mockResolvedValue({ id: "t1" });
+    const el = mount({ record: { transactionDate: "2026-09-01" } });
+    const picker = $(el, "c-media-date-picker");
+    expect(picker.value).toBe("2026-09-01");
+    // Type a new date into the picker as DD-MM-YYYY.
+    const input = picker.shadowRoot.querySelector("input");
+    input.value = "29092026";
+    input.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    await type(el, "amount", "10");
+    await type(el, "description", "Fuel");
+    $(el, '[data-id="save"]').click();
+    await flush();
+
+    expect(saveTransaction.mock.calls[0][0].txn.transactionDate).toBe(
+      "2026-09-29"
+    );
+  });
+
+  it("marks the picker invalid when the date is cleared", async () => {
+    const el = mount();
+    const picker = $(el, "c-media-date-picker");
+    const input = picker.shadowRoot.querySelector("input");
+    input.value = "";
+    input.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    $(el, '[data-id="save"]').click();
+    await flush();
+
+    expect(picker.invalid).toBe(true);
+    expect(el.shadowRoot.textContent).toContain("Choose the date.");
+    expect(saveTransaction).not.toHaveBeenCalled();
+  });
 });

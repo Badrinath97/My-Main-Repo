@@ -70,6 +70,8 @@ export const FOCUS = Object.freeze({
  * Panels on the Insights view. Each one renders a summary breakdown with the
  * generic c-expense-breakdown component; add or reorder entries freely.
  *   key       : ExpenseSummaryData property holding the buckets
+ *   subtitle  : optional one-line note under the title, for panels whose total
+ *               differs from a tile (e.g. spending incl. credit cards)
  *   dimension : filter applied when a row is clicked (category, paymentMethod, accountId, tag)
  *   focus     : quick filter applied together with the dimension, so the list
  *               matches the row (e.g. "Food" under spending shows only spent Food)
@@ -80,6 +82,7 @@ export const INSIGHT_PANELS = Object.freeze([
   {
     key: "spendingByCategory",
     title: "Spending by category",
+    subtitle: "All spending, credit cards included",
     iconName: "utility:cart",
     dimension: "category",
     focus: FOCUS.SPENT,
@@ -89,6 +92,7 @@ export const INSIGHT_PANELS = Object.freeze([
   {
     key: "outflowByPaymentMethod",
     title: "Paid with",
+    subtitle: "All money out, not just spending",
     iconName: "utility:identity",
     dimension: "paymentMethod",
     focus: "",
@@ -97,6 +101,7 @@ export const INSIGHT_PANELS = Object.freeze([
   {
     key: "outflowByAccount",
     title: "Spent from account",
+    subtitle: "All money out, not just spending",
     iconName: "utility:company",
     dimension: "accountId",
     focus: "",
@@ -121,6 +126,7 @@ export const INSIGHT_PANELS = Object.freeze([
   {
     key: "spendingByTag",
     title: "By tag",
+    subtitle: "Tagged spending",
     iconName: "utility:topic",
     dimension: "tag",
     focus: FOCUS.SPENT,

@@ -2,9 +2,20 @@
   <template lwc:if={hasData}>
     <div class="totals">
       <template for:each={totals} for:item="total">
-        <div key={total.key} class="total glass">
-          <span class="total-label">{total.label}</span>
-          <span class={total.className}>{total.value}</span>
+        <div key={total.key} class={total.className}>
+          <span class="total-head">
+            <span class="total-icon">
+              <lightning-icon
+                icon-name={total.iconName}
+                size="x-small"
+              ></lightning-icon>
+            </span>
+            <span class="total-label">{total.label}</span>
+          </span>
+          <span class={total.valueClass}>{total.value}</span>
+          <template lwc:if={total.hint}>
+            <span class="total-hint">{total.hint}</span>
+          </template>
         </div>
       </template>
     </div>
@@ -39,7 +50,7 @@
             class={m.columnClass}
             data-month={m.month}
             aria-label={m.ariaLabel}
-            title={m.fullLabel}
+            title={m.columnTitle}
             onclick={handleMonthClick}
           >
             <span class="bars">

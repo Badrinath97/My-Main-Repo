@@ -9,6 +9,11 @@
         <span class="panel-total amount">{totalText}</span>
       </template>
     </header>
+    <!-- Says what the total covers when it differs from the tiles above
+         (e.g. spending here includes credit cards, the Spent tile does not). -->
+    <template lwc:if={subtitle}>
+      <p class="panel-sub">{subtitle}</p>
+    </template>
 
     <template lwc:if={hasRows}>
       <ul class="rows">

@@ -14,6 +14,16 @@ const SERIES = [
   { key: "saved", label: "Saved" }
 ];
 
+/** True when a month (or year) has any amount recorded. */
+function hasAmounts(m) {
+  return Boolean(
+    Number(m?.income) ||
+    Number(m?.spent) ||
+    Number(m?.saved) ||
+    Number(m?.separate)
+  );
+}
+
 /**
  * Year overview: a bar per month for income, spending and savings, plus a
  * month-by-month table. Selecting a month fires `monthselect` with
@@ -40,13 +50,7 @@ export default class ExpenseYearView extends LightningElement {
   }
 
   get isEmpty() {
-    const y = this.yearData || {};
-    return !(
-      Number(y.income) ||
-      Number(y.spent) ||
-      Number(y.saved) ||
-      Number(y.separate)
-    );
+    return !hasAmounts(this.yearData);
   }
 
   /**
@@ -64,47 +68,81 @@ export default class ExpenseYearView extends LightningElement {
     return this.showSeparate ? "table table_wide glass" : "table glass";
   }
 
+  /** Months with any amount recorded, for the per-month average (min 1). */
+  get activeMonthCount() {
+    return Math.max(
+      1,
+      (this.yearData?.months || []).filter((m) => hasAmounts(m)).length
+    );
+  }
+
+  /**
+   * Year tiles, styled like the month tiles (accent strip + icon) so both
+   * views read as one component. Hints add context the bare totals lack -
+   * notably that the year's Spent includes credit card spending, unlike the
+   * month Spent tile.
+   */
   get totals() {
     const y = this.yearData || {};
     const money = (v) => formatCurrency(v, this.currencyCode);
+    const income = Number(y.income) || 0;
     const net = Number(y.net) || 0;
+    const ofIncome = (v) => {
+      if (income <= 0) {
+        return "";
+      }
+      return `${Math.round(((Number(v) || 0) / income) * 100)}% of income`;
+    };
     return [
       {
         key: "income",
         label: "Income",
-        value: money(y.income),
-        className: "total-value amount amount_income"
+        iconName: "utility:moneybag",
+        value: money(income),
+        valueClass: "amount_income",
+        hint: `${money(income / this.activeMonthCount)} / month on average`
       },
       {
         key: "spent",
         label: "Spent",
+        iconName: "utility:cart",
         value: money(y.spent),
-        className: "total-value amount"
+        valueClass: "",
+        hint: "Credit cards included"
       },
       {
         key: "saved",
         label: "Saved & invested",
+        iconName: "utility:trending",
         value: money(y.saved),
-        className: "total-value amount amount_saved"
+        valueClass: "amount_saved",
+        hint: ofIncome(y.saved)
       },
       ...(this.showSeparate
         ? [
             {
               key: "separate",
               label: this.separateLabel,
+              iconName: "utility:home",
               value: money(y.separate),
-              className: "total-value amount amount_separate"
+              valueClass: "amount_separate",
+              hint: "Not counted as spent"
             }
           ]
         : []),
       {
         key: "net",
         label: "Left over",
+        iconName: "utility:currency",
         value: money(net),
-        className:
-          net < 0 ? "total-value amount amount_negative" : "total-value amount"
+        valueClass: net < 0 ? "amount_negative" : "",
+        hint: net < 0 ? `${money(-net)} more out than in` : ofIncome(net)
       }
-    ];
+    ].map((t) => ({
+      ...t,
+      className: `total glass total_${t.key}`,
+      valueClass: `total-value amount ${t.valueClass}`.trim()
+    }));
   }
 
   get legend() {
@@ -128,14 +166,22 @@ export default class ExpenseYearView extends LightningElement {
     return (y.months || []).map((m) => {
       const active = m.month === Number(this.activeMonth);
       const net = Number(m.net) || 0;
+      const fullLabel = formatMonthLabel(y.year, m.month);
+      // Empty months are dimmed in the table so the months with data stand
+      // out; they stay clickable (to add entries to that month).
+      const empty = !hasAmounts(m);
       return {
         key: String(m.month),
         month: m.month,
         shortLabel: formatMonthShort(m.month),
-        fullLabel: formatMonthLabel(y.year, m.month),
-        ariaLabel: `${formatMonthLabel(y.year, m.month)}: income ${money(m.income)}, spent ${money(m.spent)}, saved ${money(m.saved)}. Open month.`,
+        fullLabel,
+        ariaLabel: `${fullLabel}: income ${money(m.income)}, spent ${money(m.spent)}, saved ${money(m.saved)}. Open month.`,
+        // Hover tooltip with the figures: bar heights alone give no amounts.
+        columnTitle: empty
+          ? `${fullLabel}: nothing recorded`
+          : `${fullLabel}\nIncome ${money(m.income)}\nSpent ${money(m.spent)}\nSaved ${money(m.saved)}\nLeft over ${money(net)}`,
         columnClass: active ? "column column_active" : "column",
-        rowClass: active ? "table-row table-row_active" : "table-row",
+        rowClass: `table-row${active ? " table-row_active" : ""}${empty ? " table-row_empty" : ""}`,
         bars: SERIES.map((s) => ({
           key: s.key,
           className: `bar bar_${s.key}`,
