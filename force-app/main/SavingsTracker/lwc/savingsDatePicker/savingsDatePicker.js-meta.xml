@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description
+  >Dark-theme date field with a calendar popover, used by the Savings Tracker deposit dialog. Adapted from the Media Tracker's mediaDatePicker.</description>
+</LightningComponentBundle>

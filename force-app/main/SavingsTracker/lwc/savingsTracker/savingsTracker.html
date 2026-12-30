@@ -249,7 +249,7 @@
               <span class="deposit__amount">{d.amountText}</span>
               <div class="deposit__actions">
                 <button
-                  class="glass glass_icon glass_small"
+                  class="act act_edit"
                   title={d.editLabel}
                   aria-label={d.editLabel}
                   data-id={d.id}
@@ -258,12 +258,12 @@
                 >
                   <lightning-icon
                     icon-name="utility:edit"
-                    size="xx-small"
-                    variant="inverse"
+                    size="x-small"
                   ></lightning-icon>
+                  <span class="act__text" aria-hidden="true">Edit</span>
                 </button>
                 <button
-                  class="glass glass_icon glass_small glass_danger"
+                  class="act act_delete"
                   title={d.deleteLabel}
                   aria-label={d.deleteLabel}
                   data-id={d.id}
@@ -272,9 +272,9 @@
                 >
                   <lightning-icon
                     icon-name="utility:delete"
-                    size="xx-small"
-                    variant="inverse"
+                    size="x-small"
                   ></lightning-icon>
+                  <span class="act__text" aria-hidden="true">Delete</span>
                 </button>
               </div>
             </li>

@@ -22,21 +22,19 @@
       <section class="step">
         <h3 class="step__title">
           <span class="step__num" aria-hidden="true">1</span>
-          <label for="savedOn">When did you put it aside?</label>
+          When did you put it aside?
         </h3>
         <div class="when">
-          <input
-            id="savedOn"
-            class={dateInputClass}
+          <!-- Calendar field from the Media Tracker, in the Savings colours. -->
+          <c-savings-date-picker
+            class="when__date"
+            label="Saved on"
             data-field="savedOn"
-            type="date"
-            required
             max={maxDate}
             value={draft.savedOn}
-            aria-invalid={showDateError}
-            oninput={handleInput}
+            invalid={showDateError}
             onchange={handleInput}
-          />
+          ></c-savings-date-picker>
           <template for:each={dateShortcuts} for:item="d">
             <button
               key={d.key}

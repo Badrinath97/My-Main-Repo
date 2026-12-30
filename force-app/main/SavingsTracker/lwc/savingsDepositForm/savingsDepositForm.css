@@ -90,8 +90,8 @@
   gap: 0.5rem;
 }
 
-.when .input {
-  width: 11.5rem;
+.when__date {
+  width: 12.5rem;
 }
 
 .when + .error {

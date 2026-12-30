@@ -130,7 +130,7 @@ describe("c-savings-deposit-form", () => {
     await flush();
     const date = $(el, '[data-field="savedOn"]');
     date.value = "2026-12-30"; // after maxDate
-    date.dispatchEvent(new CustomEvent("input"));
+    date.dispatchEvent(new CustomEvent("change"));
     await flush();
     save(el).click();
     await flush();
@@ -140,7 +140,7 @@ describe("c-savings-deposit-form", () => {
     expect(saveDeposit).not.toHaveBeenCalled();
 
     date.value = "2026-12-20";
-    date.dispatchEvent(new CustomEvent("input"));
+    date.dispatchEvent(new CustomEvent("change"));
     const coins = $(el, '[data-field="coins"]');
     coins.value = "-5";
     coins.dispatchEvent(new CustomEvent("input"));

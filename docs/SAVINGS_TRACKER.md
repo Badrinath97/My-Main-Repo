@@ -23,6 +23,7 @@ force-app/main/SavingsTracker/
   lwc/savingsGoalForm/           set / change / remove goal modal
   lwc/savingsTrackerUtils/       money, notes and month maths (pure functions, unit tested)
   lwc/savingsTrackerStyles/      shared dark glass theme (CSS only), imported by the tracker and both dialogs
+  lwc/savingsDatePicker/         dark calendar date field (DD-MM-YYYY), adapted from the Media Tracker's mediaDatePicker
   applications, tabs, flexipages, layouts, permissionsets
 manifest/savingsTracker.xml      package.xml for just this tracker
 ```
@@ -31,7 +32,7 @@ manifest/savingsTracker.xml      package.xml for just this tracker
 
 The Savings Jar uses the same glossy matte black theme as the Age Tracker. It has a black shell with a soft gloss and faint corner glows, smoked-glass cards, and "partial glass" buttons. Its accent is money green, where the Age Tracker uses pink, and violet marks goals.
 
-The theme lives in `savingsTrackerStyles`. To retint everything, change `--accent` / `--accent-rgb` there. The tracker and both dialogs use plain HTML controls instead of `lightning-*` base components, because the base components draw light-theme internals that cannot be restyled. The dialogs therefore check their own input: the date is required and not in the future, note counts are whole numbers, and the goal is an amount above zero.
+The theme lives in `savingsTrackerStyles`. To retint everything, change `--accent` / `--accent-rgb` there. The tracker and both dialogs use plain HTML controls instead of `lightning-*` base components, because the base components draw light-theme internals that cannot be restyled. The dialogs therefore check their own input: the date is required and not in the future, note counts are whole numbers, and the goal is an amount above zero. The deposit date uses `savingsDatePicker`, a copy of the Media Tracker's date picker recoloured in emerald, with a `max` so days after today cannot be picked. It is a copy rather than a shared component so the Savings Tracker deploys on its own and the Media Tracker stays untouched.
 
 ## Architecture
 
@@ -57,7 +58,7 @@ sf org assign permset --name Savings_Tracker_User --target-org <alias>
 Open the **My Trackers** app from the App Launcher and pick the **Savings Tracker** tab, or drag **Savings Jar** onto any App, Home or Record page in Lightning App Builder.
 
 1. Click **Set goal** and enter how much you want to save this month. You can also pick a quick amount, and add what you are saving for.
-2. Click **Add savings**, pick the date (or tap **Today** / **Yesterday**), then tap a banknote once for each note you put aside. You can also use − / + or type the count. For a round amount, open **Split a round amount into notes**. The total stays pinned at the bottom of the dialog, and the button reads **Save ₹…** so you can see exactly what will be saved. When you edit a deposit, it also shows what the deposit was before.
+2. Click **Add savings**, type the date as DD-MM-YYYY or pick it from the calendar (or tap **Today** / **Yesterday**), then tap a banknote once for each note you put aside. You can also use − / + or type the count. For a round amount, open **Split a round amount into notes**. The total stays pinned at the bottom of the dialog, and the button reads **Save ₹…** so you can see exactly what will be saved. When you edit a deposit, it also shows what the deposit was before.
 3. Watch the ring fill up, and check the year chart to compare months.
 
 ### Component properties

@@ -107,10 +107,6 @@ export default class SavingsDepositForm extends LightningModal {
     return this.submitted && !!this.dateError;
   }
 
-  get dateInputClass() {
-    return this.showDateError ? "input input_invalid" : "input";
-  }
-
   /** Keys whose typed value is not a whole number of 0 or more. */
   get invalidKeys() {
     return [...DENOMINATIONS.map((d) => d.key), COINS.key].filter((key) => {
