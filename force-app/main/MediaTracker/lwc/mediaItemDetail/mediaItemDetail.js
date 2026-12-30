@@ -126,7 +126,8 @@ export default class MediaItemDetail extends LightningElement {
       ? `${i.collectionName}${i.collectionOrder !== null && i.collectionOrder !== undefined ? ` #${i.collectionOrder}` : ""}`
       : null;
     return [
-      ["releaseYear", "Release year", i.releaseYear],
+      // The aired date already shows the year.
+      ["releaseYear", "Release year", i.airedDate ? null : i.releaseYear],
       ["platform", "Platform", this.platformText],
       ["language", "Language", i.language],
       ["genre", "Genre", i.genre],

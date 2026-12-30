@@ -1,0 +1,176 @@
+<template>
+  <div class="dp">
+    <div class="dp__field">
+      <input
+        class={inputClass}
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="10"
+        placeholder={placeholder}
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={ariaExpanded}
+        aria-invalid={ariaInvalid}
+        value={text}
+        onclick={handleInputClick}
+        oninput={handleInput}
+        onkeydown={handleKeydown}
+        onblur={handleBlur}
+      />
+      <button
+        type="button"
+        class="dp__icon"
+        tabindex="-1"
+        aria-label="Open calendar"
+        title="Open calendar"
+        onmousedown={handlePopoverMousedown}
+        onclick={handleIconClick}
+      >
+        <lightning-icon
+          icon-name="utility:event"
+          size="x-small"
+        ></lightning-icon>
+      </button>
+    </div>
+
+    <template lwc:if={isOpen}>
+      <div
+        class="dp__pop"
+        role="dialog"
+        aria-label="Choose a date"
+        onmousedown={handlePopoverMousedown}
+      >
+        <header class="dp__head">
+          <button
+            type="button"
+            class="dp__nav"
+            tabindex="-1"
+            data-step="-1"
+            aria-label={prevLabel}
+            title={prevLabel}
+            onclick={handleStep}
+          >
+            <lightning-icon
+              icon-name="utility:chevronleft"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+          <button
+            type="button"
+            class="dp__title"
+            tabindex="-1"
+            data-id="title"
+            title={titleHint}
+            onclick={handleTitleClick}
+          >
+            {title}
+            <template lwc:if={titleHint}>
+              <lightning-icon
+                class="dp__caret"
+                icon-name="utility:chevrondown"
+                size="xx-small"
+              ></lightning-icon>
+            </template>
+          </button>
+          <button
+            type="button"
+            class="dp__nav"
+            tabindex="-1"
+            data-step="1"
+            aria-label={nextLabel}
+            title={nextLabel}
+            onclick={handleStep}
+          >
+            <lightning-icon
+              icon-name="utility:chevronright"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+        </header>
+
+        <template lwc:if={isDaysView}>
+          <div class="dp__weekdays" aria-hidden="true">
+            <template for:each={weekdays} for:item="wd">
+              <span key={wd.key}>{wd.label}</span>
+            </template>
+          </div>
+          <div class="dp__days">
+            <template for:each={days} for:item="day">
+              <button
+                key={day.iso}
+                type="button"
+                tabindex="-1"
+                class={day.className}
+                data-date={day.iso}
+                aria-label={day.ariaLabel}
+                aria-pressed={day.pressed}
+                disabled={day.disabled}
+                onclick={handleDayPick}
+              >
+                {day.label}
+              </button>
+            </template>
+          </div>
+        </template>
+
+        <template lwc:if={isMonthsView}>
+          <div class="dp__grid">
+            <template for:each={months} for:item="month">
+              <button
+                key={month.key}
+                type="button"
+                tabindex="-1"
+                class={month.className}
+                data-month={month.index}
+                aria-label={month.ariaLabel}
+                onclick={handleMonthPick}
+              >
+                {month.label}
+              </button>
+            </template>
+          </div>
+        </template>
+
+        <template lwc:if={isYearsView}>
+          <div class="dp__grid">
+            <template for:each={years} for:item="year">
+              <button
+                key={year.key}
+                type="button"
+                tabindex="-1"
+                class={year.className}
+                data-year={year.label}
+                disabled={year.disabled}
+                onclick={handleYearPick}
+              >
+                {year.label}
+              </button>
+            </template>
+          </div>
+        </template>
+
+        <footer class="dp__foot">
+          <button
+            type="button"
+            class="dp__link"
+            tabindex="-1"
+            data-id="clear"
+            onclick={handleClear}
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            class="dp__link dp__link_strong"
+            tabindex="-1"
+            data-id="today"
+            onclick={handleToday}
+          >
+            Today
+          </button>
+        </footer>
+      </div>
+    </template>
+  </div>
+</template>

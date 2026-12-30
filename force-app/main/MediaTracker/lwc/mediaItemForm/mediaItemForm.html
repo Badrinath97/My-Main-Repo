@@ -227,30 +227,26 @@
                     <template lwc:if={visible.seasonAiredDate}>
                       <label class={row.airedCls}>
                         <span class="label">Aired</span>
-                        <input
-                          class="input"
-                          type="date"
-                          title="Date the season started airing."
+                        <c-media-date-picker
+                          label="Season aired date"
                           data-index={row.index}
                           data-season-field="airedDate"
                           value={row.airedValue}
                           onchange={handleSeasonChange}
-                        />
+                        ></c-media-date-picker>
                       </label>
                     </template>
                     <template lwc:if={visible.seasonCompletedDate}>
                       <label class={row.completedCls}>
                         <span class="label">Completed</span>
-                        <input
-                          class="input"
-                          type="date"
-                          title="Date the season finished airing. Leave blank while it is still airing."
+                        <c-media-date-picker
+                          label="Season completed date"
                           min={row.airedValue}
                           data-index={row.index}
                           data-season-field="completedDate"
                           value={row.completedValue}
                           onchange={handleSeasonChange}
-                        />
+                        ></c-media-date-picker>
                         <template lwc:if={row.completedError}>
                           <span class="error">{row.completedError}</span>
                         </template>
@@ -316,14 +312,7 @@
                     </button>
                   </div>
                 </template>
-                <p class="help">
-                  {seasonSummary}. Leave Episodes blank while a season is still
-                  airing.
-                  <template lwc:if={visible.collection}>
-                    Set a season's Collection only when it belongs to a
-                    different one than the show.
-                  </template>
-                </p>
+                <p class="help">{seasonHelp}</p>
               </template>
               <template lwc:else>
                 <p class="hint_empty">
@@ -377,15 +366,13 @@
                     <template lwc:if={visible.movieAiredDate}>
                       <label class="field cell cell_date">
                         <span class="label">Aired</span>
-                        <input
-                          class="input"
-                          type="date"
-                          title="Release date of the movie."
+                        <c-media-date-picker
+                          label="Movie release date"
                           data-index={row.index}
                           data-movie-field="airedDate"
                           value={row.airedValue}
                           onchange={handleMovieChange}
-                        />
+                        ></c-media-date-picker>
                       </label>
                     </template>
                     <label class="check movie-watched">
@@ -572,44 +559,38 @@
 
           <template lwc:if={visible.airedDate}>
             <div class="field" data-span="half">
-              <label class="label" for="airedDate">Aired date</label>
-              <input
-                id="airedDate"
-                class="input"
-                type="date"
+              <label class="label">Aired date</label>
+              <c-media-date-picker
+                label="Aired date"
                 data-field="airedDate"
                 value={v.airedDate}
                 onchange={handleChange}
-              />
+              ></c-media-date-picker>
               <p class="help">
-                Release date. Fills in the release year when that is left blank.
+                Release date. The release year is taken from it.
               </p>
             </div>
           </template>
           <template lwc:if={visible.startDate}>
             <div class="field" data-span="half">
-              <label class="label" for="startDate">Started</label>
-              <input
-                id="startDate"
-                class="input"
-                type="date"
+              <label class="label">Started</label>
+              <c-media-date-picker
+                label="Started"
                 data-field="startDate"
                 value={v.startDate}
                 onchange={handleChange}
-              />
+              ></c-media-date-picker>
             </div>
           </template>
           <template lwc:if={showCompletedDate}>
             <div class="field" data-span="half">
-              <label class="label" for="completedDate">Completed</label>
-              <input
-                id="completedDate"
-                class="input"
-                type="date"
+              <label class="label">Completed</label>
+              <c-media-date-picker
+                label="Completed"
                 data-field="completedDate"
                 value={v.completedDate}
                 onchange={handleChange}
-              />
+              ></c-media-date-picker>
             </div>
           </template>
 

@@ -71,7 +71,7 @@ mediaTrackerUtils / Styles (shared)     ▼
 - **`Media_Item__c`**: private sharing, so each user sees only their own list. Fields: Title, Media Type, Status, Rating (0–10), Genre, Platform, **Platform Link** (web page where the title is available; only `http(s)://` links are accepted), Release Year, Progress Current/Total, Progress % (formula), Start/Completed Date, Favorite, Poster URL, Notes, **Language**, **Collection** (lookup) and **Order in Collection**.
 - **`Media_Season__c`**: one row per season of a TV series or anime, **or per related movie** (Master-Detail to `Media_Item__c`). Fields: Entry Type (Season / Movie), Season Number (0 = specials; for movies, the position in the list), Episodes (blank while still airing), Episodes Watched, Aired Date (season start / movie release), Completed Date (season finished airing; not used for movies). A movie is stored as one episode: watched or not.
 - **`Media_Collection__c`**: a franchise, cinematic universe, film series or phase (private sharing, like items). Fields: Collection Name, Collection Type (Cinematic Universe, Franchise, Series / Sequels, Phase / Saga, Other), Parent Collection (self-lookup, for nesting), Description, Poster URL.
-- **`Media_Type_Config__mdt`**: sets how each type behaves (icon, whether progress is tracked, progress unit such as _Episodes_, _Pages_ or _Hours_, whether the type has **seasons** or **related movies**, which **form fields to hide**, and sort order). Seasons and movies are on for TV Series and Anime.
+- **`Media_Type_Config__mdt`**: sets how each type behaves (icon, whether progress is tracked, progress unit such as _Episodes_, _Pages_ or _Hours_, whether the type has **seasons** or **related movies**, which **form fields to hide**, and sort order). Seasons are on for TV Series and Anime; related movies only for Anime.
 
 ### Business rules (MediaItemService)
 
@@ -91,7 +91,7 @@ mediaTrackerUtils / Styles (shared)     ▼
 
 ### Related movies (anime / series films)
 
-- The item form has a **Movies** section with an **Add movie** button for types with `Tracks_Movies__c` (Anime, TV Series). Each row has a title and a **Watched** checkbox.
+- The item form has a **Movies** section with an **Add movie** button for types with `Tracks_Movies__c` (Anime). Each row has a title and a **Watched** checkbox.
 - Movies are tracked **separately from episodes**: they don't change "13 / 18 Episodes", and +1 / −1 never steps into a movie. The card shows "Movies · 1 / 2 watched", and hovering over that line lists the titles.
 - Movies keep the order of the list (numbered 1, 2, 3...). Saving only seasons leaves movies untouched, and saving only movies leaves seasons untouched.
 - Marking the item **Completed** also marks its movies watched.
@@ -133,7 +133,9 @@ Then open Lightning App Builder and drag **Media Tracker** onto an App, Home or 
 
 Click a card's poster or title (or press Enter on a focused poster, or choose **View details** in the card menu) to open the details window on the same page. It shows the poster, status, star rating, overall progress, key facts, a season table with per-season progress and airing dates, the related movies and notes. From there, **Edit** opens the form and **Delete** removes the item after a confirmation. Fields hidden for a type in the form are hidden in the details window too. When an item has a **Platform link**, the platform name is a link that opens that page in a new tab.
 
-Movies show an **Aired date** instead of Started / Completed. It is an opt-in field: a type shows it only when its config lists `airedDate` in **Extra Form Fields** (Movie does; add it to Documentary the same way). When Release year is left blank, Apex fills it from the aired date.
+Movies show an **Aired date** instead of Started / Completed. It is an opt-in field: a type shows it only when its config lists `airedDate` in **Extra Form Fields** (Movie does; add it to Documentary the same way). Where Aired date is shown, the form hides **Release year** and Apex always sets it from the aired date (the details window then shows only the aired date). Release year is still kept on the record because cards, the Release-year sort and collection order use it, and types without an aired date (games, series, books) enter it directly.
+
+All date fields in the item form use `c-media-date-picker`: click the field to open a dark calendar, or type the date as DD-MM-YYYY (dashes are added as you type). Click the calendar title to switch to a month grid and then a 12-year grid, so another year is two clicks away. Keyboard: ArrowDown opens or moves a week, ArrowUp moves back, PageUp/PageDown change month, Enter picks, Escape closes.
 
 Video games don't track hours (`Tracks_Progress__c = false` on the Video Game config), so the form, cards and details window show no hours.
 

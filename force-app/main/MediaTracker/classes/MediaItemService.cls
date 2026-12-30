@@ -164,6 +164,20 @@ public with sharing class MediaItemService {
     return a < b ? -1 : 1;
   }
 
+  private static Date earliestAiredDate(List<MediaSeasonData> seasons) {
+    Date earliest;
+    for (MediaSeasonData season : seasons) {
+      if (
+        season?.airedDate != null &&
+        (earliest == null ||
+        season.airedDate < earliest)
+      ) {
+        earliest = season.airedDate;
+      }
+    }
+    return earliest;
+  }
+
   /** A season can sit in its own collection, which must also be the user's. */
   private static void requireSeasonCollections(List<MediaSeasonData> seasons) {
     Set<Id> collectionIds = new Set<Id>();
@@ -287,9 +301,15 @@ public with sharing class MediaItemService {
       rec.Status__c = STATUS_PLANNED;
     }
     applyLifecycleRules(rec, tracksProgress(rec.Media_Type__c));
-    // An aired date implies the release year when none was entered.
-    if (rec.Release_Year__c == null && rec.Aired_Date__c != null) {
+    // The aired date decides the release year, so the two never disagree.
+    // A series without one takes the year its earliest season aired.
+    if (rec.Aired_Date__c != null) {
       rec.Release_Year__c = rec.Aired_Date__c.year();
+    } else if (item.seasons != null && tracksSeasons(rec.Media_Type__c)) {
+      Date firstAired = earliestAiredDate(item.seasons);
+      if (firstAired != null) {
+        rec.Release_Year__c = firstAired.year();
+      }
     }
 
     upsert as user rec;

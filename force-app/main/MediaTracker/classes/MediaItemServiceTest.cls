@@ -113,7 +113,53 @@ private class MediaItemServiceTest {
 
       saved.releaseYear = 2010;
       saved = MediaItemService.saveMediaItem(saved);
-      Assert.areEqual(2010, saved.releaseYear, 'An entered year is kept');
+      Assert.areEqual(
+        2011,
+        saved.releaseYear,
+        'The aired date wins over a different year'
+      );
+
+      saved.airedDate = null;
+      saved.releaseYear = 2010;
+      saved = MediaItemService.saveMediaItem(saved);
+      Assert.areEqual(
+        2010,
+        saved.releaseYear,
+        'Without an aired date the entered year is kept'
+      );
+    }
+  }
+
+  @IsTest
+  static void seriesTakesReleaseYearFromItsEarliestSeason() {
+    System.runAs(MediaTestDataFactory.getTrackerUser()) {
+      MediaItemData input = MediaTestDataFactory.buildData(
+        'What If...?',
+        'TV Series',
+        'In Progress'
+      );
+      input.releaseYear = 1999;
+      MediaSeasonData second = new MediaSeasonData();
+      second.seasonNumber = 2;
+      second.airedDate = Date.newInstance(2023, 12, 22);
+      MediaSeasonData first = new MediaSeasonData();
+      first.seasonNumber = 1;
+      first.airedDate = Date.newInstance(2021, 8, 11);
+      MediaSeasonData undated = new MediaSeasonData();
+      undated.seasonNumber = 3;
+      input.seasons = new List<MediaSeasonData>{ second, first, undated };
+
+      MediaItemData saved = MediaItemService.saveMediaItem(input);
+      Assert.areEqual(2021, saved.releaseYear, 'Season 1 aired in 2021');
+
+      saved.seasons = new List<MediaSeasonData>();
+      saved.releaseYear = 2020;
+      saved = MediaItemService.saveMediaItem(saved);
+      Assert.areEqual(
+        2020,
+        saved.releaseYear,
+        'Without season dates the entered year is kept'
+      );
     }
   }
 

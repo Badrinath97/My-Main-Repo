@@ -408,12 +408,23 @@ export default class MediaItemForm extends LightningModal {
   get visible() {
     const hidden = new Set(this.currentConfig?.hiddenFields || []);
     const extra = new Set(this.currentConfig?.extraFields || []);
-    return Object.fromEntries(
+    const visible = Object.fromEntries(
       HIDEABLE_FIELDS.map((f) => [
         f,
         !hidden.has(f) && (!EXTRA_FIELDS.includes(f) || extra.has(f))
       ])
     );
+    // The aired date (or, for series, the first season's) already says the
+    // year, so it fills Release year instead (see toPayload).
+    if (visible.airedDate || this.yearFromSeasons(visible)) {
+      visible.releaseYear = false;
+    }
+    return visible;
+  }
+
+  /** Series with season air dates take their release year from the earliest one. */
+  yearFromSeasons(visible = this.visible) {
+    return this.tracksSeasons && visible.seasonAiredDate === true;
   }
 
   get showCompletedDate() {
@@ -509,6 +520,22 @@ export default class MediaItemForm extends LightningModal {
       { label: "Same as show", value: NONE },
       ...collectionOptions(this.collections)
     ];
+  }
+
+  /** Help line under the season rows; built here so sentences keep their spaces. */
+  get seasonHelp() {
+    return [
+      `${this.seasonSummary}.`,
+      "Leave Episodes blank while a season is still airing.",
+      this.yearFromSeasons()
+        ? "The release year is taken from the earliest Aired date."
+        : "",
+      this.visible.collection
+        ? "Set a season's Collection only when it belongs to a different one than the show."
+        : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   get seasonSummary() {
@@ -802,6 +829,18 @@ export default class MediaItemForm extends LightningModal {
     DATE_FIELDS.forEach((f) => (payload[f] = payload[f] || null));
     payload.language = payload.language || null;
     payload.platformUrl = (payload.platformUrl || "").trim() || null;
+    // Release year comes from the aired date where that field is shown.
+    if (this.visible.airedDate && payload.airedDate) {
+      payload.releaseYear = Number(payload.airedDate.slice(0, 4));
+    } else if (this.yearFromSeasons()) {
+      const first = this.draft.seasons
+        .map((s) => s.airedDate)
+        .filter(Boolean)
+        .sort()[0];
+      if (first) {
+        payload.releaseYear = Number(first.slice(0, 4));
+      }
+    }
     payload.posterUrl = proxyPosterUrl(payload.posterUrl) || null;
     // "New collection" picked but then hidden by switching type: create nothing.
     payload.collectionId =

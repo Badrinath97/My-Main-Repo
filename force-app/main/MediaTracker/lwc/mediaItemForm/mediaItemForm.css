@@ -197,6 +197,14 @@
   border-color: rgba(var(--sky-rgb), 0.35);
 }
 
+/* Keep an open calendar above the rows below it. */
+.season-row:focus-within,
+.movie-row:focus-within,
+.field:focus-within {
+  position: relative;
+  z-index: 3;
+}
+
 .cell {
   display: block;
 }

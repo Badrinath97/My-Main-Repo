@@ -453,7 +453,7 @@ private class MediaSeasonServiceTest {
       tracksMovies.put(config.value, config.tracksMovies);
     }
     Assert.isTrue(tracksMovies.get('Anime'));
-    Assert.isTrue(tracksMovies.get('TV Series'));
+    Assert.isFalse(tracksMovies.get('TV Series'), 'Series track seasons only');
     Assert.isFalse(tracksMovies.get('Movie'));
   }
 
