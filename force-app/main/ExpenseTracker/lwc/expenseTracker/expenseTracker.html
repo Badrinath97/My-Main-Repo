@@ -94,13 +94,18 @@
           </div>
         </template>
 
-        <!-- slds-is-relative keeps the spinner overlay inside this area, not the page. -->
         <div class="slds-is-relative content">
+          <!-- Loading indicator pinned to the centre of the screen. It used
+               to centre on this area, whose height changes with every filter
+               (long list, two days, empty month), so it jumped around.
+               A CSS ring, not lightning-spinner: the base spinner's dots take
+               their colour from the org theme and drew invisible on the black
+               card, while this ring's colours are fully ours. -->
           <template lwc:if={showSpinner}>
-            <lightning-spinner
-              size="small"
-              alternative-text="Loading"
-            ></lightning-spinner>
+            <div class="loader" role="status">
+              <span class="loader__ring" aria-hidden="true"></span>
+              <span class="slds-assistive-text">Loading</span>
+            </div>
           </template>
 
           <!--
