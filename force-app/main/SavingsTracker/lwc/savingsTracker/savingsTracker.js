@@ -9,6 +9,7 @@ import {
   addMonths,
   breakdown,
   compareMonths,
+  daysBetween,
   daysInMonth,
   depositTotal,
   formatDate,
@@ -308,6 +309,126 @@ export default class SavingsTracker extends LightningElement {
     return this.hasGoal ? "Change goal" : "Set goal";
   }
 
+  // ------------------------------------------- month in numbers (hero middle)
+
+  /**
+   * Four small facts about the month on screen: deposits, notes added,
+   * the change from the month before, and the days left. Each has a tone
+   * (up / down / plain) for its colour and an icon-free caption.
+   */
+  get monthFacts() {
+    const deps = this.selected.deposits;
+    const notes = deps.reduce((sum, d) => sum + noteCount(d), 0);
+    const rows = breakdown(deps).filter((r) => r.count !== null);
+    const top = rows.reduce(
+      (best, r) => (!best || r.count > best.count ? r : best),
+      null
+    );
+    const last = deps
+      .map((d) => d.savedOn)
+      .filter(Boolean)
+      .sort()
+      .pop();
+
+    // Compared with the month before.
+    const prevParts = addMonths(this.view, -1);
+    const prevSaved = this.byKey.get(monthKey(prevParts))?.saved || 0;
+    const diff = this.selected.saved - prevSaved;
+    let changeValue = "—";
+    let changeTone = "plain";
+    if (this.isFutureMonth) {
+      changeValue = "—";
+    } else if (prevSaved > 0 || this.selected.saved > 0) {
+      const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+      changeValue = `${sign}${formatMoneyShort(Math.abs(diff), this.currencyCode)}`;
+      changeTone = diff > 0 ? "up" : diff < 0 ? "down" : "plain";
+    }
+
+    // Time in the month.
+    const total = daysInMonth(this.view.year, this.view.month);
+    let daysValue;
+    let daysCaption;
+    if (this.isThisMonth) {
+      // Today included, as in the pace line ("11 days left").
+      const left = total - this.today.day + 1;
+      daysValue = left === 1 ? "Last day" : String(left);
+      daysCaption = left === 1 ? "of the month" : "days, today included";
+    } else if (this.isFutureMonth) {
+      const until = daysBetween(this.today, { ...this.view, day: 1 });
+      daysValue = String(until);
+      daysCaption =
+        until === 1 ? "day until it starts" : "days until it starts";
+    } else {
+      daysValue = "Closed";
+      daysCaption = `${total} days, all done`;
+    }
+
+    const facts = [
+      {
+        key: "deposits",
+        icon: "🧾",
+        label: "Deposits",
+        value: String(deps.length),
+        caption: last
+          ? `last on ${formatDate(parseIsoDate(last))}`
+          : "nothing added yet",
+        className: "fact"
+      },
+      {
+        key: "notes",
+        icon: "💵",
+        label: "Notes added",
+        value: String(notes),
+        caption: top ? `mostly ${top.label} notes` : "no notes yet",
+        className: "fact"
+      },
+      {
+        key: "change",
+        icon: changeTone === "down" ? "📉" : "📊",
+        label: `vs ${shortMonth(prevParts.month)}`,
+        value: changeValue,
+        caption: this.isFutureMonth
+          ? "once the month begins"
+          : prevSaved > 0
+            ? `${this.money(prevSaved)} saved in ${monthLabel(prevParts)}`
+            : `nothing saved in ${shortMonth(prevParts.month)}`,
+        className: `fact fact_${changeTone}`
+      },
+      {
+        key: "days",
+        icon: "📅",
+        label: this.isFutureMonth ? "Starts in" : "Days left",
+        value: daysValue,
+        caption: daysCaption,
+        className: "fact"
+      }
+    ];
+    return facts.map((f) => ({ ...f, dataId: `fact-${f.key}` }));
+  }
+
+  get allTimeSaved() {
+    return this.months.reduce((sum, m) => sum + (Number(m.saved) || 0), 0);
+  }
+
+  /**
+   * The next round total for the whole jar (₹11,050 -> ₹15,000), with a
+   * bar showing how far along the jar is.
+   */
+  get milestone() {
+    const saved = this.allTimeSaved;
+    const power = 10 ** Math.floor(Math.log10(Math.max(saved, 1000)));
+    const step = power / 2;
+    const target = (Math.floor(saved / step) + 1) * step;
+    const pct = Math.min(100, (saved / target) * 100);
+    return {
+      targetText: this.money(target),
+      remainingText: `${this.money(target - saved)} to go`,
+      pctText: `${Math.floor(pct)}%`,
+      barStyle: `width:${Math.max(2, pct)}%`,
+      ariaLabel: `${Math.floor(pct)}% of the way to ${this.money(target)} in the jar`
+    };
+  }
+
   // ------------------------------------------------- the whole jar (all time)
 
   /** Every deposit ever made, across all months. */
@@ -550,9 +671,7 @@ export default class SavingsTracker extends LightningElement {
   }
 
   get allTimeText() {
-    return this.money(
-      this.months.reduce((sum, m) => sum + (Number(m.saved) || 0), 0)
-    );
+    return this.money(this.allTimeSaved);
   }
 
   get hasAnySavings() {

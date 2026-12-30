@@ -93,11 +93,16 @@
 
 /* ----------------------------------------------------------------- hero */
 
-/* Green-lit glass: the month and the whole jar side by side. */
+/*
+ * Green-lit glass in three panes: the month (ring), the month in numbers
+ * with the jar's next milestone, and the whole jar. On narrower screens
+ * the numbers drop below, then everything stacks.
+ */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(22rem, 34rem);
-  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) minmax(20rem, 30rem);
+  grid-template-areas: "month facts jar";
+  align-items: stretch;
   gap: 1.5rem;
   padding: 1.5rem;
   margin-bottom: 1.25rem;
@@ -121,8 +126,10 @@
 }
 
 .hero__month {
+  grid-area: month;
   display: flex;
   align-items: center;
+  padding-right: 0.5rem;
   gap: 1.5rem;
   min-width: 0;
 }
@@ -130,8 +137,21 @@
 .ring {
   position: relative;
   flex: none;
-  width: 8.5rem;
-  height: 8.5rem;
+  width: 9.5rem;
+  height: 9.5rem;
+}
+
+/* A soft halo behind the ring. */
+.ring::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(var(--accent-rgb), 0.18),
+    transparent 70%
+  );
 }
 
 .ring svg {
@@ -172,7 +192,7 @@
 }
 
 .ring__percent {
-  font-size: 1.625rem;
+  font-size: 1.875rem;
   font-weight: 800;
   line-height: 1.1;
   color: var(--accent);
@@ -269,8 +289,160 @@
   color: var(--ink);
 }
 
+/* -------------------------------------------- month in numbers (middle) */
+
+.hero__facts {
+  grid-area: facts;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.125rem 1.25rem;
+  border-left: 1px solid var(--line);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  flex: 1 1 auto;
+}
+
+.fact {
+  --fact-rgb: 255, 255, 255;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07),
+      rgba(255, 255, 255, 0.015)
+    ),
+    rgba(var(--fact-rgb), 0.03);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+
+.fact:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.fact__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fact__icon {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.fact__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.fact__value {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fact__caption {
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fact_up {
+  --fact-rgb: var(--accent-rgb);
+  border-color: rgba(var(--accent-rgb), 0.3);
+}
+
+.fact_up .fact__value {
+  color: var(--accent);
+}
+
+.fact_down {
+  --fact-rgb: var(--amber-rgb);
+  border-color: rgba(var(--amber-rgb), 0.3);
+}
+
+.fact_down .fact__value {
+  color: rgb(var(--amber-rgb));
+}
+
+/* The jar's next round total. */
+.milestone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background: rgba(var(--violet-rgb), 0.07);
+  border: 1px solid rgba(var(--violet-rgb), 0.28);
+}
+
+.milestone__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.milestone__label strong {
+  color: var(--ink);
+}
+
+.milestone__left {
+  font-weight: 700;
+  color: rgb(var(--violet-rgb));
+  font-variant-numeric: tabular-nums;
+}
+
+.milestone__track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.milestone__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--violet-rgb)),
+    rgb(var(--accent-rgb))
+  );
+  box-shadow: 0 0 12px rgba(var(--violet-rgb), 0.6);
+  transition: width 0.6s ease;
+}
+
 /* The whole jar: an inner pane of smoked glass. */
 .hero__jar {
+  grid-area: jar;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -501,58 +673,19 @@
 }
 
 /*
- * Edit / Delete: tinted glass pills with a bright, coloured icon and a
- * word beside it, so they read clearly on the black card (violet = change,
- * red = remove).
+ * Edit / Delete: the shared glass buttons (violet = change, red = remove)
+ * with a word beside a bright, coloured icon.
  */
 .act {
-  --act-rgb: var(--violet-rgb);
-  display: inline-flex;
-  align-items: center;
   gap: 0.375rem;
-  height: 2.125rem;
-  padding: 0 0.8rem 0 0.65rem;
-  border-radius: 999px;
-  border: 1px solid rgba(var(--act-rgb), 0.55);
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.16) 0%,
-      rgba(255, 255, 255, 0.04) 48%,
-      rgba(255, 255, 255, 0) 52%
-    ),
-    rgba(var(--act-rgb), 0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 16px -10px rgba(var(--act-rgb), 0.8);
-  color: rgb(var(--act-rgb));
-  font-size: 0.8125rem;
-  font-weight: 700;
-  cursor: pointer;
-  --slds-c-icon-color-foreground-default: rgb(var(--act-rgb));
-  transition:
-    transform 0.15s,
-    background-color 0.15s,
-    box-shadow 0.2s,
-    color 0.15s;
+  padding: 0.4rem 0.85rem 0.4rem 0.7rem;
+  color: #ddd6fe;
+  --slds-c-icon-color-foreground-default: #c4b5fd;
 }
 
-.act:hover {
-  transform: translateY(-1px);
-  background-color: rgba(var(--act-rgb), 0.85);
-  color: #0b0b0d;
-  --slds-c-icon-color-foreground-default: #0b0b0d;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 10px 22px -10px rgba(var(--act-rgb), 0.95);
-}
-
-.act:active {
-  transform: none;
-}
-
-.act_delete {
-  --act-rgb: 248, 113, 113;
+.act.glass_danger {
+  color: var(--danger);
+  --slds-c-icon-color-foreground-default: var(--danger);
 }
 
 .empty {
@@ -794,8 +927,9 @@
 @media (max-width: 30em) {
   .act {
     width: 2.125rem;
+    height: 2.125rem;
     padding: 0;
-    justify-content: center;
+    border-radius: 50%;
   }
 
   .act__text {
@@ -803,9 +937,34 @@
   }
 }
 
+/* Medium screens: month and jar side by side, the numbers below. */
+@media (max-width: 80em) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 30rem);
+    grid-template-areas:
+      "month jar"
+      "facts facts";
+  }
+  .hero__facts {
+    padding: 1rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 48em) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "month"
+      "facts"
+      "jar";
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hero__month {
     flex-direction: column;
@@ -840,10 +999,8 @@
   .ring__value,
   .bars__bar,
   .deposit,
-  .act {
+  .fact,
+  .milestone__bar {
     transition: none;
-  }
-  .act:hover {
-    transform: none;
   }
 }

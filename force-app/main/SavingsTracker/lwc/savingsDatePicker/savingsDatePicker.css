@@ -31,26 +31,17 @@
     0 0 0 3px rgba(var(--danger-rgb), 0.22);
 }
 
+/* Glass button inside the field (top/bottom centring, so the glass hover lift still works). */
 .dp__icon {
   position: absolute;
-  top: 50%;
-  right: 0.45rem;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: transparent;
+  top: 0;
+  bottom: 0;
+  right: 0.4rem;
+  margin: auto 0;
+  width: 2.125rem;
+  height: 2.125rem;
   cursor: pointer;
-  --slds-c-icon-color-foreground-default: var(--ink-soft);
-}
-
-.dp__icon:hover {
-  background: rgba(255, 255, 255, 0.08);
-  --slds-c-icon-color-foreground-default: var(--ink);
+  --slds-c-icon-color-foreground-default: var(--accent);
 }
 
 /* ------------------------------------------------------------ popover */
@@ -96,11 +87,9 @@
   margin-bottom: 0.5rem;
 }
 
-.dp__nav,
 .dp__title,
 .dp__day,
-.dp__cell,
-.dp__link {
+.dp__cell {
   border: 0;
   font: inherit;
   color: inherit;
@@ -113,17 +102,9 @@
 }
 
 .dp__nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex: none;
   width: 2rem;
   height: 2rem;
-  border-radius: 999px;
-  --slds-c-icon-color-foreground-default: var(--ink-soft);
-}
-
-.dp__nav:hover {
-  background: rgba(255, 255, 255, 0.09);
   --slds-c-icon-color-foreground-default: var(--ink);
 }
 
@@ -229,32 +210,14 @@
 .dp__foot {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: 1px solid var(--line);
 }
 
 .dp__link {
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.dp__link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--ink);
-}
-
-.dp__link_strong {
-  color: var(--accent);
-}
-
-.dp__link:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-  background: transparent;
+  padding: 0.35rem 0.9rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

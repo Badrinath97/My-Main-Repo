@@ -163,6 +163,40 @@
         </div>
       </div>
 
+      <!-- The month in numbers, and the jar's next milestone -->
+      <div class="hero__facts" role="group" aria-labelledby="facts-heading">
+        <span class="section-title" id="facts-heading">Month in numbers</span>
+        <ul class="facts" data-id="facts">
+          <template for:each={monthFacts} for:item="f">
+            <li key={f.key} class={f.className} data-id={f.dataId}>
+              <span class="fact__head">
+                <span class="fact__icon" aria-hidden="true">{f.icon}</span>
+                <span class="fact__label">{f.label}</span>
+              </span>
+              <span class="fact__value">{f.value}</span>
+              <span class="fact__caption">{f.caption}</span>
+            </li>
+          </template>
+        </ul>
+        <div
+          class="milestone"
+          data-id="milestone"
+          role="img"
+          aria-label={milestone.ariaLabel}
+        >
+          <div class="milestone__row">
+            <span class="milestone__label">
+              <span aria-hidden="true">🏁</span> Next jar milestone
+              <strong>{milestone.targetText}</strong>
+            </span>
+            <span class="milestone__left">{milestone.remainingText}</span>
+          </div>
+          <div class="milestone__track" aria-hidden="true">
+            <span class="milestone__bar" style={milestone.barStyle}></span>
+          </div>
+        </div>
+      </div>
+
       <div class="hero__jar" role="group" aria-labelledby="jar-heading">
         <span class="section-title" id="jar-heading">Total saved till now</span>
         <p class="hero__amount hero__amount_total" data-id="all-time">
@@ -249,7 +283,7 @@
               <span class="deposit__amount">{d.amountText}</span>
               <div class="deposit__actions">
                 <button
-                  class="act act_edit"
+                  class="glass glass_small glass_goal act"
                   title={d.editLabel}
                   aria-label={d.editLabel}
                   data-id={d.id}
@@ -263,7 +297,7 @@
                   <span class="act__text" aria-hidden="true">Edit</span>
                 </button>
                 <button
-                  class="act act_delete"
+                  class="glass glass_small glass_danger act"
                   title={d.deleteLabel}
                   aria-label={d.deleteLabel}
                   data-id={d.id}

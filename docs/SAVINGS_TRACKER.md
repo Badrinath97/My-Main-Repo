@@ -2,8 +2,9 @@
 
 Set a savings goal for each month, then record the money you put aside note by note: how many ₹500, ₹200, ₹100, ₹50, ₹20 and ₹10 notes, plus any loose coins. The **Savings Jar** component shows:
 
-- **The green tile, in two halves:**
+- **The green tile, in three panes:**
   - **Left: the month on screen against its goal.** A progress ring, how much is left, how many days are left, and how much to put aside per day or per week to get there. A status pill says whether you are on track, a little behind, or have reached the goal. Without a goal, the ring shows the amount saved and a short prompt invites you to set one.
+  - **Middle: the month in numbers.** Four small tiles: how many deposits (and the date of the last one), how many notes were added (and which note you saved most), the change from the month before (green when up, amber when down), and the days left in the month, counting today. Below them, a bar shows how close the whole jar is to its next round total (for example ₹11,050 of ₹15,000, ₹3,950 to go). On medium screens this pane moves below the other two, with the four tiles in one row.
   - **Right: total saved till now.** Everything in the jar across all months, with one row per note: its value, how many notes there are, and what they are worth (for example ₹500 · 22 notes · ₹11,000). A slim bar and a percentage under each row show how much of the jar's value is in that note. Coins appear as a separate row. Each note has a small swatch in its real colour. This half stays the same whichever month you look at.
 - **Deposits.** A ledger of every time you saved, with its notes, an optional remark and the amount on the right next to its edit and delete buttons. When a month has more than one deposit, its notes are summed at the top (for example ₹500 × 6). You can edit or delete each one.
 - **The year at a glance.** One bar per month with its goal marked, the total saved this year, your average in the months you saved, how many goals you met and your goal streak. Each figure has a one-line explanation, including what to do when there is nothing to show yet. Click a bar to open that month.

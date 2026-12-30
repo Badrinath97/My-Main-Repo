@@ -182,6 +182,26 @@ describe("c-savings-tracker", () => {
     );
   });
 
+  it("fills the middle of the hero with the month in numbers", async () => {
+    const el = mount();
+    await flush();
+    const deposits = q(el, "fact-deposits");
+    expect(deposits.querySelector(".fact__value").textContent).toBe("2");
+    expect(deposits.querySelector(".fact__caption").textContent).toBe(
+      "last on 15 Dec 2026"
+    );
+    expect(text(el, "fact-notes")).toContain("14");
+    expect(text(el, "fact-notes")).toContain("mostly ₹500 notes");
+    // November saved ₹9,000, December ₹4,500 so far.
+    expect(text(el, "fact-change")).toContain("vs Nov");
+    expect(text(el, "fact-change")).toContain("−");
+    expect(q(el, "fact-change").className).toContain("fact_down");
+    expect(text(el, "fact-days")).toContain("11days, today included");
+    // ₹21,500 in the jar: next round total is ₹25,000.
+    expect(text(el, "milestone")).toContain("₹25,000");
+    expect(text(el, "milestone")).toContain("₹3,500 to go");
+  });
+
   it("shows the month's notes above its deposits", async () => {
     const el = mount();
     await flush();
