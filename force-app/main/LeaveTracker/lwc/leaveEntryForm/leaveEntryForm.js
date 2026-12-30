@@ -4,6 +4,7 @@ import saveLeave from "@salesforce/apex/LeaveTrackerController.saveLeave";
 import {
   LEAVE_TYPES,
   POLICIES,
+  availableOn,
   calendarDays,
   compareDates,
   cycleBalances,
@@ -33,6 +34,12 @@ import {
  * types can be chosen: Planned / Sick up to Mar 2026, General / Privilege /
  * My Day from Apr 2026. Each type shows what is left of it, and the preview
  * shows the balance before and after this leave.
+ *
+ * No leave type may go below zero: when the days are more than what is
+ * available (see leaveTrackerUtils.availableOn), Save is disabled and the
+ * reason is shown. "Available" counts credits that have arrived by the
+ * later of today and the leave's first day, so a leave in October can
+ * already use the October credit when booked in May.
  *
  * Days are filled in with the working days (Mon - Fri) between the dates
  * and follow the dates until changed by hand (for a holiday in between).
@@ -122,6 +129,25 @@ export default class LeaveEntryForm extends LightningModal {
       : [];
   }
 
+  /** The day credits are counted up to: today, or the first day if later. */
+  get asOf() {
+    const { start } = this;
+    return start && compareDates(start, this.today) > 0 ? start : this.today;
+  }
+
+  /** { type: days still usable } for this leave (see availableOn). */
+  get usable() {
+    return this.cycle
+      ? availableOn(this.cycle, this.otherLeaves, this.asOf)
+      : {};
+  }
+
+  /** What the chosen type has for this leave, or null when unknown. */
+  get typeUsable() {
+    const value = this.usable[this.draft.leaveType];
+    return value === undefined ? null : value;
+  }
+
   // ------------------------------------------------------------ display
 
   get isEdit() {
@@ -157,15 +183,17 @@ export default class LeaveEntryForm extends LightningModal {
 
   /** One button per leave type of the policy, with what is left of it. */
   get typeButtons() {
+    const usable = this.usable;
     return this.balances.map((b) => {
       const on = b.type === this.draft.leaveType;
+      const left = usable[b.type] ?? b.available;
       return {
         value: b.type,
         label: b.label,
-        left: `${formatNumber(b.available)} left`,
+        left: left > 0 ? `${formatNumber(left)} left` : "None left",
         pressed: String(on),
         buttonClass: `type tone_${b.tone}${on ? " type_on" : ""}${
-          b.available <= 0 ? " type_empty" : ""
+          left <= 0 ? " type_empty" : ""
         }`
       };
     });
@@ -242,6 +270,30 @@ export default class LeaveEntryForm extends LightningModal {
     return `This overlaps your ${LEAVE_TYPES[o.leaveType]?.label || "leave"} on ${when}.`;
   }
 
+  /** True when this leave needs more days than its type has left. */
+  get overBalance() {
+    const left = this.typeUsable;
+    return (
+      !this.problem &&
+      left !== null &&
+      this.daysNumber > 0 &&
+      this.daysNumber > left
+    );
+  }
+
+  /** Where the balance warning points when more days are on the way. */
+  get nextCreditNote() {
+    const next = this.cycle?.credits.find(
+      (c) =>
+        compareDates(c.date, this.asOf) > 0 && c.amounts[this.draft.leaveType]
+    );
+    return next
+      ? ` More arrives on ${formatDate(next.date)} (+${formatNumber(
+          next.amounts[this.draft.leaveType]
+        )}).`
+      : "";
+  }
+
   /** The first thing stopping a save, or "". */
   get blocker() {
     if (this.problem) {
@@ -251,6 +303,15 @@ export default class LeaveEntryForm extends LightningModal {
       return "Choose the leave type.";
     }
     return this.overlapMessage;
+  }
+
+  /**
+   * Save is disabled while a shown problem stands (an overlap, bad dates)
+   * or the balance card warns that this leave needs more days than are left. "Nothing chosen yet" keeps Save enabled until the
+   * first try, so pressing it explains what is missing.
+   */
+  get saveDisabled() {
+    return this.isSaving || this.showBlocker || this.overBalance;
   }
 
   get showBlocker() {
@@ -268,22 +329,19 @@ export default class LeaveEntryForm extends LightningModal {
       return null;
     }
     const days = this.daysNumber;
-    const after = Math.round((b.available - days) * 100) / 100;
+    const before = this.typeUsable ?? b.available;
+    const after = Math.round((before - days) * 100) / 100;
     const range = this.isSingleDay
       ? `${formatDayShort(start)} ${start.year}`
       : `${formatDayShort(start)} → ${formatDayShort(end)} ${end.year}`;
-    let warning = "";
-    if (after < 0) {
-      warning = `Goes ${formatDays(-after)} over the ${b.label} credited so far`;
-      if (b.nextCredit) {
-        warning += ` (next credit: +${formatNumber(b.nextCredit.amount)} on ${formatDate(b.nextCredit.date)})`;
-      }
-      warning += ".";
-    }
+    const warning =
+      after < 0
+        ? `Not enough ${b.label}: ${formatDays(-after)} short. Lower the days or pick another leave type.${this.nextCreditNote}`
+        : "";
     return {
       title: `${formatDays(days)} of ${b.label}`,
       range,
-      before: formatNumber(b.available),
+      before: formatNumber(Math.max(0, before)),
       after: formatNumber(after),
       warning,
       cardClass: `preview tone_${b.tone}${after < 0 ? " preview_over" : ""}`
@@ -360,7 +418,7 @@ export default class LeaveEntryForm extends LightningModal {
   async handleSubmit(event) {
     event.preventDefault();
     this.submitted = true;
-    if (this.blocker) {
+    if (this.blocker || this.overBalance) {
       return;
     }
     this.isSaving = true;

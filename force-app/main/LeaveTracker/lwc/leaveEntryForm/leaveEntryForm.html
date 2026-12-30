@@ -147,7 +147,7 @@
           <div class="preview__balance">
             <span class="preview__num">
               <span class="preview__value">{preview.before}</span>
-              <span class="preview__unit">left now</span>
+              <span class="preview__unit">available</span>
             </span>
             <span class="preview__arrow" aria-hidden="true">→</span>
             <span class="preview__num">
@@ -177,7 +177,7 @@
           type="submit"
           class="glass glass_primary"
           data-id="save"
-          disabled={isSaving}
+          disabled={saveDisabled}
         >
           <lightning-icon
             icon-name="utility:check"

@@ -1,4 +1,5 @@
 import {
+  availableOn,
   calendarDays,
   carryInto,
   carryTarget,
@@ -266,5 +267,38 @@ describe("checks", () => {
     expect(formatNumber(3)).toBe("3");
     expect(formatDays(0.5)).toBe("0.5 day");
     expect(formatDays(2.5)).toBe("2.5 days");
+  });
+});
+
+describe("availableOn", () => {
+  const leaves = [
+    {
+      id: "1",
+      leaveType: "General",
+      startDate: "2026-05-04",
+      endDate: "2026-05-08",
+      days: 5
+    },
+    {
+      id: "2",
+      leaveType: "My Day",
+      startDate: "2026-09-07",
+      endDate: "2026-09-07",
+      days: 1
+    }
+  ];
+  const cycle = cycleFor({ year: 2026, month: 6, day: 1 });
+
+  it("counts only credits that have arrived by the date", () => {
+    const june = availableOn(cycle, leaves, { year: 2026, month: 6, day: 15 });
+    expect(june.General).toBe(0);
+    expect(june.Privilege).toBe(7.5);
+    expect(june["My Day"]).toBe(0);
+  });
+
+  it("adds the October credit for a leave on or after 1 Oct", () => {
+    const oct = availableOn(cycle, leaves, { year: 2026, month: 10, day: 1 });
+    expect(oct.General).toBe(5);
+    expect(oct.Privilege).toBe(15);
   });
 });

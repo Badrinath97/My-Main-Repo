@@ -499,6 +499,26 @@ export function cycleBalances(cycle, leaves, today) {
   });
 }
 
+/**
+ * What can still be used of each type for a leave starting on `date`:
+ * { General: 3, Privilege: 9, "My Day": 0 }. Days carried in, plus credits
+ * that have arrived by then, minus every leave of the type in the cycle
+ * (taken or booked, before or after `date`). A leave may not take any
+ * type below zero, so this is the most it can use.
+ */
+export function availableOn(cycle, leaves, date) {
+  const carryIn = carryInto(cycle, leaves);
+  const used = usedByType(cycle, leaves);
+  const result = {};
+  for (const type of cycle.policy.types) {
+    const credited = cycle.credits
+      .filter((c) => compareDates(c.date, date) <= 0)
+      .reduce((t, c) => t + (c.amounts[type] || 0), 0);
+    result[type] = round((carryIn[type] || 0) + credited - (used[type] || 0));
+  }
+  return result;
+}
+
 /** Totals across the types of a cycle. */
 export function cycleTotals(balances) {
   const sum = (field) => round(balances.reduce((t, b) => t + b[field], 0));

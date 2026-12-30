@@ -101,13 +101,78 @@ describe("c-leave-entry-form", () => {
     expect(text($(el, '[data-id="after"]'))).toBe("7");
   });
 
-  it("warns when the leave goes over the balance", async () => {
+  it("blocks a leave that needs more days than are left and disables Save", async () => {
     const el = await mount({ defaultDate: "2027-01-11" });
     $(el, '.type[data-value="My Day"]').click();
     await flush();
     await setField(el, "endDate", "2027-01-12");
     expect(text($(el, '[data-id="after"]'))).toBe("-1");
-    expect(text($(el, ".preview__warning"))).toMatch(/1 day over/);
+    expect(text($(el, ".preview__warning"))).toMatch(
+      /Not enough My Day: 1 day short/
+    );
+    // Only the balance card warns; no second error line.
+    expect($(el, '[data-id="blocker"]')).toBeNull();
+    expect($(el, '[data-id="save"]').disabled).toBe(true);
+    submit(el);
+    await flush();
+    expect(saveLeave).not.toHaveBeenCalled();
+
+    // Back within the balance: Save works again.
+    await setField(el, "endDate", "2027-01-11");
+    expect($(el, ".preview__warning")).toBeNull();
+    expect($(el, '[data-id="save"]').disabled).toBe(false);
+  });
+
+  it("shows None left and blocks a type that is used up", async () => {
+    const leaves = [
+      ...LEAVES,
+      {
+        id: "a0L000000000002",
+        leaveType: "My Day",
+        startDate: "2026-09-07",
+        endDate: "2026-09-07",
+        days: 1
+      }
+    ];
+    const el = await mount({ defaultDate: "2026-12-31", leaves });
+    expect(text($(el, '.type[data-value="My Day"] .type__left'))).toBe(
+      "None left"
+    );
+    $(el, '.type[data-value="My Day"]').click();
+    await flush();
+    expect(text($(el, ".preview__warning"))).toMatch(
+      /Not enough My Day: 1 day short/
+    );
+    expect($(el, '[data-id="blocker"]')).toBeNull();
+    expect($(el, '[data-id="save"]').disabled).toBe(true);
+  });
+
+  it("lets a later leave use a credit that arrives before it", async () => {
+    jest.setSystemTime(new Date(2026, 5, 1, 10, 0, 0)); // 1 Jun 2026
+    const leaves = [
+      {
+        id: "a0L000000000003",
+        leaveType: "General",
+        startDate: "2026-05-04",
+        endDate: "2026-05-08",
+        days: 5
+      }
+    ];
+    // June: the April credit is used up; October's has not arrived.
+    const june = await mount({ defaultDate: "2026-06-15", leaves });
+    expect(text($(june, ".preview__warning"))).toMatch(
+      /1 day short\. .*More arrives on 1 Oct 2026 \(\+5\)\./
+    );
+    expect($(june, '[data-id="save"]').disabled).toBe(true);
+    document.body.removeChild(june);
+
+    // October: the 1 Oct credit counts, so it can be booked now.
+    const october = await mount({ defaultDate: "2026-10-12", leaves });
+    expect($(october, ".preview__warning")).toBeNull();
+    expect(text($(october, '.type[data-value="General"] .type__left'))).toBe(
+      "5 left"
+    );
+    expect($(october, '[data-id="save"]').disabled).toBe(false);
   });
 
   it("blocks overlapping leaves", async () => {
