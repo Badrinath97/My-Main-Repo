@@ -1,0 +1,117 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the heading and buttons are drawn
+    here so the whole dialog carries the dark glass theme.
+  -->
+  <lightning-modal-body>
+    <div class={panelClass}>
+      <header class="head">
+        <span class={badgeClass} aria-hidden="true">{type.icon}</span>
+        <div class="head__text">
+          <h2 class="head__title" data-id="heading">{heading}</h2>
+          <p class="head__sub">{subheading}</p>
+        </div>
+        <span class={statusClass} data-id="status">{status.label}</span>
+      </header>
+
+      <!-- The leave at a glance: dates on the left, days on the right. -->
+      <div class="hero">
+        <span class="hero__dates" data-id="dates">{dateTitle}</span>
+        <span class="hero__days">
+          <span class="hero__value" data-id="days">{daysValue}</span>
+          <span class="hero__unit">{daysUnit}</span>
+        </span>
+      </div>
+
+      <dl class="facts">
+        <template for:each={rows} for:item="r">
+          <div key={r.key} class="fact" data-row={r.key}>
+            <dt class="fact__label">{r.label}</dt>
+            <dd class="fact__value">{r.value}</dd>
+          </div>
+        </template>
+      </dl>
+
+      <template lwc:if={notes}>
+        <div class="note" data-id="notes">
+          <span class="note__label">Notes</span>
+          <p class="note__text">{notes}</p>
+        </div>
+      </template>
+
+      <template lwc:if={error}>
+        <div class="alert" role="alert">{error}</div>
+      </template>
+
+      <template lwc:if={confirmingDelete}>
+        <footer class="actions actions_confirm" data-id="confirm">
+          <p class="confirm__text" role="alert">{deleteMessage}</p>
+          <div class="confirm__buttons">
+            <button
+              type="button"
+              class="glass"
+              data-id="keep"
+              disabled={isDeleting}
+              onclick={handleKeepLeave}
+            >
+              Keep it
+            </button>
+            <button
+              type="button"
+              class="glass glass_danger"
+              data-id="confirm-delete"
+              disabled={isDeleting}
+              onclick={handleConfirmDelete}
+            >
+              <lightning-icon
+                icon-name="utility:delete"
+                size="x-small"
+                variant="inverse"
+              ></lightning-icon>
+              {deleteLabel}
+            </button>
+          </div>
+        </footer>
+      </template>
+      <template lwc:else>
+        <footer class="actions">
+          <button
+            type="button"
+            class="glass glass_danger_soft"
+            data-id="delete"
+            onclick={handleAskDelete}
+          >
+            <lightning-icon
+              icon-name="utility:delete"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Delete
+          </button>
+          <span class="actions__spacer"></span>
+          <button
+            type="button"
+            class="glass"
+            data-id="close"
+            onclick={handleClose}
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            class="glass glass_primary"
+            data-id="edit"
+            onclick={handleEdit}
+          >
+            <lightning-icon
+              icon-name="utility:edit"
+              size="x-small"
+              variant="inverse"
+            ></lightning-icon>
+            Edit
+          </button>
+        </footer>
+      </template>
+    </div>
+  </lightning-modal-body>
+</template>

@@ -1,0 +1,156 @@
+<template>
+  <!--
+    Only lightning-modal-body is used: the title and Done button are drawn
+    here so the whole dialog carries the dark glass theme.
+  -->
+  <lightning-modal-body>
+    <div class="panel">
+      <header class="head">
+        <span class={badgeClass} aria-hidden="true">{badgeIcon}</span>
+        <div>
+          <h2 class="head__title" data-id="heading">{heading}</h2>
+          <p class="head__sub">{subheading}</p>
+        </div>
+      </header>
+
+      <!-- The policies, explained. -->
+      <template lwc:if={isPolicies}>
+        <section
+          class="policies"
+          data-id="policy-panel"
+          aria-label="Leave policies"
+        >
+          <template for:each={policyCards} for:item="p">
+            <div key={p.key} class={p.cardClass}>
+              <header class="policy__head">
+                <div>
+                  <h3 class="policy__name">{p.name}</h3>
+                  <p class="policy__when">{p.when}</p>
+                </div>
+                <template lwc:if={p.isCurrent}>
+                  <span class="pill pill_current">In force</span>
+                </template>
+              </header>
+              <ul class="policy__rows">
+                <template for:each={p.rows} for:item="r">
+                  <li key={r.key} class={r.tone}>
+                    <span class="policy__dot" aria-hidden="true"></span>
+                    <span class="policy__type">{r.label}</span>
+                    <span class="policy__per">{r.perCredit}</span>
+                    <span class="policy__year"
+                      >{r.perYear}<small>/yr</small></span
+                    >
+                  </li>
+                </template>
+              </ul>
+              <p class={p.carryClass} data-id="policy-carry">
+                <span aria-hidden="true">↪</span>
+                {p.carry}
+              </p>
+              <footer class="policy__foot">
+                <span>{p.cycle}</span>
+                <span>{p.cadence}</span>
+                <strong>{p.total}</strong>
+              </footer>
+            </div>
+          </template>
+        </section>
+      </template>
+
+      <!-- The rules for using leaves: applying, notice period, encashment. -->
+      <template lwc:else>
+        <section class="rules" data-id="rules-panel" aria-label="Leave rules">
+          <template for:each={ruleGroups} for:item="g">
+            <div key={g.key} class={g.groupClass}>
+              <header class="rule-group__head">
+                <span class="badge" aria-hidden="true">{g.icon}</span>
+                <h3 class="rule-group__title">{g.title}</h3>
+              </header>
+              <template lwc:if={g.figure}>
+                <div class="rule-figure" data-id="notice-days">
+                  <span class="rule-figure__value">{g.figure}</span>
+                  <span class="rule-figure__unit">{g.figureUnit}</span>
+                </div>
+              </template>
+              <ul class="rule-list">
+                <template for:each={g.rules} for:item="r">
+                  <li key={r.key} class="rule">
+                    <span class="rule__icon" aria-hidden="true">{r.icon}</span>
+                    <span class="rule__text">
+                      <span class="rule__title">{r.title}</span>
+                      <span class="rule__detail">{r.text}</span>
+                    </span>
+                    <span class={r.tagClass}>{r.tag}</span>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </template>
+
+          <div class="rule-group rule-group_wide tone_privilege">
+            <header class="rule-group__head">
+              <span class="badge" aria-hidden="true">💰</span>
+              <h3 class="rule-group__title">Encashment &amp; carry forward</h3>
+            </header>
+            <table class="benefits">
+              <thead>
+                <tr>
+                  <th scope="col">Leave type</th>
+                  <th scope="col">Encashment</th>
+                  <th scope="col">Carried forward if unused</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template for:each={benefitRows} for:item="b">
+                  <tr key={b.key} class={b.rowClass} data-type={b.key}>
+                    <th scope="row">
+                      <span class="benefit__name">
+                        <span aria-hidden="true">{b.icon}</span>
+                        {b.label}
+                      </span>
+                    </th>
+                    <td>
+                      <span class={b.encash.markClass} data-col="encash">
+                        <span aria-hidden="true">{b.encash.symbol}</span>
+                        {b.encash.text}
+                      </span>
+                    </td>
+                    <td>
+                      <span class={b.carry.markClass} data-col="carry">
+                        <span aria-hidden="true">{b.carry.symbol}</span>
+                        {b.carry.text}
+                      </span>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <h4 class="carry__title">How carry forward works</h4>
+            <ol class="carry" data-id="carry-steps">
+              <template for:each={carrySteps} for:item="c">
+                <li key={c.key} class="carry__step">
+                  <span class="carry__num" aria-hidden="true">{c.step}</span>
+                  <span class="rule__text">
+                    <span class="rule__title">{c.title}</span>
+                    <span class="rule__detail">{c.text}</span>
+                  </span>
+                </li>
+              </template>
+            </ol>
+          </div>
+        </section>
+      </template>
+
+      <footer class="actions">
+        <button
+          type="button"
+          class="glass glass_primary"
+          data-id="done"
+          onclick={handleDone}
+        >
+          Done
+        </button>
+      </footer>
+    </div>
+  </lightning-modal-body>
+</template>

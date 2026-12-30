@@ -20,32 +20,28 @@
       <!-- Dates first: they decide the policy and so the leave types. -->
       <div class="grid">
         <div class="field">
-          <label class="label" for="startDate">
+          <span class="label" id="startDate-label">
             From <span class="req" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="startDate"
-            class="input input_date"
+          </span>
+          <c-leave-date-picker
+            label="From"
             data-field="startDate"
-            type="date"
             min={minDate}
             value={draft.startDate}
             onchange={handleInput}
-          />
+          ></c-leave-date-picker>
         </div>
         <div class="field">
-          <label class="label" for="endDate">
+          <span class="label" id="endDate-label">
             To <span class="req" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="endDate"
-            class="input input_date"
+          </span>
+          <c-leave-date-picker
+            label="To"
             data-field="endDate"
-            type="date"
             min={draft.startDate}
             value={draft.endDate}
             onchange={handleInput}
-          />
+          ></c-leave-date-picker>
         </div>
       </div>
 

@@ -19,8 +19,10 @@
  *     start of each half: 5 General + 7.5 Privilege on 1 Apr and 1 Oct,
  *     and the single My Day on 1 Apr.
  *
- * Balances do not carry over: what is left at the end of a leave year is
- * shown as lapsed.
+ * Carry forward: under the half-yearly policy, unused General and
+ * Privilege days move into the next leave year (from FY 2026-27 on, no
+ * limit); unused My Day lapses. Under the quarterly policy nothing carried
+ * over: what was left each December lapsed, and FY 2026-27 starts fresh.
  */
 
 const MS_PER_DAY = 86400000;
@@ -57,9 +59,27 @@ export const LEAVE_TYPES = {
 };
 
 /**
+ * Office rules for using leaves, shown by the Leave rules button. Kept as
+ * data beside POLICIES so a rule changes in one place.
+ */
+export const LEAVE_RULES = {
+  /** Shortest leave allowed at a time, by type (in days). */
+  minimumDays: { Privilege: 2 },
+  noticePeriodDays: 60,
+  /** The only types that can be used while serving notice. */
+  noticePeriodTypes: ["General"],
+  /** Types that can be cashed out. */
+  encashable: ["Privilege"],
+  /** Types whose unused balance moves to the next leave year (half-yearly policy). */
+  carryForward: ["General", "Privilege"]
+};
+
+/**
  * The leave policies, oldest first. `credits` are relative to the start of
  * each leave year: `month` months after it, these amounts are added.
  * A policy's last year is cut short at `to`; credits after that are dropped.
+ * `carryForward` lists the types whose unused days move into the policy's
+ * next leave year; every other type lapses at the end of the year.
  */
 export const POLICIES = [
   {
@@ -71,6 +91,7 @@ export const POLICIES = [
     cadence: "Credited every quarter",
     periodPrefix: "Q",
     types: ["Planned", "Sick"],
+    carryForward: [],
     credits: [
       { month: 0, amounts: { Planned: 3, Sick: 1.5 } },
       { month: 3, amounts: { Planned: 3, Sick: 1.5 } },
@@ -87,6 +108,7 @@ export const POLICIES = [
     cadence: "Credited every 6 months",
     periodPrefix: "H",
     types: ["General", "Privilege", "My Day"],
+    carryForward: LEAVE_RULES.carryForward,
     credits: [
       { month: 0, amounts: { General: 5, Privilege: 7.5, "My Day": 1 } },
       { month: 6, amounts: { General: 5, Privilege: 7.5 } }
@@ -352,19 +374,79 @@ export function leavesIn(cycle, leaves) {
   });
 }
 
+/** Days of each type used (taken or booked) in a cycle. */
+function usedByType(cycle, leaves) {
+  const used = {};
+  for (const l of leavesIn(cycle, leaves)) {
+    used[l.leaveType] = (used[l.leaveType] || 0) + (Number(l.days) || 0);
+  }
+  return used;
+}
+
+/** Everything a cycle credits for one type. */
+function entitlementOf(cycle, type) {
+  return cycle.credits.reduce((t, c) => t + (c.amounts[type] || 0), 0);
+}
+
+/** The policy's leave year after this one, or null when the policy ends. */
+function nextCycleOf(cycle) {
+  const next = cycleFor(fromSerial(serial(cycle.end) + 1));
+  return next && next.policy === cycle.policy ? next : null;
+}
+
+/**
+ * Days carried into a cycle from the previous leave year of the same
+ * policy: { General: 3, Privilege: 9 }. Walks every earlier year of the
+ * policy, so a balance can keep rolling on. A year still in progress
+ * carries what it will have left once all its credits arrive. Does not
+ * depend on today. Empty for a policy without carry forward.
+ */
+export function carryInto(cycle, leaves) {
+  const types = cycle.policy.carryForward || [];
+  if (!types.length) {
+    return {};
+  }
+  let carry = {};
+  let c = cycleFor(cycle.policy.from);
+  while (c && compareDates(c.start, cycle.start) < 0) {
+    const used = usedByType(c, leaves);
+    const next = {};
+    for (const t of types) {
+      next[t] = Math.max(
+        0,
+        round((carry[t] || 0) + entitlementOf(c, t) - (used[t] || 0))
+      );
+    }
+    carry = next;
+    c = nextCycleOf(c);
+  }
+  return carry;
+}
+
+/** The leave year that carried-forward days of this cycle move into, or null. */
+export function carryTarget(cycle) {
+  return cycle.policy.carryForward?.length ? nextCycleOf(cycle) : null;
+}
+
 /**
  * Where each leave type of a cycle stands on `today`:
- *   entitlement  everything the year credits
+ *   carriedIn    days brought forward from the previous leave year
+ *   entitlement  everything the year credits (carry not included)
  *   credited     credits whose date has come
  *   taken        leaves that have started
  *   booked       leaves still ahead
- *   available    credited - taken - booked (negative = over the balance)
- *   lapsed       for a year that has ended, what was left unused
+ *   available    carriedIn + credited - taken - booked (negative = over)
+ *   carries      true if unused days of this type move to the next year
+ *   carryOut     what moves (or, before the year ends, will move) to the
+ *                next leave year
+ *   lapsed       for a year that has ended, what was left and did not carry
  *   nextCredit   { date, amount } of the next credit still to come, or null
  */
 export function cycleBalances(cycle, leaves, today) {
   const mine = leavesIn(cycle, leaves);
   const ended = compareDates(today, cycle.end) > 0;
+  const carryIn = carryInto(cycle, leaves);
+  const carryTypes = cycle.policy.carryForward || [];
   return cycle.policy.types.map((type) => {
     let entitlement = 0;
     let credited = 0;
@@ -391,17 +473,27 @@ export function cycleBalances(cycle, leaves, today) {
         booked += Number(l.days) || 0;
       }
     }
-    const available = round(credited - taken - booked);
+    const carriedIn = round(carryIn[type] || 0);
+    const available = round(carriedIn + credited - taken - booked);
+    // Left once every credit of the year has come in.
+    const leftAtEnd = Math.max(
+      0,
+      round(carriedIn + entitlement - taken - booked)
+    );
+    const carries = carryTypes.includes(type);
     return {
       type,
       ...LEAVE_TYPES[type],
+      carriedIn,
       entitlement: round(entitlement),
       credited: round(credited),
       taken: round(taken),
       booked: round(booked),
       used: round(taken + booked),
       available,
-      lapsed: ended ? Math.max(0, available) : 0,
+      carries,
+      carryOut: carries ? leftAtEnd : 0,
+      lapsed: ended && !carries ? Math.max(0, available) : 0,
       nextCredit
     };
   });
@@ -411,6 +503,8 @@ export function cycleBalances(cycle, leaves, today) {
 export function cycleTotals(balances) {
   const sum = (field) => round(balances.reduce((t, b) => t + b[field], 0));
   return {
+    carriedIn: sum("carriedIn"),
+    carryOut: sum("carryOut"),
     entitlement: sum("entitlement"),
     credited: sum("credited"),
     taken: sum("taken"),

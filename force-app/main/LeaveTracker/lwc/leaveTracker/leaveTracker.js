@@ -1,13 +1,12 @@
 import { LightningElement, api } from "lwc";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
-import LightningConfirm from "lightning/confirm";
 import getLeaves from "@salesforce/apex/LeaveTrackerController.getLeaves";
-import deleteLeave from "@salesforce/apex/LeaveTrackerController.deleteLeave";
 import LeaveEntryForm from "c/leaveEntryForm";
+import LeaveInfoModal from "c/leaveInfoModal";
+import LeaveDetailModal from "c/leaveDetailModal";
 import {
   LEAVE_TYPES,
-  MONTHS_SHORT,
-  POLICIES,
+  carryTarget,
   compareDates,
   cycleBalances,
   cycleFor,
@@ -17,6 +16,7 @@ import {
   formatDays,
   formatMonth,
   formatNumber,
+  fromSerial,
   leavesIn,
   listCycles,
   msUntilMidnight,
@@ -34,8 +34,8 @@ import {
  * recorded.
  *
  * Layout, top to bottom:
- *   header        title, "balances as of" date, Policies, Add leave
- *   policies      the two policies explained (toggled by Policies)
+ *   header        title, "balances as of" date, Policies, Leave rules,
+ *                 Add leave (all three open a modal over a blurred page)
  *   leave years   one tile per year since Jan 2023; pick one to see it
  *   balances      the chosen year: totals, a card per leave type, credits
  *   leaves        the leaves in that year: search, type chips, cards
@@ -55,16 +55,10 @@ export default class LeaveTracker extends LightningElement {
   selectedKey;
   typeFilter = "";
   searchTerm = "";
-  /** Id of the leave whose ⋮ menu is open. */
-  openMenuId;
-  showPolicies = false;
   isLoading = false;
   error;
 
   _midnightTimer;
-  _onDocumentClick = () => {
-    this.openMenuId = undefined;
-  };
   _onVisibilityChange = () => {
     if (document.visibilityState === "visible") {
       this.refreshToday();
@@ -75,13 +69,11 @@ export default class LeaveTracker extends LightningElement {
     this.loadLeaves();
     this.scheduleMidnight();
     document.addEventListener("visibilitychange", this._onVisibilityChange);
-    document.addEventListener("click", this._onDocumentClick);
   }
 
   disconnectedCallback() {
     clearTimeout(this._midnightTimer);
     document.removeEventListener("visibilitychange", this._onVisibilityChange);
-    document.removeEventListener("click", this._onDocumentClick);
   }
 
   // ------------------------------------------------------------ day roll
@@ -157,15 +149,14 @@ export default class LeaveTracker extends LightningElement {
       const state = this.stateOf(c);
       const on = c.key === selected.key;
       const t = c.totals;
-      const pct = t.entitlement
-        ? Math.min(100, Math.round((t.used / t.entitlement) * 100))
-        : 0;
+      const total = t.entitlement + t.carriedIn;
+      const pct = total ? Math.min(100, Math.round((t.used / total) * 100)) : 0;
       return {
         key: c.key,
         label: c.label,
         range: c.rangeLabel,
         policy: c.policy.name,
-        usedText: `${formatNumber(t.used)} of ${formatNumber(t.entitlement)} used`,
+        usedText: `${formatNumber(t.used)} of ${formatNumber(total)} used`,
         badge: { past: "Ended", current: "Now", future: "Ahead" }[state],
         badgeClass: `year__badge year__badge_${state}`,
         tileClass: `year year_${c.policy.id}${on ? " year_on" : ""}`,
@@ -196,9 +187,17 @@ export default class LeaveTracker extends LightningElement {
     const c = this.selectedCycle;
     const state = this.stateOf(c);
     if (state === "past") {
-      return c.totals.lapsed
-        ? `Ended · ${formatDays(c.totals.lapsed)} lapsed`
-        : "Ended · every day used";
+      const parts = ["Ended"];
+      if (c.totals.carryOut) {
+        parts.push(`${formatDays(c.totals.carryOut)} carried forward`);
+      }
+      if (c.totals.lapsed) {
+        parts.push(`${formatDays(c.totals.lapsed)} lapsed`);
+      }
+      if (parts.length === 1) {
+        parts.push("every day used");
+      }
+      return parts.join(" · ");
     }
     if (state === "future") {
       return `Starts ${formatDate(c.start)}`;
@@ -222,27 +221,44 @@ export default class LeaveTracker extends LightningElement {
     const c = this.selectedCycle;
     const t = c.totals;
     const past = this.isPastYear;
-    const last = past
-      ? {
-          key: "lapsed",
-          label: "Lapsed",
-          value: formatNumber(t.lapsed),
-          hint: "Left unused when the year ended",
-          tone: "stat stat_lapsed"
-        }
-      : {
-          key: "available",
-          label: "Available now",
-          value: formatNumber(t.available),
-          hint: t.available < 0 ? "Over the balance" : "Ready to use",
-          tone: `stat stat_available${t.available < 0 ? " stat_over" : ""}`
-        };
+    const target = carryTarget(c);
+    let last;
+    if (past && target) {
+      last = {
+        key: "carried",
+        label: "Carried forward",
+        value: formatNumber(t.carryOut),
+        hint: t.lapsed
+          ? `To ${target.label} · ${formatDays(t.lapsed)} lapsed`
+          : `To ${target.label}`,
+        tone: "stat stat_carried"
+      };
+    } else if (past) {
+      last = {
+        key: "lapsed",
+        label: "Lapsed",
+        value: formatNumber(t.lapsed),
+        hint: "Left unused when the year ended",
+        tone: "stat stat_lapsed"
+      };
+    } else {
+      last = {
+        key: "available",
+        label: "Available now",
+        value: formatNumber(t.available),
+        hint: t.available < 0 ? "Over the balance" : "Ready to use",
+        tone: `stat stat_available${t.available < 0 ? " stat_over" : ""}`
+      };
+    }
+    const forYear = `of ${formatNumber(t.entitlement)} for the year`;
     return [
       {
         key: "credited",
         label: past ? "Credited" : "Credited so far",
         value: formatNumber(t.credited),
-        hint: `of ${formatNumber(t.entitlement)} for the year`,
+        hint: t.carriedIn
+          ? `${forYear} + ${formatNumber(t.carriedIn)} carried in`
+          : forYear,
         tone: "stat"
       },
       {
@@ -266,9 +282,11 @@ export default class LeaveTracker extends LightningElement {
   /** One card per leave type of the chosen year. */
   get balanceCards() {
     const past = this.isPastYear;
-    return this.selectedCycle.balances.map((b) => {
+    const cycle = this.selectedCycle;
+    const target = carryTarget(cycle);
+    return cycle.balances.map((b) => {
       const over = b.available < 0;
-      const base = b.credited || b.entitlement;
+      const base = b.carriedIn + (b.credited || b.entitlement);
       const pct = base ? Math.min(100, Math.round((b.used / base) * 100)) : 0;
       let next = "";
       if (b.nextCredit) {
@@ -282,11 +300,14 @@ export default class LeaveTracker extends LightningElement {
         label: b.label,
         short: b.short,
         cardClass: `balance tone_${b.tone}${over ? " balance_over" : ""}`,
-        value: formatNumber(past ? b.lapsed : b.available),
-        unit: past ? "lapsed" : "days left",
+        value: formatNumber(pastValue(b, past)),
+        unit: pastUnit(b, past),
         creditedLabel: past
           ? `${formatNumber(b.entitlement)} credited`
           : `of ${formatNumber(b.credited)} credited`,
+        carriedInLabel: b.carriedIn
+          ? `+ ${formatNumber(b.carriedIn)} carried in`
+          : "",
         yearLabel: `${formatNumber(b.entitlement)} a year`,
         takenLabel: `Taken ${formatNumber(b.taken)}`,
         bookedLabel: `Booked ${formatNumber(b.booked)}`,
@@ -294,6 +315,7 @@ export default class LeaveTracker extends LightningElement {
         overLabel: over ? `${formatDays(-b.available)} over the balance` : "",
         next,
         hasNext: Boolean(next),
+        ...yearEndParts(b, cycle, target, past),
         barStyle: `width:${pct}%`,
         barLabel: `${formatNumber(b.used)} of ${formatNumber(base)} used`
       };
@@ -305,7 +327,7 @@ export default class LeaveTracker extends LightningElement {
     const c = this.selectedCycle;
     const mine = leavesIn(c, this.leaves);
     let nextFound = false;
-    return c.credits.map((credit) => {
+    const tiles = c.credits.map((credit) => {
       const arrived = compareDates(credit.date, this.today) <= 0;
       let state = "done";
       if (!arrived) {
@@ -339,6 +361,69 @@ export default class LeaveTracker extends LightningElement {
         usedLabel: used ? `${formatDays(used)} used in this period` : ""
       };
     });
+    return [...this.carryInTiles(c), ...tiles, ...this.yearEndTiles(c)];
+  }
+
+  /** "Carried in" tile at the start of a year that brought days forward. */
+  carryInTiles(c) {
+    const carried = c.balances.filter((b) => b.carriedIn > 0);
+    if (!carried.length) {
+      return [];
+    }
+    const previous = cycleFor(fromSerial(serial(c.start) - 1));
+    return [
+      {
+        key: "carry-in",
+        label: "↪ Carried in",
+        date: formatDate(c.start),
+        period: previous ? `From ${previous.label}` : "",
+        tileClass: "credit credit_carry",
+        status: "Brought forward",
+        amounts: carried.map((b) => ({
+          key: b.type,
+          text: `+${formatNumber(b.carriedIn)} ${b.short}`,
+          title: `${formatNumber(b.carriedIn)} ${b.label} carried in`,
+          chipClass: `amount tone_${b.tone}`
+        })),
+        usedLabel: ""
+      }
+    ];
+  }
+
+  /**
+   * "Year end" tile for a policy with carry forward: what moves to the
+   * next leave year (or will, going by today's bookings) and what lapses.
+   */
+  yearEndTiles(c) {
+    const target = carryTarget(c);
+    if (!target) {
+      return [];
+    }
+    const ended = this.stateOf(c) === "past";
+    const lapsing = c.balances.filter((b) => !b.carries).map((b) => b.label);
+    return [
+      {
+        key: "year-end",
+        label: "Year end",
+        date: formatDate(c.end),
+        period: `Carries to ${target.label}`,
+        tileClass: `credit credit_yearend${ended ? " credit_ended" : ""}`,
+        status: ended ? "Carried forward" : "If unused",
+        amounts: c.balances
+          .filter((b) => b.carries)
+          .map((b) => ({
+            key: b.type,
+            text: `→ ${formatNumber(b.carryOut)} ${b.short}`,
+            title: `${formatNumber(b.carryOut)} ${b.label} ${
+              ended ? "carried" : "would carry"
+            } to ${target.label}`,
+            chipClass: `amount tone_${b.tone}`
+          })),
+        usedLabel: lapsing.length
+          ? `${lapsing.join(", ")} ${ended ? "lapsed" : "lapses"} if unused`
+          : ""
+      }
+    ];
   }
 
   // -------------------------------------------------------------- leaves
@@ -375,9 +460,9 @@ export default class LeaveTracker extends LightningElement {
           daysUnit: days === 0.5 ? "half day" : days <= 1 ? "day" : "days",
           status: status.label,
           statusClass: `pill pill_${status.key}`,
-          menuOpen: l.id === this.openMenuId,
-          menuExpanded: String(l.id === this.openMenuId),
-          menuLabel: `Actions for the leave on ${formatDate(start)}`
+          openLabel: `${type.label} on ${formatDate(start)}, ${formatDays(
+            days
+          )}: open details`
         };
       })
       .sort((a, b) => compareDates(b.start, a.start));
@@ -443,48 +528,6 @@ export default class LeaveTracker extends LightningElement {
     ];
   }
 
-  // ------------------------------------------------------------ policies
-
-  get policyCards() {
-    const current = cycleFor(this.today)?.policy.id;
-    return POLICIES.map((p) => {
-      const perYear = {};
-      for (const c of p.credits) {
-        for (const [type, amount] of Object.entries(c.amounts)) {
-          perYear[type] = (perYear[type] || 0) + amount;
-        }
-      }
-      const total = Object.values(perYear).reduce((t, n) => t + n, 0);
-      const first = p.credits[0].amounts;
-      return {
-        key: p.id,
-        name: p.name,
-        isCurrent: p.id === current,
-        cardClass: `policy${p.id === current ? " policy_current" : ""}`,
-        when: p.to
-          ? `${formatMonth(p.from)} – ${formatMonth(p.to)}`
-          : `From ${formatMonth(p.from)}`,
-        cycle:
-          p.yearStartMonth === 1
-            ? "Leave year: January – December"
-            : "Leave year: April – March",
-        cadence: `${p.cadence}: ${p.credits
-          .map((c) => MONTHS_SHORT[(p.yearStartMonth - 1 + c.month) % 12])
-          .join(", ")}`,
-        total: `${formatNumber(total)} leaves a year`,
-        rows: p.types.map((t) => ({
-          key: t,
-          label: LEAVE_TYPES[t].label,
-          tone: `policy__row tone_${LEAVE_TYPES[t].tone}`,
-          perYear: formatNumber(perYear[t]),
-          perCredit: p.credits.every((c) => c.amounts[t] === first[t])
-            ? `${formatNumber(first[t])} each ${p.periodPrefix === "Q" ? "quarter" : "half"}`
-            : `${formatNumber(first[t])} at the start of the year`
-        }))
-      };
-    });
-  }
-
   // ---------------------------------------------------------- display misc
 
   get hasTitle() {
@@ -499,24 +542,29 @@ export default class LeaveTracker extends LightningElement {
     return !this.hideAddButton;
   }
 
-  get policiesPressed() {
-    return String(this.showPolicies);
-  }
-
-  get policiesButtonLabel() {
-    return this.showPolicies ? "Hide policies" : "Policies";
-  }
-
   // -------------------------------------------------------------- events
 
   handleYear(event) {
     this.selectedKey = event.currentTarget.dataset.key;
     this.typeFilter = "";
-    this.openMenuId = undefined;
   }
 
+  /** Policies and Leave rules open in a modal, like Add leave. */
   handlePolicies() {
-    this.showPolicies = !this.showPolicies;
+    this.openInfo("policies", "Leave policies");
+  }
+
+  handleRules() {
+    this.openInfo("rules", "Leave rules");
+  }
+
+  openInfo(view, label) {
+    LeaveInfoModal.open({
+      size: "medium",
+      label,
+      view,
+      today: toIsoDate(this.today)
+    });
   }
 
   handleSearch(event) {
@@ -533,18 +581,6 @@ export default class LeaveTracker extends LightningElement {
     this.typeFilter = "";
   }
 
-  handleKeydown(event) {
-    if (event.key === "Escape") {
-      this.openMenuId = undefined;
-    }
-  }
-
-  handleMenuToggle(event) {
-    event.stopPropagation();
-    const { id } = event.currentTarget.dataset;
-    this.openMenuId = this.openMenuId === id ? undefined : id;
-  }
-
   /** New leaves start on today, or on the first day of the year being viewed. */
   handleAdd() {
     const c = this.selectedCycle;
@@ -556,21 +592,30 @@ export default class LeaveTracker extends LightningElement {
     this.openForm(undefined, "Add a leave", toIsoDate(day));
   }
 
-  handleEdit(event) {
-    event.stopPropagation();
-    this.openMenuId = undefined;
+  /**
+   * A leave card opens its details in a small modal, with Edit and Delete
+   * there. Delete is confirmed and done inside that modal.
+   */
+  async handleOpenLeave(event) {
     const record = this.leaves.find(
       (l) => l.id === event.currentTarget.dataset.id
     );
-    if (record) {
-      this.openForm(record, "Edit leave");
+    if (!record) {
+      return;
     }
-  }
-
-  handleDelete(event) {
-    event.stopPropagation();
-    this.openMenuId = undefined;
-    this.removeLeave(event.currentTarget.dataset.id);
+    const result = await LeaveDetailModal.open({
+      size: "small",
+      label: "Leave details",
+      record,
+      leaves: this.leaves,
+      today: toIsoDate(this.today)
+    });
+    if (result?.action === "edit") {
+      await this.openForm(record, "Edit leave");
+    } else if (result?.action === "deleted") {
+      this.toast("Leave deleted", "success");
+      await this.loadLeaves();
+    }
   }
 
   async openForm(record, label, defaultDate) {
@@ -596,31 +641,6 @@ export default class LeaveTracker extends LightningElement {
     }
   }
 
-  async removeLeave(id) {
-    const record = this.leaves.find((l) => l.id === id);
-    if (!record) {
-      return;
-    }
-    const start = parseIsoDate(record.startDate);
-    const confirmed = await LightningConfirm.open({
-      label: "Delete leave",
-      message: `Remove the ${LEAVE_TYPES[record.leaveType]?.label || "leave"} on ${formatDate(
-        start
-      )} (${formatDays(Number(record.days) || 0)})? Its days go back to the balance.`,
-      theme: "warning"
-    });
-    if (!confirmed) {
-      return;
-    }
-    try {
-      await deleteLeave({ recordId: id });
-      this.toast("Leave deleted", "success");
-      await this.loadLeaves();
-    } catch (e) {
-      this.toast(reduceErrors(e), "error");
-    }
-  }
-
   toast(title, variant) {
     this.dispatchEvent(new ShowToastEvent({ title, variant }));
   }
@@ -638,5 +658,38 @@ function statusOf(start, end, today) {
   return {
     key: "upcoming",
     label: days === 1 ? "Tomorrow" : `In ${days} days`
+  };
+}
+
+/** The big number on a balance card of an ended year: carried or lapsed. */
+function pastValue(b, past) {
+  if (!past) {
+    return b.available;
+  }
+  return b.carries ? b.carryOut : b.lapsed;
+}
+
+function pastUnit(b, past) {
+  if (!past) {
+    return "days left";
+  }
+  return b.carries ? "carried forward" : "lapsed";
+}
+
+/**
+ * What happens to a type at the end of a year whose policy carries leaves
+ * forward: carries to the next year, or lapses. Nothing for other policies.
+ */
+function yearEndParts(b, cycle, target, past) {
+  if (!target || past) {
+    return { hasYearEnd: false };
+  }
+  return {
+    hasYearEnd: true,
+    yearEndLabel: b.carries ? "Carries forward" : "Lapses",
+    yearEndText: b.carries
+      ? `${formatDays(b.carryOut)} to ${target.label}`
+      : `On ${formatDate(cycle.end)} if unused`,
+    yearEndClass: `yearend${b.carries ? " yearend_carry" : " yearend_lapse"}`
   };
 }

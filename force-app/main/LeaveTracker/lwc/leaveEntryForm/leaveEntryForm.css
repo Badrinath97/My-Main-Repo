@@ -10,16 +10,6 @@
   gap: 1rem;
 }
 
-/* Native date picker: dark calendar popup and a light calendar icon. */
-.input_date {
-  color-scheme: dark;
-}
-
-.input_date::-webkit-calendar-picker-indicator {
-  filter: invert(0.8);
-  cursor: pointer;
-}
-
 /* The leave-type badge in the heading shows an icon, not initials. */
 .avatar {
   font-size: 1.25rem;

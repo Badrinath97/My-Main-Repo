@@ -42,9 +42,9 @@ const text = (node) => node.textContent.replace(/\s+/g, " ").trim();
 async function setField(el, field, value) {
   const input = $(el, `[data-field="${field}"]`);
   input.value = value;
-  input.dispatchEvent(
-    new CustomEvent(input.type === "date" ? "change" : "input")
-  );
+  // c-leave-date-picker fires "change" like a native date input.
+  const isPicker = input.tagName.toLowerCase() === "c-leave-date-picker";
+  input.dispatchEvent(new CustomEvent(isPicker ? "change" : "input"));
   await flush();
 }
 

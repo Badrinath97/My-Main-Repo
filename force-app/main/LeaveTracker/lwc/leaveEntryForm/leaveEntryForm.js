@@ -26,6 +26,9 @@ import {
  *   const saved = await LeaveEntryForm.open({ size: 'small', label, record, leaves, defaultDate });
  * Resolves with the saved LeaveData, or undefined if cancelled.
  *
+ * Dates use c-leave-date-picker (DD-MM-YYYY or a dark calendar, copied
+ * from the Media Tracker), not <input type="date">.
+ *
  * Dates come first because they decide the policy, and so which leave
  * types can be chosen: Planned / Sick up to Mar 2026, General / Privilege /
  * My Day from Apr 2026. Each type shows what is left of it, and the preview
@@ -52,7 +55,6 @@ export default class LeaveEntryForm extends LightningModal {
   isSaving = false;
   error;
   today = todayParts();
-  _focused = false;
 
   connectedCallback() {
     const r = this.record || {};
@@ -72,16 +74,6 @@ export default class LeaveEntryForm extends LightningModal {
     this.daysTouched = Boolean(r.id);
     if (!r.id) {
       this.syncDays();
-    }
-  }
-
-  renderedCallback() {
-    if (!this._focused) {
-      const first = this.template.querySelector('[data-field="startDate"]');
-      if (first) {
-        first.focus();
-        this._focused = true;
-      }
     }
   }
 

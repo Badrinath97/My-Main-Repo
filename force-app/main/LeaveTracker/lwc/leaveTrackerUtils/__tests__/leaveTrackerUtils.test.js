@@ -1,5 +1,7 @@
 import {
   calendarDays,
+  carryInto,
+  carryTarget,
   cycleBalances,
   cycleFor,
   cycleTotals,
@@ -139,6 +141,50 @@ describe("balances", () => {
       available: -1,
       lapsed: 0
     });
+  });
+});
+
+describe("carry forward", () => {
+  const leaves = [
+    leave("1", "General", "2026-05-04", "2026-05-08", 5),
+    leave("2", "Privilege", "2026-06-01", "2026-06-03", 3),
+    leave("3", "My Day", "2026-09-07", "2026-09-07", 1),
+    leave("4", "General", "2027-06-01", "2027-06-01", 1)
+  ];
+
+  it("carries unused General and Privilege, never My Day", () => {
+    expect(carryInto(cycleFor(d(2027, 6, 1)), leaves)).toEqual({
+      General: 5,
+      Privilege: 12
+    });
+  });
+
+  it("keeps rolling the balance on, year after year", () => {
+    // FY 2027-28: 5 + 10 - 1 General left, 12 + 15 Privilege
+    expect(carryInto(cycleFor(d(2028, 6, 1)), leaves)).toEqual({
+      General: 14,
+      Privilege: 27
+    });
+  });
+
+  it("carries nothing into FY 2026-27 or under the quarterly policy", () => {
+    expect(carryInto(cycleFor(d(2026, 6, 1)), leaves)).toEqual({});
+    expect(carryInto(cycleFor(d(2025, 6, 1)), leaves)).toEqual({});
+    expect(carryTarget(cycleFor(d(2026, 2, 1)))).toBeNull();
+    expect(carryTarget(cycleFor(d(2026, 6, 1))).label).toBe("FY 2027–28");
+  });
+
+  it("adds carried days to the balance and splits carried from lapsed", () => {
+    const fy27 = cycleBalances(cycleFor(d(2027, 6, 1)), leaves, d(2027, 6, 2));
+    expect(fy27[0]).toMatchObject({ carriedIn: 5, credited: 5, available: 9 });
+
+    const fy26 = cycleBalances(cycleFor(d(2026, 6, 1)), leaves, d(2027, 6, 2));
+    expect(fy26.map((b) => [b.type, b.carryOut, b.lapsed])).toEqual([
+      ["General", 5, 0],
+      ["Privilege", 12, 0],
+      ["My Day", 0, 0]
+    ]);
+    expect(cycleTotals(fy26).carryOut).toBe(17);
   });
 });
 
