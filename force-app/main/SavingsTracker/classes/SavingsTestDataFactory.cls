@@ -63,6 +63,20 @@ public class SavingsTestDataFactory {
     return data;
   }
 
+  /** An unsaved withdrawal for a hospital visit, with the notes taken out. */
+  public static SavingsDepositData buildWithdrawal(
+    Date takenOn,
+    Integer notes500,
+    Integer notes100,
+    Integer coins
+  ) {
+    SavingsDepositData data = buildDeposit(takenOn, notes500, notes100, coins);
+    data.isWithdrawal = true;
+    data.category = 'Medical';
+    data.remarks = 'Hospital visit';
+    return data;
+  }
+
   /** An unsaved goal for the month containing the given day. */
   public static SavingsMonthData buildGoal(Date anyDayInMonth, Decimal target) {
     SavingsMonthData data = new SavingsMonthData();

@@ -18,7 +18,9 @@ public inherited sharing class SavingsDepositSelector {
     'Notes_10__c',
     'Coins__c',
     'Amount__c',
-    'Remarks__c'
+    'Remarks__c',
+    'Is_Withdrawal__c',
+    'Category__c'
   };
 
   /** Newest first; CreatedDate then Id keep same-day deposits in a stable order. */

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Withdrawal_Needs_Details</fullName>
+    <active>true</active>
+    <description
+  >A withdrawal must say what the money was used for (a category and a few words), so the jar's history explains every rupee taken out.</description>
+    <errorConditionFormula
+  >AND(Is_Withdrawal__c, OR(ISBLANK(TEXT(Category__c)), ISBLANK(TRIM(Remarks__c))))</errorConditionFormula>
+    <errorDisplayField>Remarks__c</errorDisplayField>
+    <errorMessage
+  >Say what the money taken out was used for: pick a category and add a few words.</errorMessage>
+</ValidationRule>

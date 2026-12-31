@@ -2,6 +2,7 @@ import { api } from "lwc";
 import LightningModal from "lightning/modal";
 import saveDeposit from "@salesforce/apex/SavingsTrackerController.saveDeposit";
 import {
+  CATEGORIES,
   COINS,
   DENOMINATIONS,
   depositTotal,
@@ -12,14 +13,21 @@ import {
   plural,
   reduceErrors,
   splitIntoNotes,
+  takeFromJar,
   toIsoDate
 } from "c/savingsTrackerUtils";
 
 /**
- * Add / edit a deposit, note by note. Usage:
+ * Add / edit a deposit, or a withdrawal, note by note. Usage:
  *   const saved = await SavingsDepositForm.open({
- *     size: 'small', label, record, defaultDate, maxDate, currencyCode });
+ *     size: 'small', label, record, defaultDate, maxDate, currencyCode,
+ *     withdrawal, available });
  * Resolves with the saved SavingsDepositData, or undefined if cancelled.
+ *
+ * Withdrawal mode (withdrawal = true, or editing a record whose
+ * isWithdrawal is set): you pick the notes you took out of the jar, never
+ * more than `available` (the jar's counts without this record), then say
+ * what the money was used for: a category and a few words, both required.
  *
  * The notes are a grid of banknote tiles: tap a note to add one, use − / +
  * or type the count. The live total stays pinned to the bottom of the
@@ -42,6 +50,10 @@ export default class SavingsDepositForm extends LightningModal {
   /** "YYYY-MM-DD": today; a deposit cannot be in the future. */
   @api maxDate;
   @api currencyCode = "INR";
+  /** Open as a withdrawal (money taken out of the jar). */
+  @api withdrawal = false;
+  /** Jar counts that can be taken out ({ notes500: 12, ..., coins: 30 }). */
+  @api available;
 
   draft = {};
   splitAmount = "";
@@ -57,6 +69,7 @@ export default class SavingsDepositForm extends LightningModal {
       id: r.id || null,
       savedOn: r.savedOn || this.defaultDate || this.maxDate || "",
       remarks: r.remarks || "",
+      category: r.category || "",
       coins: r.coins ? String(r.coins) : ""
     };
     for (const d of DENOMINATIONS) {
@@ -79,14 +92,71 @@ export default class SavingsDepositForm extends LightningModal {
     return formatMoney(value, this.currencyCode);
   }
 
+  /** True for money taken out of the jar. An edit keeps the record's kind. */
+  get isWithdrawal() {
+    return this.record ? this.record.isWithdrawal === true : !!this.withdrawal;
+  }
+
+  get isDeposit() {
+    return !this.isWithdrawal;
+  }
+
   get heading() {
-    return this.label || (this.record ? "Edit deposit" : "Add savings");
+    if (this.label) {
+      return this.label;
+    }
+    if (this.isWithdrawal) {
+      return this.record ? "Edit withdrawal" : "Take money out";
+    }
+    return this.record ? "Edit deposit" : "Add savings";
   }
 
   get subheading() {
+    if (this.isWithdrawal) {
+      return "Pick the notes you took out of the jar and say what they were for.";
+    }
     return this.record
       ? "Change the date, the notes or the remark."
       : "Count the notes you are putting aside.";
+  }
+
+  get headIcon() {
+    return this.isWithdrawal ? "💸" : "💰";
+  }
+
+  get headIconClass() {
+    return this.isWithdrawal ? "head__icon head__icon_out" : "head__icon";
+  }
+
+  get whenTitle() {
+    return this.isWithdrawal
+      ? "When did you take it out?"
+      : "When did you put it aside?";
+  }
+
+  get notesTitle() {
+    return this.isWithdrawal
+      ? "Which notes are you taking out?"
+      : "Which notes are you saving?";
+  }
+
+  get notesHint() {
+    return this.isWithdrawal
+      ? "Tap a note to take one out. You can only take what is in the jar."
+      : "Tap a note to add one, or type how many.";
+  }
+
+  /** How many of a key can be taken out; Infinity for a deposit. */
+  limit(key) {
+    if (!this.isWithdrawal) {
+      return Infinity;
+    }
+    return Math.max(0, Number(this.available?.[key]) || 0);
+  }
+
+  /** What is left in the jar after this withdrawal, in rupees. */
+  get jarLeft() {
+    return depositTotal(this.available || {}) - this.total;
   }
 
   // ---------------------------------------------------------- validation
@@ -95,7 +165,9 @@ export default class SavingsDepositForm extends LightningModal {
   get dateError() {
     const date = parseIsoDate(this.draft.savedOn);
     if (!date) {
-      return "Choose the date you saved this money.";
+      return this.isWithdrawal
+        ? "Choose the date you took this money out."
+        : "Choose the date you saved this money.";
     }
     if (this.maxDate && this.draft.savedOn > this.maxDate) {
       return "The date cannot be in the future.";
@@ -112,6 +184,66 @@ export default class SavingsDepositForm extends LightningModal {
     return [...DENOMINATIONS.map((d) => d.key), COINS.key].filter((key) => {
       const raw = String(this.draft[key] ?? "").trim();
       return raw !== "" && !/^\d+$/.test(raw);
+    });
+  }
+
+  /** Keys asking for more than the jar holds (withdrawals only). */
+  get overKeys() {
+    if (!this.isWithdrawal) {
+      return [];
+    }
+    const counts = this.counts;
+    return [...DENOMINATIONS.map((d) => d.key), COINS.key].filter(
+      (key) => counts[key] > this.limit(key)
+    );
+  }
+
+  /** "The jar only has 3 × ₹500 notes." for the first key over the limit. */
+  get overMessage() {
+    const key = this.overKeys[0];
+    if (!key) {
+      return "";
+    }
+    if (key === COINS.key) {
+      return `The jar only has ${this.money(this.limit(key))} in coins.`;
+    }
+    const d = DENOMINATIONS.find((x) => x.key === key);
+    return `The jar only has ${this.limit(key)} × ${d.label} notes.`;
+  }
+
+  get categoryError() {
+    return this.isWithdrawal && !this.draft.category
+      ? "Choose what the money was used for."
+      : "";
+  }
+
+  get reasonError() {
+    return this.isWithdrawal && !String(this.draft.remarks || "").trim()
+      ? "Add a few words, e.g. who or what it was for."
+      : "";
+  }
+
+  get showCategoryError() {
+    return this.submitted && !!this.categoryError;
+  }
+
+  get showReasonError() {
+    return this.submitted && !!this.reasonError;
+  }
+
+  get reasonInputClass() {
+    return this.showReasonError ? "input input_invalid" : "input";
+  }
+
+  /** Category chips for a withdrawal; the chosen one is pressed. */
+  get categories() {
+    return CATEGORIES.map((c) => {
+      const on = c.value === this.draft.category;
+      return {
+        ...c,
+        pressed: on ? "true" : "false",
+        buttonClass: on ? "glass glass_small glass_out_on" : "glass glass_small"
+      };
     });
   }
 
@@ -152,15 +284,22 @@ export default class SavingsDepositForm extends LightningModal {
 
   get tiles() {
     const counts = this.counts;
-    const invalid = new Set(this.invalidKeys);
+    const invalid = new Set([...this.invalidKeys, ...this.overKeys]);
+    const out = this.isWithdrawal;
     return DENOMINATIONS.map((d) => {
       const count = counts[d.key];
       const bad = invalid.has(d.key);
+      const max = this.limit(d.key);
       return {
         ...d,
         count: this.draft[d.key],
         noteStyle: `background:${d.colour}`,
-        addLabel: `Add one ${d.label} note`,
+        addLabel: out
+          ? `Take out one ${d.label} note`
+          : `Add one ${d.label} note`,
+        disablePlus: count >= max,
+        showStock: out,
+        stockText: max === 0 ? "none in jar" : `${max} in jar`,
         inputLabel: `Number of ${d.label} notes`,
         minusLabel: `One ${d.label} note less`,
         plusLabel: `One ${d.label} note more`,
@@ -171,7 +310,13 @@ export default class SavingsDepositForm extends LightningModal {
         inputClass: bad
           ? "input input_center stepper__input input_invalid"
           : "input input_center stepper__input",
-        tileClass: count > 0 ? "tile tile_active" : "tile"
+        tileClass: [
+          "tile",
+          count > 0 ? (out ? "tile_out" : "tile_active") : "",
+          out && max === 0 ? "tile_empty" : ""
+        ]
+          .filter(Boolean)
+          .join(" ")
       };
     });
   }
@@ -188,14 +333,25 @@ export default class SavingsDepositForm extends LightningModal {
     return this.money(this.counts.coins);
   }
 
+  get coinsStockText() {
+    return this.isWithdrawal
+      ? `${this.money(this.limit(COINS.key))} in jar`
+      : "";
+  }
+
   get coinsInputClass() {
-    return this.invalidKeys.includes(COINS.key)
+    return [...this.invalidKeys, ...this.overKeys].includes(COINS.key)
       ? "input coins__input input_invalid"
       : "input coins__input";
   }
 
   get coinsTileClass() {
-    return this.hasCoins ? "tile tile_coins tile_active" : "tile tile_coins";
+    if (!this.hasCoins) {
+      return "tile tile_coins";
+    }
+    return this.isWithdrawal
+      ? "tile tile_coins tile_out"
+      : "tile tile_coins tile_active";
   }
 
   // --------------------------------------------------------------- total
@@ -212,10 +368,26 @@ export default class SavingsDepositForm extends LightningModal {
     return this.money(this.total);
   }
 
+  /** The figure in the pinned total: "− ₹2,000" for a withdrawal. */
+  get totalFigure() {
+    return this.isWithdrawal && this.hasTotal
+      ? `− ${this.totalText}`
+      : this.totalText;
+  }
+
+  /** Withdrawal only: "₹9,050 left in the jar after this". */
+  get jarLeftText() {
+    return this.isWithdrawal
+      ? `${this.money(Math.max(0, this.jarLeft))} left in the jar after this`
+      : "";
+  }
+
   /** "6 notes + ₹25 in coins", or a nudge while nothing is chosen. */
   get totalCaption() {
     if (!this.hasTotal) {
-      return "Tap a note to add it";
+      return this.isWithdrawal
+        ? "Tap a note to take it out"
+        : "Tap a note to add it";
     }
     const parts = [plural(noteCount(this.counts), "note")];
     if (this.counts.coins > 0) {
@@ -239,13 +411,27 @@ export default class SavingsDepositForm extends LightningModal {
   }
 
   get totalClass() {
-    return this.hasTotal ? "total total_filled" : "total";
+    if (!this.hasTotal) {
+      return "total";
+    }
+    return this.isWithdrawal ? "total total_out" : "total total_filled";
   }
 
   // ---------------------------------------------------------- split box
 
   get splitToggleLabel() {
-    return this.showSplit ? "Hide" : "Split a round amount into notes";
+    if (this.showSplit) {
+      return "Hide";
+    }
+    return this.isWithdrawal
+      ? "Take a round amount from the jar"
+      : "Split a round amount into notes";
+  }
+
+  get splitHint() {
+    return this.isWithdrawal
+      ? "Uses the biggest notes in the jar first and replaces the notes above."
+      : "Uses the fewest notes and replaces the notes above. You can adjust them afterwards.";
   }
 
   get splitExpanded() {
@@ -262,7 +448,24 @@ export default class SavingsDepositForm extends LightningModal {
     if (this.isSaving) {
       return "Saving...";
     }
+    if (this.isWithdrawal) {
+      return this.hasTotal ? `Take out ${this.totalText}` : "Take out";
+    }
     return this.hasTotal ? `Save ${this.totalText}` : "Save deposit";
+  }
+
+  get saveClass() {
+    return this.isWithdrawal ? "glass glass_out" : "glass glass_primary";
+  }
+
+  get remarksTitle() {
+    return this.isWithdrawal ? "What was it used for?" : "Add a note";
+  }
+
+  get remarksPlaceholder() {
+    return this.isWithdrawal
+      ? "e.g. Hospital bill for Appa"
+      : "e.g. Salary day, birthday cash from Amma";
   }
 
   get disableSave() {
@@ -282,10 +485,18 @@ export default class SavingsDepositForm extends LightningModal {
     this.error = undefined;
   }
 
+  handleCategory(event) {
+    this.draft = { ...this.draft, category: event.currentTarget.dataset.value };
+    this.error = undefined;
+  }
+
   /** − / + buttons, and tapping a note (which adds one). */
   handleStep(event) {
     const { key, step } = event.currentTarget.dataset;
-    const next = Math.max(0, this.counts[key] + Number(step));
+    const next = Math.min(
+      this.limit(key),
+      Math.max(0, this.counts[key] + Number(step))
+    );
     this.draft = { ...this.draft, [key]: next ? String(next) : "" };
     this.error = undefined;
   }
@@ -299,7 +510,13 @@ export default class SavingsDepositForm extends LightningModal {
   }
 
   handleSplit() {
-    const split = splitIntoNotes(this.splitAmount);
+    const split = this.isWithdrawal
+      ? takeFromJar(this.splitAmount, this.available || {})
+      : splitIntoNotes(this.splitAmount);
+    if (!split) {
+      this.error = `The jar can't make exactly ${this.money(Number(this.splitAmount))} from what is in it.`;
+      return;
+    }
     const draft = { ...this.draft };
     for (const [key, value] of Object.entries(split)) {
       draft[key] = value ? String(value) : "";
@@ -338,8 +555,17 @@ export default class SavingsDepositForm extends LightningModal {
       return;
     }
     if (!this.hasTotal) {
-      this.error = "Add at least one note or some coins.";
+      this.error = this.isWithdrawal
+        ? "Choose the notes or coins you took out."
+        : "Add at least one note or some coins.";
       return;
+    }
+    if (this.overMessage) {
+      this.error = this.overMessage;
+      return;
+    }
+    if (this.categoryError || this.reasonError) {
+      return; // shown next to the fields
     }
     this.isSaving = true;
     this.error = undefined;
@@ -349,6 +575,8 @@ export default class SavingsDepositForm extends LightningModal {
           id: this.draft.id,
           savedOn: this.draft.savedOn,
           remarks: this.draft.remarks,
+          isWithdrawal: this.isWithdrawal,
+          category: this.isWithdrawal ? this.draft.category : null,
           ...this.counts
         }
       });

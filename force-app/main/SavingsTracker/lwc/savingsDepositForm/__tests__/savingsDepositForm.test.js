@@ -177,4 +177,61 @@ describe("c-savings-deposit-form", () => {
       amount: 520
     });
   });
+
+  it("takes notes out of the jar, never more than it holds, and asks what for", async () => {
+    saveDeposit.mockResolvedValue({ id: "w1", amount: 1000 });
+    const el = mount({
+      withdrawal: true,
+      available: { notes500: 2, notes100: 0, coins: 10 }
+    });
+    await flush();
+    expect($(el, ".head__title").textContent).toBe("Take money out");
+    expect(note(el, "notes100").disabled).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      note(el, "notes500").click();
+      // eslint-disable-next-line no-await-in-loop
+      await flush();
+    }
+    expect(note(el, "notes500").disabled).toBe(true); // both are out
+    expect(total(el)).toContain("− ₹1,000");
+    expect(total(el)).toContain("₹10 left in the jar after this");
+    expect(saveText(el)).toBe("✓ Take out ₹1,000");
+
+    save(el).click();
+    await flush();
+    expect($(el, '[data-id="category-error"]')).not.toBeNull();
+    expect($(el, '[data-id="reason-error"]')).not.toBeNull();
+    expect(saveDeposit).not.toHaveBeenCalled();
+
+    $(el, '[data-value="Medical"]').click();
+    const reason = $(el, '[data-field="remarks"]');
+    reason.value = "Hospital bill";
+    reason.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    save(el).click();
+    await flush();
+    expect(saveDeposit).toHaveBeenCalledWith({
+      deposit: expect.objectContaining({
+        isWithdrawal: true,
+        category: "Medical",
+        remarks: "Hospital bill",
+        notes500: 2
+      })
+    });
+  });
+
+  it("stops typed counts above what is in the jar", async () => {
+    const el = mount({ withdrawal: true, available: { notes500: 1 } });
+    await flush();
+    const input = $(el, '[data-field="notes500"]');
+    input.value = "4";
+    input.dispatchEvent(new CustomEvent("input"));
+    await flush();
+    save(el).click();
+    await flush();
+    expect($(el, '[data-id="error"]').textContent).toBe(
+      "The jar only has 1 × ₹500 notes."
+    );
+    expect(saveDeposit).not.toHaveBeenCalled();
+  });
 });

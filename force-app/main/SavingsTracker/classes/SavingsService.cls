@@ -6,6 +6,12 @@
  * month, or creates it (with no goal) the first time you save in it, so you
  * can put money aside before setting a goal. A month that is left with no
  * goal and no deposits is removed, so it does not show up as an empty month.
+ *
+ * A withdrawal is a deposit record with Is_Withdrawal__c checked: the notes
+ * taken out of the jar, with what they were used for. The jar can never hold
+ * fewer than zero notes of any kind, so a withdrawal cannot take out notes
+ * that are not there, and a deposit whose notes were already taken out
+ * cannot be shrunk or deleted below that.
  */
 public with sharing class SavingsService {
   @TestVisible
@@ -26,6 +32,17 @@ public with sharing class SavingsService {
     'October',
     'November',
     'December'
+  };
+
+  /** Labels for the counts, in SavingsDepositData.counts() order. */
+  private static final List<String> NOTE_LABELS = new List<String>{
+    '₹500',
+    '₹200',
+    '₹100',
+    '₹50',
+    '₹20',
+    '₹10',
+    'coins'
   };
 
   /** Business-rule failures; the message is shown to the user as is. */
@@ -78,29 +95,53 @@ public with sharing class SavingsService {
   }
 
   /**
-   * Creates or updates a deposit. Checked here (as well as by the validation
-   * rules) so the user gets one clear message instead of a DML error.
+   * Creates or updates a deposit or a withdrawal. Checked here (as well as by
+   * the validation rules) so the user gets one clear message instead of a
+   * DML error. An existing record keeps its kind: a deposit cannot be turned
+   * into a withdrawal by editing it.
    */
   public static SavingsDepositData saveDeposit(SavingsDepositData deposit) {
     if (deposit == null) {
       throw new SavingsException('No deposit was provided.');
     }
+    Savings_Deposit__c existing = deposit.id == null
+      ? null
+      : requireDeposit(deposit.id); // ownership check
+    if (existing != null) {
+      deposit.isWithdrawal = existing.Is_Withdrawal__c == true;
+    }
+    Boolean out = deposit.withdrawal();
     if (deposit.savedOn == null) {
-      throw new SavingsException('Enter the date you saved this money.');
+      throw new SavingsException(
+        out
+          ? 'Enter the date you took this money out.'
+          : 'Enter the date you saved this money.'
+      );
     }
     // Date.today() is in the user's time zone, like the validation rule.
     if (deposit.savedOn > Date.today()) {
-      throw new SavingsException('The deposit date cannot be in the future.');
+      throw new SavingsException('The date cannot be in the future.');
     }
     if (deposit.hasNegative()) {
       throw new SavingsException('Note counts and coins cannot be negative.');
     }
     if (deposit.total() <= 0) {
-      throw new SavingsException('Add at least one note or some coins.');
+      throw new SavingsException(
+        out
+          ? 'Choose the notes or coins you took out.'
+          : 'Add at least one note or some coins.'
+      );
     }
-    Id previousMonthId = deposit.id == null
-      ? null
-      : requireDeposit(deposit.id).Savings_Month__c; // ownership check
+    if (out && String.isBlank(deposit.category)) {
+      throw new SavingsException('Choose what the money was used for.');
+    }
+    if (out && String.isBlank(deposit.remarks)) {
+      throw new SavingsException(
+        'Add a few words about what the money was used for.'
+      );
+    }
+    checkJar(deposit.id, deposit);
+    Id previousMonthId = existing == null ? null : existing.Savings_Month__c;
     Id monthId = findOrCreateMonth(deposit.savedOn.toStartOfMonth());
     Savings_Deposit__c rec = deposit.toRecord(monthId);
     upsert as user rec;
@@ -110,11 +151,71 @@ public with sharing class SavingsService {
     return new SavingsDepositData(requireDeposit(rec.Id));
   }
 
-  /** Deletes one of the running user's deposits. */
+  /** Deletes one of the running user's deposits or withdrawals. */
   public static void deleteDeposit(Id recordId) {
     Savings_Deposit__c rec = requireDeposit(recordId);
+    checkJar(recordId, null);
     delete as user rec;
     removeIfEmpty(rec.Savings_Month__c);
+  }
+
+  /**
+   * The notes left in the jar (per denomination, then the coin value) once
+   * the record changedId is replaced by replacement (null: removed).
+   */
+  @TestVisible
+  private static List<Decimal> jarAfter(
+    Id changedId,
+    SavingsDepositData replacement
+  ) {
+    List<Decimal> jar = new List<Decimal>{ 0, 0, 0, 0, 0, 0, 0 };
+    List<SavingsDepositData> records = new List<SavingsDepositData>();
+    for (Savings_Month__c month : monthSelector.selectMine()) {
+      for (Savings_Deposit__c rec : month.Deposits__r) {
+        if (changedId == null || rec.Id != changedId) {
+          records.add(new SavingsDepositData(rec));
+        }
+      }
+    }
+    if (replacement != null) {
+      records.add(replacement);
+    }
+    for (SavingsDepositData rec : records) {
+      Integer sign = rec.withdrawal() ? -1 : 1;
+      List<Integer> counts = rec.counts();
+      for (Integer i = 0; i < jar.size(); i++) {
+        jar[i] += sign * counts[i];
+      }
+    }
+    return jar;
+  }
+
+  /** Stops any change that would leave fewer than zero notes of a kind in the jar. */
+  private static void checkJar(Id changedId, SavingsDepositData replacement) {
+    List<Decimal> jar = jarAfter(changedId, replacement);
+    for (Integer i = 0; i < jar.size(); i++) {
+      if (jar[i] >= 0) {
+        continue;
+      }
+      Boolean coins = i == jar.size() - 1;
+      if (replacement != null && replacement.withdrawal()) {
+        Decimal inJar = jar[i] + replacement.counts()[i];
+        throw new SavingsException(
+          coins
+            ? 'The jar only has ₹' + inJar.intValue() + ' in coins.'
+            : 'The jar only has ' +
+              inJar.intValue() +
+              ' × ' +
+              NOTE_LABELS[i] +
+              ' notes.'
+        );
+      }
+      throw new SavingsException(
+        'Some of these ' +
+          (coins ? 'coins' : NOTE_LABELS[i] + ' notes') +
+          ' were already taken out of the jar. Change or delete that withdrawal first.'
+      );
+    }
   }
 
   /** "December 2026" for any date in December 2026. */

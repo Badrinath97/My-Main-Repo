@@ -121,7 +121,7 @@ private class SavingsServiceTest {
       );
       assertRejected(
         SavingsTestDataFactory.buildDeposit(Date.today().addDays(1), 1, 0, 0),
-        'The deposit date cannot be in the future.'
+        'The date cannot be in the future.'
       );
       assertRejected(
         SavingsTestDataFactory.buildDeposit(LAST_MONTH, -1, 0, 0),
@@ -181,6 +181,106 @@ private class SavingsServiceTest {
           e.getMessage()
         );
       }
+    }
+  }
+
+  @IsTest
+  static void withdrawalTakesNotesOutOfTheJar() {
+    System.runAs(SavingsTestDataFactory.getTrackerUser()) {
+      // ₹500 x 4, ₹100 x 3 and ₹25 in coins go in.
+      SavingsDepositData deposit = SavingsService.saveDeposit(
+        SavingsTestDataFactory.buildDeposit(LAST_MONTH, 4, 3, 25)
+      );
+      SavingsDepositData out = SavingsTestDataFactory.buildWithdrawal(
+        LAST_MONTH.addDays(2),
+        3,
+        0,
+        0
+      );
+      SavingsDepositData saved = SavingsService.saveDeposit(out);
+      Assert.isTrue(saved.isWithdrawal);
+      Assert.areEqual('Medical', saved.category);
+      Assert.areEqual(1500, saved.amount);
+
+      SavingsMonthData month = SavingsService.getSavings()[0];
+      Assert.areEqual(2325, month.saved, 'Saved counts deposits only');
+      Assert.areEqual(1500, month.withdrawn, 'Taken out is totalled apart');
+
+      List<Decimal> jar = SavingsService.jarAfter(null, null);
+      Assert.areEqual(1, jar[0], 'One ₹500 note is left');
+      Assert.areEqual(3, jar[2]);
+      Assert.areEqual(25, jar[6]);
+
+      // An edit keeps the record's kind, even if the LWC says otherwise.
+      saved.isWithdrawal = false;
+      saved.notes500 = 2;
+      SavingsDepositData edited = SavingsService.saveDeposit(saved);
+      Assert.isTrue(edited.isWithdrawal, 'A withdrawal stays a withdrawal');
+      Assert.areEqual(2, SavingsService.jarAfter(null, null)[0]);
+
+      // The deposit cannot be shrunk below what was taken out.
+      deposit.notes500 = 1;
+      assertRejected(
+        deposit,
+        'Some of these ₹500 notes were already taken out of the jar. Change or delete that withdrawal first.'
+      );
+      try {
+        SavingsService.deleteDeposit(deposit.id);
+        Assert.fail('The deposit funds a withdrawal');
+      } catch (SavingsService.SavingsException e) {
+        Assert.isTrue(e.getMessage().startsWith('Some of these ₹500 notes'));
+      }
+
+      // Deleting the withdrawal puts the notes back.
+      SavingsService.deleteDeposit(edited.id);
+      Assert.areEqual(4, SavingsService.jarAfter(null, null)[0]);
+    }
+  }
+
+  @IsTest
+  static void withdrawalIsChecked() {
+    System.runAs(SavingsTestDataFactory.getTrackerUser()) {
+      SavingsService.saveDeposit(
+        SavingsTestDataFactory.buildDeposit(LAST_MONTH, 2, 0, 10)
+      );
+      assertRejected(
+        SavingsTestDataFactory.buildWithdrawal(LAST_MONTH, 3, 0, 0),
+        'The jar only has 2 × ₹500 notes.'
+      );
+      assertRejected(
+        SavingsTestDataFactory.buildWithdrawal(LAST_MONTH, 0, 0, 11),
+        'The jar only has ₹10 in coins.'
+      );
+      SavingsDepositData noDate = SavingsTestDataFactory.buildWithdrawal(
+        null,
+        1,
+        0,
+        0
+      );
+      assertRejected(noDate, 'Enter the date you took this money out.');
+      assertRejected(
+        SavingsTestDataFactory.buildWithdrawal(LAST_MONTH, 0, 0, 0),
+        'Choose the notes or coins you took out.'
+      );
+      SavingsDepositData noCategory = SavingsTestDataFactory.buildWithdrawal(
+        LAST_MONTH,
+        1,
+        0,
+        0
+      );
+      noCategory.category = null;
+      assertRejected(noCategory, 'Choose what the money was used for.');
+      SavingsDepositData noReason = SavingsTestDataFactory.buildWithdrawal(
+        LAST_MONTH,
+        1,
+        0,
+        0
+      );
+      noReason.remarks = '  ';
+      assertRejected(
+        noReason,
+        'Add a few words about what the money was used for.'
+      );
     }
   }
 

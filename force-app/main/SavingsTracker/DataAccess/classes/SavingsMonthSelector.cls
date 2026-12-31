@@ -17,6 +17,7 @@ public inherited sharing class SavingsMonthSelector {
     'Month_Start__c',
     'Target_Amount__c',
     'Saved_Amount__c',
+    'Withdrawn_Amount__c',
     'Remarks__c'
   };
 

@@ -96,6 +96,76 @@ export function splitIntoNotes(amount) {
   return result;
 }
 
+// ------------------------------------------------------ the jar, net
+
+/**
+ * What a withdrawal can be used for. Values match the Category__c picklist;
+ * the emoji is decoration only (the label is always shown).
+ */
+export const CATEGORIES = [
+  { value: "Medical", label: "Medical", icon: "🏥" },
+  { value: "Family", label: "Family", icon: "👪" },
+  { value: "Home and repairs", label: "Home and repairs", icon: "🔧" },
+  { value: "Bills", label: "Bills", icon: "🧾" },
+  { value: "Travel", label: "Travel", icon: "🚌" },
+  { value: "Education", label: "Education", icon: "🎓" },
+  { value: "Other", label: "Other", icon: "📦" }
+];
+
+export function categoryIcon(value) {
+  return (CATEGORIES.find((c) => c.value === value) || {}).icon || "💸";
+}
+
+/** All record keys: the notes, then coins. */
+const COUNT_KEYS = [...DENOMINATIONS.map((d) => d.key), COINS.key];
+
+/**
+ * What is in the jar: every deposit's notes added, every withdrawal's taken
+ * away, per key ({ notes500: 12, ..., coins: 30 }). Optionally leaves out
+ * one record by id (the one being edited).
+ */
+export function jarCounts(records = [], skipId = null) {
+  const jar = Object.fromEntries(COUNT_KEYS.map((k) => [k, 0]));
+  for (const rec of records) {
+    if (skipId && rec.id === skipId) {
+      continue;
+    }
+    const sign = rec.isWithdrawal ? -1 : 1;
+    for (const key of COUNT_KEYS) {
+      jar[key] += sign * count(rec[key]);
+    }
+  }
+  return jar;
+}
+
+/** jarCounts as breakdown rows (only what is left, largest note first). */
+export function jarBreakdown(records = []) {
+  return breakdown([jarCounts(records)]);
+}
+
+/**
+ * Like splitIntoNotes, but only from the notes available in the jar:
+ * largest first, then coins for the rest. Returns null when the jar cannot
+ * make the amount exactly.
+ */
+export function takeFromJar(amount, available = {}) {
+  let left = Math.max(0, Math.floor(count(amount)));
+  const result = {};
+  for (const d of DENOMINATIONS) {
+    result[d.key] = Math.min(
+      Math.floor(left / d.value),
+      Math.max(0, count(available[d.key]))
+    );
+    left -= result[d.key] * d.value;
+  }
+  const coins = Math.max(0, count(available.coins));
+  if (left > coins) {
+    return null;
+  }
+  result.coins = left;
+  return result;
+}
+
 // ------------------------------------------------------------------ dates
 
 /** Today's local calendar date as parts. */

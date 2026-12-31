@@ -15,7 +15,17 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Savings_Deposit__c.Category__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Savings_Deposit__c.Coins__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Savings_Deposit__c.Is_Withdrawal__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
@@ -66,6 +76,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Savings_Month__c.Target_Amount__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Savings_Month__c.Withdrawn_Amount__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <objectPermissions>

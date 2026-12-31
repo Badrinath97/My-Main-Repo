@@ -2,6 +2,9 @@
  * Data class (DTO) for one deposit: money set aside on one day, recorded as
  * the number of notes of each denomination plus the value of loose coins.
  *
+ * A withdrawal (isWithdrawal = true) is the same shape: the notes taken out
+ * of the jar, with a category and remarks saying what they were used for.
+ *
  * The amount is never typed in. It is worked out from the counts (by the
  * Amount__c formula on save, and by total() for validation) so the rupees
  * always match the notes in the jar.
@@ -36,6 +39,12 @@ public class SavingsDepositData {
   public Decimal amount { get; set; }
   @AuraEnabled
   public String remarks { get; set; }
+  /** True when money was taken out of the jar rather than put in. */
+  @AuraEnabled
+  public Boolean isWithdrawal { get; set; }
+  /** For a withdrawal: what it was used for (Category__c picklist value). */
+  @AuraEnabled
+  public String category { get; set; }
 
   /** Used when the LWC sends a deposit to save. */
   public SavingsDepositData() {
@@ -55,6 +64,12 @@ public class SavingsDepositData {
     this.coins = toInt(rec.Coins__c);
     this.amount = rec.Amount__c;
     this.remarks = rec.Remarks__c;
+    this.isWithdrawal = rec.Is_Withdrawal__c == true;
+    this.category = rec.Category__c;
+  }
+
+  public Boolean withdrawal() {
+    return isWithdrawal == true;
   }
 
   /** The counts in denomination order (500 down to 10), then coins. */
@@ -103,7 +118,11 @@ public class SavingsDepositData {
       Notes_20__c = orZero(notes20),
       Notes_10__c = orZero(notes10),
       Coins__c = orZero(coins),
-      Remarks__c = String.isBlank(this.remarks) ? null : this.remarks.trim()
+      Remarks__c = String.isBlank(this.remarks) ? null : this.remarks.trim(),
+      Is_Withdrawal__c = withdrawal(),
+      Category__c = withdrawal() && String.isNotBlank(this.category)
+        ? this.category
+        : null
     );
   }
 

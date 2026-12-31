@@ -26,6 +26,16 @@
           {goalButtonLabel}
         </button>
         <button
+          class="glass glass_out"
+          data-id="take-out"
+          title={takeOutTitle}
+          disabled={cannotTakeOut}
+          onclick={handleTakeOut}
+        >
+          <span class="glass__glyph" aria-hidden="true">💸</span>
+          Take out
+        </button>
+        <button
           class="glass glass_primary"
           data-id="add-deposit"
           title={addTitle}
@@ -106,14 +116,43 @@
         <div class={ringClass} role="img" aria-label={ringAriaLabel}>
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="ring__track" cx="60" cy="60" r="52"></circle>
+            <!-- Kept (green), then taken out (orange with ticks) -->
             <circle
               class="ring__value"
               cx="60"
               cy="60"
               r="52"
-              stroke-dasharray={ringLength}
-              stroke-dashoffset={ringOffset}
+              stroke-dasharray={ringKeptDash}
             ></circle>
+            <template lwc:if={hasRingOut}>
+              <circle
+                class="ring__out"
+                data-id="ring-out"
+                cx="60"
+                cy="60"
+                r="52"
+                stroke-dasharray={ringOutDash}
+                stroke-dashoffset={ringOutOffset}
+              ></circle>
+              <circle
+                class="ring__out-ticks"
+                cx="60"
+                cy="60"
+                r="52"
+                stroke-dasharray={ringOutTicks}
+                stroke-dashoffset={ringOutOffset}
+              ></circle>
+            </template>
+            <template lwc:if={goalTick}>
+              <line
+                class="ring__goal"
+                data-id="goal-tick"
+                x1={goalTick.x1}
+                y1={goalTick.y1}
+                x2={goalTick.x2}
+                y2={goalTick.y2}
+              ></line>
+            </template>
           </svg>
           <div class="ring__centre">
             <span class="ring__percent" data-id="percent">{percentLabel}</span>
@@ -154,6 +193,22 @@
                 <li key={line.key}>{line.text}</li>
               </template>
             </ul>
+          </template>
+          <template lwc:if={hasMonthOut}>
+            <!-- Key for the two arcs of the ring -->
+            <p class="ring-key" data-id="month-out">
+              <span class="ring-key__item">
+                <span class="ring-key__swatch" aria-hidden="true"></span>
+                Kept <strong>{monthKeptText}</strong>
+              </span>
+              <span class="ring-key__item ring-key__item_out">
+                <span
+                  class="ring-key__swatch ring-key__swatch_out"
+                  aria-hidden="true"
+                ></span>
+                Taken out <strong>{monthOutText}</strong>
+              </span>
+            </p>
           </template>
           <template lwc:if={selected.remarks}>
             <p class="hero__for" data-id="saving-for">
@@ -198,11 +253,16 @@
       </div>
 
       <div class="hero__jar" role="group" aria-labelledby="jar-heading">
-        <span class="section-title" id="jar-heading">Total saved till now</span>
+        <span class="section-title" id="jar-heading">In the jar now</span>
         <p class="hero__amount hero__amount_total" data-id="all-time">
           {allTimeText}
         </p>
         <p class="hero__sub" data-id="jar-summary">{jarSummary}</p>
+        <template lwc:if={hasJarOut}>
+          <p class="hero__jar-out" data-id="jar-out">
+            <span aria-hidden="true">💸</span> {jarOutText}
+          </p>
+        </template>
         <template lwc:if={hasJarItems}>
           <ul class="jar" data-id="jar">
             <template for:each={jarItems} for:item="n">
@@ -235,7 +295,7 @@
     <!-- Deposits -->
     <section class="card block" aria-labelledby="deposits-heading">
       <header class="block__head">
-        <h3 class="block__title" id="deposits-heading">Deposits</h3>
+        <h3 class="block__title" id="deposits-heading">{ledgerTitle}</h3>
         <span class="block__meta" data-id="deposit-count"
           >{depositCountLabel}</span
         >
@@ -258,12 +318,18 @@
       <template lwc:if={hasDeposits}>
         <ul class="deposits" data-id="deposits">
           <template for:each={depositRows} for:item="d">
-            <li key={d.id} class="deposit" data-id={d.id}>
+            <li key={d.id} class={d.rowClass} data-id={d.id}>
               <span class="deposit__date" aria-label={d.dateLabel}>
                 <span class="deposit__day">{d.dayLabel}</span>
                 <span class="deposit__mon">{d.monLabel}</span>
               </span>
               <div class="deposit__body">
+                <template lwc:if={d.isWithdrawal}>
+                  <span class="deposit__kind" data-id="kind">
+                    <span aria-hidden="true">{d.categoryIcon}</span>
+                    Taken out · {d.category}
+                  </span>
+                </template>
                 <span class="deposit__chips">
                   <template for:each={d.chips} for:item="c">
                     <span key={c.key} class="chip">
@@ -376,6 +442,9 @@
           </p>
           <p class="chart__key" aria-hidden="true">
             <span class="chart__key-bar"></span> Saved
+            <template lwc:if={yearHasOut}>
+              <span class="chart__key-out"></span> Taken out
+            </template>
             <span class="chart__key-goal"></span> Goal
           </p>
         </div>
@@ -394,7 +463,14 @@
               >
                 <span class="bars__track">
                   <template lwc:if={b.hasBar}>
-                    <span class="bars__bar" style={b.barStyle}></span>
+                    <span class={b.barClass} style={b.barStyle}></span>
+                  </template>
+                  <template lwc:if={b.hasOut}>
+                    <span
+                      class="bars__out"
+                      data-id="bar-out"
+                      style={b.outStyle}
+                    ></span>
                   </template>
                   <template lwc:if={b.hasTarget}>
                     <span class="bars__goal" style={b.targetStyle}></span>
@@ -425,6 +501,7 @@
           <tr>
             <th scope="col">Month</th>
             <th scope="col">Saved</th>
+            <th scope="col">Taken out</th>
             <th scope="col">Goal</th>
           </tr>
         </thead>
@@ -433,6 +510,7 @@
             <tr key={b.key}>
               <th scope="row">{b.name}</th>
               <td>{b.tableSaved}</td>
+              <td>{b.tableOut}</td>
               <td>{b.tableTarget}</td>
             </tr>
           </template>

@@ -3,8 +3,13 @@
     <fullName>Saved_Amount__c</fullName>
     <label>Saved</label>
     <description
-  >Total of this month's deposits (sum of Savings Deposit Amount).</description>
+  >Total of this month's deposits (sum of Savings Deposit Amount, withdrawals excluded). The monthly goal is measured against this.</description>
     <summarizedField>Savings_Deposit__c.Amount__c</summarizedField>
+    <summaryFilterItems>
+        <field>Savings_Deposit__c.Is_Withdrawal__c</field>
+        <operation>equals</operation>
+        <value>False</value>
+    </summaryFilterItems>
     <summaryForeignKey>Savings_Deposit__c.Savings_Month__c</summaryForeignKey>
     <summaryOperation>sum</summaryOperation>
     <trackHistory>false</trackHistory>

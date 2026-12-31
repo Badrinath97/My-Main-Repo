@@ -3,7 +3,7 @@
     <fullName>Remarks__c</fullName>
     <label>Remarks</label>
     <description
-  >Optional note about this deposit, e.g. "Salary day" or "Birthday cash from Amma".</description>
+  >Note about this deposit, e.g. "Salary day" or "Birthday cash from Amma". Required for a withdrawal: what the money was used for.</description>
     <length>255</length>
     <required>false</required>
     <type>Text</type>

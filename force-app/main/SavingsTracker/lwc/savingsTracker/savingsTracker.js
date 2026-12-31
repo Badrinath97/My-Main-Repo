@@ -8,6 +8,7 @@ import SavingsGoalForm from "c/savingsGoalForm";
 import {
   addMonths,
   breakdown,
+  categoryIcon,
   compareMonths,
   daysBetween,
   daysInMonth,
@@ -17,6 +18,8 @@ import {
   formatMoneyShort,
   goalStatus,
   goalStreak,
+  jarBreakdown,
+  jarCounts,
   monthKey,
   monthLabel,
   niceCeiling,
@@ -113,6 +116,7 @@ export default class SavingsTracker extends LightningElement {
           ...m,
           start,
           saved: Number(m.saved) || 0,
+          withdrawn: Number(m.withdrawn) || 0,
           target:
             m.target === null || m.target === undefined
               ? null
@@ -129,6 +133,7 @@ export default class SavingsTracker extends LightningElement {
     return (
       this.byKey.get(monthKey(this.view)) || {
         saved: 0,
+        withdrawn: 0,
         target: null,
         deposits: [],
         remarks: null
@@ -229,15 +234,88 @@ export default class SavingsTracker extends LightningElement {
     return RING_LENGTH.toFixed(2);
   }
 
-  get ringOffset() {
-    const p = this.hasGoal ? Math.min(this.percent, 100) : 0;
-    return (RING_LENGTH * (1 - p / 100)).toFixed(2);
+  /**
+   * The ring in two arcs: what was kept (green) and what was taken out
+   * (striped orange), end to end. The ring stands for the goal, or for the
+   * month's savings once they pass the goal; a tick then marks the goal.
+   * Without a goal the ring stays empty unless money was taken out.
+   */
+  get ringParts() {
+    const { saved, target, withdrawn } = this.selected;
+    const goal = this.hasGoal ? target : 0;
+    const kept = Math.max(0, saved - withdrawn);
+    const out = withdrawn || 0;
+    const scale = Math.max(goal, saved, out);
+    if (!scale || (!goal && !out)) {
+      return { kept: 0, out: 0, goalAt: null };
+    }
+    return {
+      kept: kept / scale,
+      out: out / scale,
+      goalAt: goal && goal < scale ? goal / scale : null
+    };
+  }
+
+  /** Green arc: dash = kept share of the ring. */
+  get ringKeptDash() {
+    return `${(RING_LENGTH * this.ringParts.kept).toFixed(2)} ${this.ringLength}`;
+  }
+
+  get hasRingOut() {
+    return this.ringParts.out > 0;
+  }
+
+  /** Orange arc, starting where the green one ends (2px gap between them). */
+  get ringOutDash() {
+    const { kept, out } = this.ringParts;
+    const gap = kept > 0 && kept + out < 1 ? 2 : kept > 0 ? 4 : 0;
+    const len = Math.max(0, RING_LENGTH * out - gap);
+    return `${len.toFixed(2)} ${this.ringLength}`;
+  }
+
+  /** Short ticks along the orange arc: a texture, not just a colour. */
+  get ringOutTicks() {
+    const len = Number(this.ringOutDash.split(" ")[0]);
+    const dashes = [];
+    for (let at = 0; at + 1.5 <= len; at += 5) {
+      dashes.push("1.5", "3.5");
+    }
+    if (!dashes.length) {
+      return `0 ${this.ringLength}`;
+    }
+    dashes[dashes.length - 1] = this.ringLength; // nothing after the arc
+    return dashes.join(" ");
+  }
+
+  get ringOutOffset() {
+    const { kept } = this.ringParts;
+    const gap = kept > 0 ? 2 : 0;
+    return (-(RING_LENGTH * kept + gap)).toFixed(2);
+  }
+
+  /** Tick across the ring where the goal is, when savings went past it. */
+  get goalTick() {
+    const at = this.ringParts.goalAt;
+    if (at === null) {
+      return null;
+    }
+    const angle = 2 * Math.PI * at;
+    const point = (r) => ({
+      x: (60 + r * Math.cos(angle)).toFixed(2),
+      y: (60 + r * Math.sin(angle)).toFixed(2)
+    });
+    const inner = point(43);
+    const outer = point(61);
+    return { x1: inner.x, y1: inner.y, x2: outer.x, y2: outer.y };
   }
 
   get ringAriaLabel() {
+    const out = this.selected.withdrawn
+      ? `, ${this.money(this.selected.withdrawn)} of it taken out`
+      : "";
     return this.hasGoal
-      ? `${this.percent}% of the ${this.targetText} goal saved`
-      : "No goal set for this month";
+      ? `${this.percent}% of the ${this.targetText} goal saved${out}`
+      : `No goal set for this month${out}`;
   }
 
   /** reached / ontrack / behind / missed / upcoming / none */
@@ -262,7 +340,13 @@ export default class SavingsTracker extends LightningElement {
   }
 
   get ringClass() {
-    return this.statusKey === "reached" ? "ring ring_done" : "ring";
+    return [
+      "ring",
+      this.statusKey === "reached" ? "ring_done" : "",
+      this.hasRingOut ? "ring_split" : ""
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   /** One or two short lines on what it takes to reach the goal. */
@@ -317,7 +401,7 @@ export default class SavingsTracker extends LightningElement {
    * (up / down / plain) for its colour and an icon-free caption.
    */
   get monthFacts() {
-    const deps = this.selected.deposits;
+    const deps = this.monthDepositsOnly;
     const notes = deps.reduce((sum, d) => sum + noteCount(d), 0);
     const rows = breakdown(deps).filter((r) => r.count !== null);
     const top = rows.reduce(
@@ -406,8 +490,74 @@ export default class SavingsTracker extends LightningElement {
     return facts.map((f) => ({ ...f, dataId: `fact-${f.key}` }));
   }
 
+  /** What is in the jar now: everything saved minus everything taken out. */
   get allTimeSaved() {
-    return this.months.reduce((sum, m) => sum + (Number(m.saved) || 0), 0);
+    return this.months.reduce(
+      (sum, m) => sum + (Number(m.saved) || 0) - (Number(m.withdrawn) || 0),
+      0
+    );
+  }
+
+  // ---------------------------------------------------------- withdrawals
+
+  /** The month's deposits, without its withdrawals. */
+  get monthDepositsOnly() {
+    return this.selected.deposits.filter((d) => !d.isWithdrawal);
+  }
+
+  get monthWithdrawals() {
+    return this.selected.deposits.filter((d) => d.isWithdrawal);
+  }
+
+  get hasMonthOut() {
+    return this.selected.withdrawn > 0;
+  }
+
+  /** Legend under the ring: what was kept and what was taken out. */
+  get monthKeptText() {
+    return this.money(
+      Math.max(0, this.selected.saved - this.selected.withdrawn)
+    );
+  }
+
+  get monthOutText() {
+    const n = this.monthWithdrawals.length;
+    return `${this.money(this.selected.withdrawn)}${n > 1 ? ` (${n} times)` : ""}`;
+  }
+
+  get allWithdrawn() {
+    return this.months.reduce((sum, m) => sum + (Number(m.withdrawn) || 0), 0);
+  }
+
+  get hasJarOut() {
+    return this.allWithdrawn > 0;
+  }
+
+  /** "₹12,000 saved · ₹2,000 taken out" under the jar total. */
+  get jarOutText() {
+    const saved = this.months.reduce(
+      (sum, m) => sum + (Number(m.saved) || 0),
+      0
+    );
+    return `${this.money(saved)} saved · ${this.money(this.allWithdrawn)} taken out`;
+  }
+
+  /** The jar's notes that can be taken out ({ notes500: 3, ..., coins: 20 }). */
+  get jarNow() {
+    return jarCounts(this.allDeposits);
+  }
+
+  get cannotTakeOut() {
+    return this.isFutureMonth || this.allTimeSaved <= 0;
+  }
+
+  get takeOutTitle() {
+    if (this.allTimeSaved <= 0) {
+      return "The jar is empty";
+    }
+    return this.isFutureMonth
+      ? "Money can be taken out once the month begins"
+      : "Record money taken out of the jar, e.g. in an emergency";
   }
 
   /**
@@ -438,7 +588,7 @@ export default class SavingsTracker extends LightningElement {
 
   /** All notes in the jar per denomination: "₹500 · 22 notes · ₹11,000". */
   get jarItems() {
-    const rows = breakdown(this.allDeposits);
+    const rows = jarBreakdown(this.allDeposits);
     const total = rows.reduce((sum, r) => sum + r.amount, 0) || 1;
     return rows.map((row) => ({
       ...row,
@@ -460,7 +610,7 @@ export default class SavingsTracker extends LightningElement {
 
   /** "41 notes in the jar · since October 2026" */
   get jarSummary() {
-    const notes = this.allDeposits.reduce((sum, d) => sum + noteCount(d), 0);
+    const notes = noteCount(this.jarNow);
     const first = [...this.byKey.values()]
       .filter((m) => m.deposits.length > 0)
       .reduce(
@@ -475,7 +625,7 @@ export default class SavingsTracker extends LightningElement {
 
   /** Compact chips for the month's notes, shown in the Deposits header. */
   get monthNoteChips() {
-    return breakdown(this.selected.deposits).map((row) => ({
+    return breakdown(this.monthDepositsOnly).map((row) => ({
       key: row.key,
       swatchStyle: `background:${row.colour}`,
       text:
@@ -487,7 +637,7 @@ export default class SavingsTracker extends LightningElement {
 
   /** With one deposit the summary would just repeat it. */
   get hasMonthNotes() {
-    return this.selected.deposits.length > 1;
+    return this.monthDepositsOnly.length > 1;
   }
 
   // ------------------------------------------------------------ deposits
@@ -496,12 +646,17 @@ export default class SavingsTracker extends LightningElement {
     return this.selected.deposits.map((d) => {
       const date = parseIsoDate(d.savedOn);
       const amount = d.amount ?? depositTotal(d);
+      const out = d.isWithdrawal === true;
+      const kind = out ? "withdrawal" : "deposit";
       return {
         ...d,
+        isWithdrawal: out,
+        rowClass: out ? "deposit deposit_out" : "deposit",
+        categoryIcon: categoryIcon(d.category),
         dateLabel: formatDate(date),
         dayLabel: date ? String(date.day) : "",
         monLabel: date ? shortMonth(date.month) : "",
-        amountText: `+ ${this.money(amount)}`,
+        amountText: `${out ? "−" : "+"} ${this.money(amount)}`,
         chips: breakdown([d]).map((row) => ({
           key: row.key,
           swatchStyle: `background:${row.colour}`,
@@ -510,8 +665,8 @@ export default class SavingsTracker extends LightningElement {
               ? `${this.money(row.amount)} coins`
               : `${row.label} × ${row.count}`
         })),
-        editLabel: `Edit deposit of ${formatDate(date)}`,
-        deleteLabel: `Delete deposit of ${formatDate(date)}`
+        editLabel: `Edit ${kind} of ${formatDate(date)}`,
+        deleteLabel: `Delete ${kind} of ${formatDate(date)}`
       };
     });
   }
@@ -521,7 +676,15 @@ export default class SavingsTracker extends LightningElement {
   }
 
   get depositCountLabel() {
-    return plural(this.selected.deposits.length, "deposit");
+    const parts = [plural(this.monthDepositsOnly.length, "deposit")];
+    if (this.monthWithdrawals.length) {
+      parts.push(plural(this.monthWithdrawals.length, "withdrawal"));
+    }
+    return parts.join(" · ");
+  }
+
+  get ledgerTitle() {
+    return this.monthWithdrawals.length ? "Deposits & withdrawals" : "Deposits";
   }
 
   get canAddDeposit() {
@@ -546,7 +709,8 @@ export default class SavingsTracker extends LightningElement {
   /** Axis top: a round number above the year's biggest saving or goal. */
   get yearScale() {
     const peak = this.yearMonths.reduce(
-      (max, { rec }) => Math.max(max, rec?.saved || 0, rec?.target || 0),
+      (max, { rec }) =>
+        Math.max(max, rec?.saved || 0, rec?.target || 0, rec?.withdrawn || 0),
       0
     );
     return niceCeiling(peak);
@@ -563,28 +727,38 @@ export default class SavingsTracker extends LightningElement {
       const key = monthKey(parts);
       const saved = rec?.saved || 0;
       const target = rec?.target || 0;
+      const withdrawn = rec?.withdrawn || 0;
+      // Stacked: kept (green) at the bottom, taken out (striped orange) on
+      // top, so the whole bar is still what was saved.
+      const kept = Math.max(0, saved - withdrawn);
+      const top = kept + withdrawn;
       const reached = target > 0 && saved >= target;
       const isSelected = key === selectedKey;
       const future = compareMonths(parts, this.today) > 0;
       const name = monthLabel(parts);
+      const outText = withdrawn ? ` · ${this.money(withdrawn)} taken out` : "";
       const summary =
-        target > 0
+        (target > 0
           ? `${this.money(saved)} of ${this.money(target)}${reached ? " ✓" : ""}`
-          : `${this.money(saved)} saved, no goal`;
+          : `${this.money(saved)} saved, no goal`) + outText;
       return {
         key,
         label: shortMonth(parts.month).charAt(0),
         name,
         summary,
         ariaLabel: `${name}: ${summary}. Show this month.`,
-        hasBar: saved > 0,
-        barStyle: `height:${(saved / scale) * 100}%`,
+        hasBar: kept > 0,
+        barStyle: `height:${(kept / scale) * 100}%`,
+        barClass: withdrawn > 0 ? "bars__bar bars__bar_under" : "bars__bar",
+        hasOut: withdrawn > 0,
+        // Starts 2px above the kept part, so the two never touch.
+        outStyle: `bottom:calc(${(kept / scale) * 100}% + ${kept > 0 ? 2 : 0}px);height:calc(${(withdrawn / scale) * 100}% - ${kept > 0 ? 2 : 0}px)`,
         hasTarget: target > 0,
         targetStyle: `bottom:${(target / scale) * 100}%`,
         // Direct label on the selected month only, to keep the chart calm.
-        showValue: isSelected && saved > 0,
+        showValue: isSelected && top > 0,
         valueText: formatMoneyShort(saved, this.currencyCode),
-        valueStyle: `bottom:${(saved / scale) * 100}%`,
+        valueStyle: `bottom:${(top / scale) * 100}%`,
         columnClass: [
           "bars__col",
           isSelected ? "bars__col_selected" : "",
@@ -594,9 +768,15 @@ export default class SavingsTracker extends LightningElement {
           .filter(Boolean)
           .join(" "),
         tableSaved: this.money(saved),
+        tableOut: withdrawn ? this.money(withdrawn) : "—",
         tableTarget: target > 0 ? this.money(target) : "—"
       };
     });
+  }
+
+  /** Show "Taken out" in the chart key only when the year has any. */
+  get yearHasOut() {
+    return this.yearMonths.some(({ rec }) => rec?.withdrawn > 0);
   }
 
   get yearTitle() {
@@ -742,31 +922,60 @@ export default class SavingsTracker extends LightningElement {
     this.openDepositForm(undefined, "Add savings", toIsoDate(defaultDate));
   }
 
+  /** Money taken out of the jar, e.g. in an emergency. */
+  handleTakeOut() {
+    const defaultDate = this.isThisMonth
+      ? this.today
+      : {
+          ...this.view,
+          day: daysInMonth(this.view.year, this.view.month)
+        };
+    this.openDepositForm(
+      undefined,
+      "Take money out",
+      toIsoDate(defaultDate),
+      true
+    );
+  }
+
   handleEditDeposit(event) {
     const record = this.selected.deposits.find(
       (d) => d.id === event.currentTarget.dataset.id
     );
     if (record) {
-      this.openDepositForm(record, "Edit deposit", record.savedOn);
+      this.openDepositForm(
+        record,
+        record.isWithdrawal ? "Edit withdrawal" : "Edit deposit",
+        record.savedOn,
+        record.isWithdrawal === true
+      );
     }
   }
 
-  async openDepositForm(record, label, defaultDate) {
+  async openDepositForm(record, label, defaultDate, withdrawal = false) {
     const saved = await SavingsDepositForm.open({
       size: "small",
       label,
       record,
       defaultDate,
       maxDate: toIsoDate(this.today),
-      currencyCode: this.currencyCode
+      currencyCode: this.currencyCode,
+      withdrawal,
+      // What can be taken out: the jar without this record (when editing).
+      available: withdrawal
+        ? jarCounts(this.allDeposits, record?.id)
+        : undefined
     });
     if (saved) {
-      this.toast(
-        record
-          ? "Deposit updated"
-          : `${this.money(saved.amount)} added to your jar`,
-        "success"
-      );
+      let message;
+      if (record) {
+        message = withdrawal ? "Withdrawal updated" : "Deposit updated";
+      } else {
+        message = withdrawal
+          ? `${this.money(saved.amount)} taken out of your jar`
+          : `${this.money(saved.amount)} added to your jar`;
+      }
+      this.toast(message, "success");
       // Follow the deposit to its month, in case the date moved it.
       const date = parseIsoDate(saved.savedOn);
       if (date) {
@@ -783,9 +992,13 @@ export default class SavingsTracker extends LightningElement {
       return;
     }
     const amount = this.money(record.amount ?? depositTotal(record));
+    const kind = record.isWithdrawal ? "withdrawal" : "deposit";
+    const when = formatDate(parseIsoDate(record.savedOn));
     const confirmed = await LightningConfirm.open({
-      label: "Delete deposit",
-      message: `Remove the ${amount} deposit of ${formatDate(parseIsoDate(record.savedOn))}?`,
+      label: `Delete ${kind}`,
+      message: record.isWithdrawal
+        ? `Remove the ${amount} withdrawal of ${when}? The notes go back into the jar.`
+        : `Remove the ${amount} deposit of ${when}?`,
       theme: "warning"
     });
     if (!confirmed) {
@@ -793,7 +1006,7 @@ export default class SavingsTracker extends LightningElement {
     }
     try {
       await deleteDeposit({ recordId: id });
-      this.toast(`${amount} deposit deleted`, "success");
+      this.toast(`${amount} ${kind} deleted`, "success");
       await this.loadSavings();
     } catch (e) {
       this.toast(reduceErrors(e), "error");

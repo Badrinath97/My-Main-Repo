@@ -38,6 +38,15 @@
   --amber-rgb: 251, 191, 36;
   --danger: #fca5a5;
   --danger-rgb: 239, 68, 68;
+  /* Money taken out of the jar: orange, so it never reads as an error (red). */
+  --out: #fdba74;
+  --out-rgb: 251, 146, 60;
+  /* Diagonal stripes on taken-out marks, so they differ by more than colour. */
+  --out-stripes: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.28) 0 2px,
+    transparent 2px 6px
+  );
   display: block;
 }
 
@@ -263,6 +272,21 @@ button:focus-visible {
     ),
     rgba(var(--violet-rgb), 0.16);
   border-color: rgba(var(--violet-rgb), 0.45);
+}
+
+/* Money taken out of the jar (Take out, its Save button). */
+.glass_out {
+  --glass-rgb: var(--out-rgb);
+  color: var(--out);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    rgba(var(--out-rgb), 0.16);
+  border-color: rgba(var(--out-rgb), 0.5);
 }
 
 .glass_danger {

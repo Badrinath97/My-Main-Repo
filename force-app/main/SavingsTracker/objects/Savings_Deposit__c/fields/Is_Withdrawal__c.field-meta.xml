@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Withdrawal__c</fullName>
+    <label>Withdrawal</label>
+    <description
+  >Checked when this record is money taken out of the jar (for example in an emergency) instead of money put in. Its notes are subtracted from the jar.</description>
+    <inlineHelpText
+  >Checked when money was taken out of the jar rather than saved.</inlineHelpText>
+    <defaultValue>false</defaultValue>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

@@ -1,6 +1,7 @@
 import {
   addMonths,
   breakdown,
+  categoryIcon,
   compareMonths,
   daysLeftInMonth,
   depositTotal,
@@ -8,6 +9,8 @@ import {
   formatMoneyShort,
   goalStatus,
   goalStreak,
+  jarBreakdown,
+  jarCounts,
   monthKey,
   monthLabel,
   niceCeiling,
@@ -17,6 +20,7 @@ import {
   reduceErrors,
   savingPace,
   splitIntoNotes,
+  takeFromJar,
   toIsoDate
 } from "c/savingsTrackerUtils";
 
@@ -169,5 +173,52 @@ describe("formatting", () => {
     );
     expect(reduceErrors(new Error("Boom"))).toBe("Boom");
     expect(reduceErrors(undefined)).toBe("Something went wrong.");
+  });
+});
+
+describe("the jar, net of withdrawals", () => {
+  const records = [
+    { id: "d1", notes500: 4, notes100: 3, coins: 25 },
+    { id: "d2", notes500: 2, notes10: 1 },
+    { id: "w1", isWithdrawal: true, notes500: 3, coins: 5 }
+  ];
+
+  it("adds deposits and takes withdrawals away", () => {
+    expect(jarCounts(records)).toEqual({
+      notes500: 3,
+      notes200: 0,
+      notes100: 3,
+      notes50: 0,
+      notes20: 0,
+      notes10: 1,
+      coins: 20
+    });
+    // Leaving the withdrawal out (as when editing it) puts its notes back.
+    expect(jarCounts(records, "w1").notes500).toBe(6);
+    expect(
+      jarBreakdown(records).map((r) => [r.label, r.count, r.amount])
+    ).toEqual([
+      ["₹500", 3, 1500],
+      ["₹100", 3, 300],
+      ["₹10", 1, 10],
+      ["Coins", null, 20]
+    ]);
+  });
+
+  it("takes an amount out using only the notes in the jar", () => {
+    const jar = jarCounts(records);
+    // No ₹200 notes: ₹1,800 is 3 x 500 + 3 x 100.
+    expect(takeFromJar(1800, jar)).toMatchObject({
+      notes500: 3,
+      notes100: 3,
+      coins: 0
+    });
+    expect(takeFromJar(1815, jar)).toMatchObject({ notes10: 1, coins: 5 });
+    expect(takeFromJar(5000, jar)).toBeNull();
+  });
+
+  it("has an icon for each category", () => {
+    expect(categoryIcon("Medical")).toBe("🏥");
+    expect(categoryIcon("Unknown")).toBe("💸");
   });
 });

@@ -14,9 +14,12 @@ public class SavingsMonthData {
   /** The savings goal; null when no goal has been set. */
   @AuraEnabled
   public Decimal target { get; set; }
-  /** Read only: total of the deposits (Saved_Amount__c roll-up). */
+  /** Read only: total of the deposits, withdrawals excluded (Saved_Amount__c roll-up). */
   @AuraEnabled
   public Decimal saved { get; set; }
+  /** Read only: total taken out of the jar this month (Withdrawn_Amount__c roll-up). */
+  @AuraEnabled
+  public Decimal withdrawn { get; set; }
   /** What the money is for, e.g. "Emergency fund". */
   @AuraEnabled
   public String remarks { get; set; }
@@ -35,6 +38,9 @@ public class SavingsMonthData {
     this.name = rec.Name;
     this.target = rec.Target_Amount__c;
     this.saved = rec.Saved_Amount__c == null ? 0 : rec.Saved_Amount__c;
+    this.withdrawn = rec.Withdrawn_Amount__c == null
+      ? 0
+      : rec.Withdrawn_Amount__c;
     this.remarks = rec.Remarks__c;
     this.deposits = new List<SavingsDepositData>();
     for (Savings_Deposit__c deposit : rec.Deposits__r) {

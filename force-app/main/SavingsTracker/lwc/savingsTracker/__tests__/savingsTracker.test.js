@@ -182,6 +182,68 @@ describe("c-savings-tracker", () => {
     );
   });
 
+  it("takes withdrawals out of the jar but not out of the month's savings", async () => {
+    const withdrawal = {
+      id: "a02000000000099",
+      savedOn: "2026-12-18",
+      isWithdrawal: true,
+      category: "Medical",
+      notes500: 3,
+      amount: 1500,
+      remarks: "Hospital bill"
+    };
+    getSavings.mockResolvedValue([
+      {
+        ...MONTHS[0],
+        withdrawn: 1500,
+        deposits: [withdrawal, ...MONTHS[0].deposits]
+      },
+      ...MONTHS.slice(1)
+    ]);
+    const el = mount();
+    await flush();
+    // The goal still counts what was saved this month.
+    expect(text(el, "saved")).toBe("₹4,500");
+    // The ring key and the orange arc: ₹3,000 kept, ₹1,500 taken out.
+    expect(text(el, "month-out")).toContain("Kept ₹3,000");
+    expect(text(el, "month-out")).toContain("Taken out ₹1,500");
+    expect(q(el, "ring-out")).not.toBeNull();
+    expect(q(el, "ring-out").getAttribute("stroke-dasharray")).not.toMatch(
+      /^0(\.0+)? /
+    );
+    // December's bar has a taken-out part; the table lists it too.
+    const decBar = q(el, "year-bars").querySelector('[data-key="2026-12"]');
+    expect(decBar.querySelector('[data-id="bar-out"]')).not.toBeNull();
+    expect(decBar.querySelector(".tip").textContent).toContain(
+      "₹1,500 taken out"
+    );
+    // The jar holds ₹21,500 saved minus ₹1,500 taken out.
+    expect(text(el, "all-time")).toBe("₹20,000");
+    expect(text(el, "jar-out")).toContain("₹21,500 saved · ₹1,500 taken out");
+    const first = q(el, "jar").querySelector(".note__count");
+    expect(first.textContent).toBe("37 notes");
+
+    expect(text(el, "deposit-count")).toBe("2 deposits · 1 withdrawal");
+    const row = q(el, "deposits").querySelector(".deposit_out");
+    expect(row.textContent).toContain("− ₹1,500");
+    expect(row.textContent).toContain("Taken out · Medical");
+    expect(row.textContent).toContain("Hospital bill");
+
+    SavingsDepositForm.open.mockResolvedValue(undefined);
+    q(el, "take-out").click();
+    await flush();
+    const args = SavingsDepositForm.open.mock.calls[0][0];
+    expect(args.withdrawal).toBe(true);
+    expect(args.available.notes500).toBe(37);
+
+    // Editing the withdrawal offers its own notes back.
+    row.querySelector('[data-action="edit"]').click();
+    await flush();
+    const editArgs = SavingsDepositForm.open.mock.calls[1][0];
+    expect(editArgs.label).toBe("Edit withdrawal");
+    expect(editArgs.available.notes500).toBe(40);
+  });
+
   it("fills the middle of the hero with the month in numbers", async () => {
     const el = mount();
     await flush();
