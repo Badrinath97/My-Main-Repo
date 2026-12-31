@@ -67,12 +67,14 @@
           variant="inverse"
         ></lightning-icon>
       </button>
-      <div class="monthbar__label">
-        <h3 class="monthbar__month" data-id="month-label" aria-live="polite">
-          {viewLabel}
-        </h3>
-        <span class="monthbar__caption">{monthCaption}</span>
-      </div>
+      <c-savings-month-picker
+        data-id="month-picker"
+        value={viewKey}
+        max={maxKey}
+        caption={monthCaption}
+        marked={markedMonths}
+        onchange={handlePickMonth}
+      ></c-savings-month-picker>
       <button
         class="glass glass_icon"
         data-id="next"

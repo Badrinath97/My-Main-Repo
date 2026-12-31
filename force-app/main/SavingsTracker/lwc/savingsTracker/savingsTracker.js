@@ -179,6 +179,26 @@ export default class SavingsTracker extends LightningElement {
     );
   }
 
+  get viewKey() {
+    return monthKey(this.view);
+  }
+
+  /** Furthest month a goal can be planned for. */
+  get maxKey() {
+    return monthKey(addMonths(this.today, MAX_MONTHS_AHEAD));
+  }
+
+  /** Months with money put aside or taken out, dotted in the month picker. */
+  get markedMonths() {
+    const keys = [];
+    for (const [key, m] of this.byKey) {
+      if (m.saved > 0 || m.withdrawn > 0) {
+        keys.push(key);
+      }
+    }
+    return keys;
+  }
+
   get monthCaption() {
     if (this.isThisMonth) {
       return "This month";
@@ -868,6 +888,11 @@ export default class SavingsTracker extends LightningElement {
     if (!this.disableNext) {
       this.view = addMonths(this.view, 1);
     }
+  }
+
+  handlePickMonth(event) {
+    const { year, month } = event.detail;
+    this.view = { year, month };
   }
 
   handleThisMonth() {

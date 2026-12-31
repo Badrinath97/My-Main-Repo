@@ -57,30 +57,14 @@
 
 /* ------------------------------------------------------------ month bar */
 
+/* Above the hero, so the month picker's popover opens over it. */
 .monthbar {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: 0.625rem;
   margin-bottom: 1.25rem;
-}
-
-.monthbar__label {
-  display: flex;
-  flex-direction: column;
-  min-width: 10rem;
-  text-align: center;
-}
-
-.monthbar__month {
-  font-size: 1.125rem;
-  font-weight: 800;
-  color: var(--ink);
-  line-height: 1.2;
-}
-
-.monthbar__caption {
-  font-size: 0.75rem;
-  color: var(--ink-faint);
 }
 
 .monthbar__today {

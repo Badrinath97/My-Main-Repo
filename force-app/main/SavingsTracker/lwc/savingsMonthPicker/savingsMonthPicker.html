@@ -1,0 +1,154 @@
+<template>
+  <div
+    class="mp"
+    onmousedown={handleMousedown}
+    onkeydown={handleKeydown}
+    onfocusout={handleFocusOut}
+  >
+    <button
+      type="button"
+      class="mp__trigger"
+      data-id="trigger"
+      aria-haspopup="dialog"
+      aria-expanded={ariaExpanded}
+      aria-label={triggerLabel}
+      title="Choose a month"
+      onclick={handleTriggerClick}
+      onkeydown={handleTriggerKeydown}
+    >
+      <span class="mp__text">
+        <span class="mp__month" data-id="label" aria-live="polite"
+          >{label}</span
+        >
+        <template lwc:if={caption}>
+          <span class="mp__caption">{caption}</span>
+        </template>
+      </span>
+      <lightning-icon
+        class="mp__caret"
+        icon-name="utility:chevrondown"
+        size="xx-small"
+      ></lightning-icon>
+    </button>
+
+    <template lwc:if={isOpen}>
+      <div
+        class="mp__pop"
+        role="dialog"
+        aria-label="Choose a month"
+        data-id="popover"
+        onmousedown={handlePopoverMousedown}
+      >
+        <header class="mp__head">
+          <button
+            type="button"
+            class="glass glass_icon mp__nav"
+            data-id="step-prev"
+            data-step="-1"
+            aria-label={prevLabel}
+            title={prevLabel}
+            disabled={prevDisabled}
+            onclick={handleStep}
+          >
+            <lightning-icon
+              icon-name="utility:chevronleft"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+          <button
+            type="button"
+            class="mp__title"
+            data-id="title"
+            title={titleHint}
+            onclick={handleTitleClick}
+          >
+            {title}
+            <template lwc:if={titleHint}>
+              <lightning-icon
+                class="mp__title-caret"
+                icon-name="utility:chevrondown"
+                size="xx-small"
+              ></lightning-icon>
+            </template>
+          </button>
+          <button
+            type="button"
+            class="glass glass_icon mp__nav"
+            data-id="step-next"
+            data-step="1"
+            aria-label={nextLabel}
+            title={nextLabel}
+            disabled={nextDisabled}
+            onclick={handleStep}
+          >
+            <lightning-icon
+              icon-name="utility:chevronright"
+              size="xx-small"
+            ></lightning-icon>
+          </button>
+        </header>
+
+        <template lwc:if={isMonthsView}>
+          <div class="mp__grid" data-id="months">
+            <template for:each={months} for:item="m">
+              <button
+                key={m.key}
+                type="button"
+                class={m.className}
+                data-month={m.month}
+                data-key={m.key}
+                aria-label={m.ariaLabel}
+                aria-pressed={m.pressed}
+                disabled={m.disabled}
+                onclick={handleMonthPick}
+              >
+                {m.label}
+                <template lwc:if={m.hasSavings}>
+                  <span class="mp__dot" aria-hidden="true"></span>
+                </template>
+              </button>
+            </template>
+          </div>
+        </template>
+
+        <template lwc:if={isYearsView}>
+          <div class="mp__grid" data-id="years">
+            <template for:each={years} for:item="y">
+              <button
+                key={y.key}
+                type="button"
+                class={y.className}
+                data-year={y.year}
+                aria-label={y.ariaLabel}
+                aria-pressed={y.pressed}
+                disabled={y.disabled}
+                onclick={handleYearPick}
+              >
+                {y.year}
+                <template lwc:if={y.hasSavings}>
+                  <span class="mp__dot" aria-hidden="true"></span>
+                </template>
+              </button>
+            </template>
+          </div>
+        </template>
+
+        <footer class="mp__foot">
+          <span class="mp__key">
+            <span class="mp__dot mp__dot_key" aria-hidden="true"></span>
+            Has savings
+          </span>
+          <button
+            type="button"
+            class="glass glass_small glass_primary mp__link"
+            data-id="this-month"
+            disabled={thisMonthDisabled}
+            onclick={handleThisMonth}
+          >
+            This month
+          </button>
+        </footer>
+      </div>
+    </template>
+  </div>
+</template>

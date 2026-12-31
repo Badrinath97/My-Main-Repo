@@ -130,6 +130,9 @@ function mount(props = {}) {
 
 const q = (el, id) => el.shadowRoot.querySelector(`[data-id="${id}"]`);
 const text = (el, id) => q(el, id).textContent.replace(/\s+/g, " ").trim();
+const picker = (el) => q(el, "month-picker").shadowRoot;
+const monthShown = (el) =>
+  picker(el).querySelector('[data-id="label"]').textContent.trim();
 
 describe("c-savings-tracker", () => {
   beforeEach(() => {
@@ -149,7 +152,7 @@ describe("c-savings-tracker", () => {
   it("shows this month's progress against the goal", async () => {
     const el = mount();
     await flush();
-    expect(text(el, "month-label")).toBe("December 2026");
+    expect(monthShown(el)).toBe("December 2026");
     expect(text(el, "saved")).toBe("₹4,500");
     expect(text(el, "goal")).toBe("of your ₹10,000 goal");
     expect(text(el, "percent")).toBe("45%");
@@ -293,7 +296,7 @@ describe("c-savings-tracker", () => {
     await flush();
     q(el, "prev").click();
     await flush();
-    expect(text(el, "month-label")).toBe("November 2026");
+    expect(monthShown(el)).toBe("November 2026");
     expect(text(el, "status")).toContain("Goal reached");
     expect(text(el, "pace")).toContain("₹1,000 more than you planned");
     // One deposit: no summary line repeating it.
@@ -304,8 +307,24 @@ describe("c-savings-tracker", () => {
 
     q(el, "this-month").click();
     await flush();
-    expect(text(el, "month-label")).toBe("December 2026");
+    expect(monthShown(el)).toBe("December 2026");
     expect(q(el, "this-month")).toBeNull();
+  });
+
+  it("jumps to any month from the month picker", async () => {
+    const el = mount();
+    await flush();
+    expect(q(el, "month-picker").caption).toBe("This month");
+    expect(q(el, "month-picker").marked).toEqual(
+      expect.arrayContaining(["2026-12", "2026-11", "2026-10"])
+    );
+    picker(el).querySelector('[data-id="trigger"]').click();
+    await flush();
+    picker(el).querySelector('[data-key="2026-10"]').click();
+    await flush();
+    expect(monthShown(el)).toBe("October 2026");
+    expect(q(el, "month-picker").caption).toBe("Looking back");
+    expect(q(el, "this-month")).not.toBeNull();
   });
 
   it("lets you plan future months but not deposit in them", async () => {
@@ -313,7 +332,7 @@ describe("c-savings-tracker", () => {
     await flush();
     q(el, "next").click();
     await flush();
-    expect(text(el, "month-label")).toBe("January 2027");
+    expect(monthShown(el)).toBe("January 2027");
     expect(q(el, "status")).toBeNull(); // no pill without a goal
     expect(text(el, "goal-prompt")).toContain("Pick a target for the month");
     expect(text(el, "percent")).toBe("₹0"); // the ring shows what was saved
