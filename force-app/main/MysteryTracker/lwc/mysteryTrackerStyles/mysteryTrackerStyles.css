@@ -1,0 +1,39 @@
+/*
+ * Accent and verdict colours for the Mystery Tracker. Import after
+ * c/ageTrackerDialogStyles, whose accent this replaces.
+ */
+:host {
+  --accent: #5eead4;
+  --accent-rgb: 45, 212, 191;
+  --violet-rgb: 56, 189, 248;
+  --verdict: #a1a1aa;
+}
+
+.verdict_unresolved {
+  --verdict: #fbbf24;
+}
+.verdict_explained {
+  --verdict: #4ade80;
+}
+.verdict_hoax {
+  --verdict: #f87171;
+}
+.verdict_folklore {
+  --verdict: #60a5fa;
+}
+.verdict_myth {
+  --verdict: #c084fc;
+}
+.verdict_fiction {
+  --verdict: #f472b6;
+}
+
+.verdict {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--verdict);
+  border-radius: 999px;
+  color: var(--verdict);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -1,0 +1,54 @@
+<template>
+  <lightning-modal-body>
+    <div class="panel">
+      <header class="head">
+        <span class="emoji" aria-hidden="true">{being.emoji}</span>
+        <div>
+          <h2 class="head__title">{being.name}</h2>
+          <p class="head__sub">{originLine}</p>
+        </div>
+      </header>
+
+      <div class="about">
+        <p>{being.look}</p>
+        <p>{being.about}</p>
+      </div>
+
+      <ol class="records">
+        <template for:each={records} for:item="r">
+          <li key={r.key} class="record" data-record={r.key}>
+            <div class="record__top">
+              <span class="record__when">{r.when}</span>
+              <span class={r.statusClass} title={r.statusHint}
+                >{r.statusLabel}</span
+              >
+            </div>
+            <h3 class="record__title">{r.title}</h3>
+            <p class="record__meta">{r.place}</p>
+            <p class="record__text">{r.text}</p>
+            <p class="record__meta">Source: {r.source}</p>
+          </li>
+        </template>
+      </ol>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="glass"
+          data-id="close"
+          onclick={handleClose}
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          class="glass glass_primary"
+          data-id="log"
+          onclick={handleLog}
+        >
+          Log a sighting
+        </button>
+      </div>
+    </div>
+  </lightning-modal-body>
+</template>

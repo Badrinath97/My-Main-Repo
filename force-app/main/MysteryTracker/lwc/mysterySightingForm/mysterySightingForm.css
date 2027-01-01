@@ -1,0 +1,19 @@
+@import "c/ageTrackerDialogStyles";
+@import "c/mysteryTrackerStyles";
+
+/* Native date picker icon and popup in dark colours. */
+.input {
+  color-scheme: dark;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1.25rem;
+}
+
+.notes {
+  height: 7rem;
+  padding: 0.7rem 0.95rem;
+  resize: vertical;
+}

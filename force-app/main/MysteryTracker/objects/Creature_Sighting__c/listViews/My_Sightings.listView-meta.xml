@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>My_Sightings</fullName>
+    <columns>NAME</columns>
+    <columns>Creature__c</columns>
+    <columns>Sighting_Date__c</columns>
+    <columns>Location__c</columns>
+    <columns>Evidence__c</columns>
+    <filterScope>Mine</filterScope>
+    <label>My Sightings</label>
+</ListView>

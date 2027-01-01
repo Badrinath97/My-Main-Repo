@@ -1,0 +1,234 @@
+<template>
+  <section class="shell" aria-label={cardTitle}>
+    <header class="top">
+      <div>
+        <h1 class="title">{cardTitle}</h1>
+        <p class="sub">
+          What people have reported, believed and made up, with where each
+          account stands today.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="glass glass_primary"
+        data-id="add"
+        onclick={handleAdd}
+      >
+        Log a sighting
+      </button>
+    </header>
+
+    <div class="tabs" role="group" aria-label="View">
+      <template for:each={viewTabs} for:item="t">
+        <button
+          key={t.key}
+          type="button"
+          class={t.className}
+          data-view={t.value}
+          data-value={t.value}
+          aria-pressed={t.pressed}
+          onclick={handleView}
+        >
+          {t.label}
+        </button>
+      </template>
+    </div>
+
+    <template lwc:if={isLog}>
+      <template lwc:if={isLoading}>
+        <p class="empty">Loading your sightings...</p>
+      </template>
+      <template lwc:if={logError}>
+        <div class="alert" role="alert">{logError}</div>
+      </template>
+      <template lwc:if={isLogEmpty}>
+        <div class="empty">
+          <p class="empty__title">Nothing logged yet</p>
+          <p>Seen or heard something strange? Log it here. Only you see it.</p>
+        </div>
+      </template>
+      <ul class="list">
+        <template for:each={logRows} for:item="s">
+          <li key={s.id} class="entry" data-sighting={s.id}>
+            <p class="entry__when">{s.when}</p>
+            <div class="entry__body">
+              <h3 class="entry__title">{s.title}</h3>
+              <p class="entry__meta">{s.creature}, {s.place}</p>
+              <template lwc:if={s.notes}>
+                <p class="entry__text entry__text_notes">{s.notes}</p>
+              </template>
+              <p class="entry__source">{s.evidence}</p>
+            </div>
+            <div class="entry__actions">
+              <button
+                type="button"
+                class="link"
+                data-id={s.id}
+                data-action="edit"
+                aria-label={s.editLabel}
+                onclick={handleEdit}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="link link_danger"
+                data-id={s.id}
+                data-action="delete"
+                aria-label={s.deleteLabel}
+                onclick={handleDelete}
+              >
+                Delete
+              </button>
+            </div>
+          </li>
+        </template>
+      </ul>
+    </template>
+
+    <template lwc:else>
+      <div class="filters">
+        <input
+          type="search"
+          class="input search"
+          placeholder="Search a being, place or year"
+          aria-label="Search beings and accounts"
+          value={search}
+          oninput={handleSearch}
+        />
+        <div class="chips" role="group" aria-label="Tradition">
+          <template for:each={originChips} for:item="o">
+            <button
+              key={o.key}
+              type="button"
+              class={o.className}
+              data-origin={o.key}
+              data-value={o.value}
+              aria-pressed={o.pressed}
+              onclick={handleOrigin}
+            >
+              {o.label}
+            </button>
+          </template>
+        </div>
+        <div class="chips" role="group" aria-label="Verdict">
+          <template for:each={statusChips} for:item="s">
+            <button
+              key={s.key}
+              type="button"
+              class={s.className}
+              data-status={s.key}
+              data-value={s.value}
+              title={s.hint}
+              aria-pressed={s.pressed}
+              onclick={handleStatus}
+            >
+              {s.label}
+            </button>
+          </template>
+        </div>
+        <p class="summary" aria-live="polite">{summary}</p>
+      </div>
+
+      <template lwc:if={hasResults}>
+        <template lwc:if={isBeings}>
+          <ul class="grid">
+            <template for:each={cards} for:item="c">
+              <li key={c.id}>
+                <button
+                  type="button"
+                  class="card"
+                  data-id={c.id}
+                  data-being={c.id}
+                  onclick={handleOpen}
+                >
+                  <span class="card__emoji" aria-hidden="true">{c.emoji}</span>
+                  <span class="card__name">{c.name}</span>
+                  <span class="card__origin">{c.origin}</span>
+                  <span class="card__look">{c.look}</span>
+                  <span class="card__foot">
+                    <span>{c.count}</span>
+                    <span class="dots">
+                      <template for:each={c.dots} for:item="d">
+                        <span
+                          key={d.key}
+                          class={d.className}
+                          title={d.label}
+                          role="img"
+                          aria-label={d.label}
+                        ></span>
+                      </template>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            </template>
+          </ul>
+        </template>
+
+        <template lwc:if={isTimeline}>
+          <template for:each={eras} for:item="era">
+            <section key={era.label} class="era">
+              <h2 class="era__title">{era.label}</h2>
+              <ul class="list">
+                <template for:each={era.records} for:item="r">
+                  <li key={r.key} class="entry" data-record={r.key}>
+                    <p class="entry__when">{r.when}</p>
+                    <div class="entry__body">
+                      <h3 class="entry__title">{r.title}</h3>
+                      <p class="entry__meta">
+                        <button
+                          type="button"
+                          class="link"
+                          data-id={r.beingId}
+                          onclick={handleOpen}
+                        >
+                          {r.beingName}</button
+                        >, {r.place}
+                      </p>
+                      <p class="entry__text">{r.text}</p>
+                      <p class="entry__source">Source: {r.source}</p>
+                    </div>
+                    <span class={r.statusClass}>{r.statusLabel}</span>
+                  </li>
+                </template>
+              </ul>
+            </section>
+          </template>
+        </template>
+
+        <template lwc:if={isMap}>
+          <template lwc:if={hasMarkers}>
+            <p class="summary">{mapNote}</p>
+            <div class="map">
+              <lightning-map
+                map-markers={markers}
+                center={mapCenter}
+                zoom-level="2"
+                list-view="visible"
+                markers-title="Recorded accounts"
+              ></lightning-map>
+            </div>
+          </template>
+          <template lwc:else>
+            <p class="empty">None of these accounts has a known place.</p>
+          </template>
+        </template>
+      </template>
+
+      <template lwc:else>
+        <div class="empty">
+          <p class="empty__title">No matches</p>
+          <button
+            type="button"
+            class="glass"
+            data-id="clear"
+            onclick={handleClear}
+          >
+            Clear filters
+          </button>
+        </div>
+      </template>
+    </template>
+  </section>
+</template>
