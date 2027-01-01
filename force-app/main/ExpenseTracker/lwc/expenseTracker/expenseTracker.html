@@ -7,6 +7,21 @@
        background switched off by styling hooks in expenseTracker.css. -->
   <div class="shell">
     <lightning-card title={cardTitle} icon-name="standard:pricebook">
+      <!-- (i) guide: which type / category to use. Left of Add, and shown
+           even when Add is hidden, since the guide is useful on its own. -->
+      <button
+        class="gloss info-button"
+        slot="actions"
+        data-id="guide"
+        title="Which type and category should I use?"
+        aria-label="Guide: which type and category to use"
+        onclick={handleGuide}
+      >
+        <lightning-icon
+          icon-name="utility:info"
+          size="x-small"
+        ></lightning-icon>
+      </button>
       <!-- Plain <button> (not lightning-button) so the shared "gloss" styles apply. -->
       <template lwc:if={showAddButton}>
         <button

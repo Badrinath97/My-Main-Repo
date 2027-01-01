@@ -222,3 +222,13 @@ lightning-card {
     white-space: nowrap;
   }
 }
+
+/* (i) guide button beside Add: both sit in the card's actions slot, which
+   does not space its children, so the gap comes from here. Violet tint so
+   it reads as "help", distinct from the green Add. */
+.info-button {
+  --glass-rgb: 167, 139, 250;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  --slds-c-icon-color-foreground-default: #c4b5fd;
+}

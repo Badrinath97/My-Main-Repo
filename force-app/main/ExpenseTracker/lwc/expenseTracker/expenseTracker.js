@@ -10,6 +10,7 @@ import deleteTransaction from "@salesforce/apex/ExpenseTrackerController.deleteT
 import deleteAccount from "@salesforce/apex/ExpenseTrackerController.deleteAccount";
 import ExpenseTransactionForm from "c/expenseTransactionForm";
 import ExpenseAccountForm from "c/expenseAccountForm";
+import ExpenseGuide from "c/expenseGuide";
 import {
   FOCUS,
   INSIGHT_PANELS,
@@ -693,6 +694,15 @@ export default class ExpenseTracker extends LightningElement {
     return isIsoInMonth(today, this.year, this.month)
       ? today
       : monthBounds(this.year, this.month).start;
+  }
+
+  /** (i) button: the type / category guide, built from this instance's options. */
+  handleGuide() {
+    ExpenseGuide.open({
+      size: "medium",
+      label: "Transaction guide",
+      config: this.scopedConfig
+    });
   }
 
   handleAdd() {

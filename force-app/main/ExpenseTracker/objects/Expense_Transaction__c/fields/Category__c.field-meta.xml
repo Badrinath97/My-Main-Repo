@@ -47,6 +47,11 @@
                 <label>Shopping</label>
             </value>
             <value>
+                <fullName>Gold &amp; Silver</fullName>
+                <default>false</default>
+                <label>Gold &amp; Silver</label>
+            </value>
+            <value>
                 <fullName>Stationery</fullName>
                 <default>false</default>
                 <label>Stationery</label>
@@ -170,6 +175,11 @@
                 <fullName>Gold</fullName>
                 <default>false</default>
                 <label>Gold</label>
+            </value>
+            <value>
+                <fullName>Silver</fullName>
+                <default>false</default>
+                <label>Silver</label>
             </value>
             <value>
                 <fullName>Retirement</fullName>

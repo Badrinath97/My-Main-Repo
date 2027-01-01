@@ -1,0 +1,226 @@
+/*
+ * Shared tokens, the page's dark theme, then the dark dialog panel - the
+ * same stack as the transaction form, so the guide looks like the form.
+ */
+@import "c/expenseTrackerStyles";
+@import "c/expenseTrackerDarkTheme";
+@import "c/expenseTrackerDialogStyles";
+
+/* --------------------------------------------------------------- tabs */
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+/* Same tinted pill buttons as the form's type picker: every shade comes
+   from --type-color (the type's configured colour). */
+.type {
+  --type-color: #6366f1;
+  --slds-c-icon-color-foreground-default: color-mix(
+    in srgb,
+    var(--type-color) 55%,
+    white
+  );
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--type-color) 45%, transparent);
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.03) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    color-mix(in srgb, var(--type-color) 14%, transparent);
+  color: color-mix(in srgb, var(--type-color) 55%, white);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.type:hover {
+  box-shadow: 0 0 14px -2px
+    color-mix(in srgb, var(--type-color) 70%, transparent);
+}
+
+.type:focus-visible {
+  outline: 2px solid rgba(167, 139, 250, 0.9);
+  outline-offset: 2px;
+}
+
+.type_on {
+  --slds-c-icon-color-foreground-default: #fff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    color-mix(in srgb, var(--type-color) 70%, transparent);
+  border-color: var(--type-color);
+  color: #fff;
+  box-shadow: 0 8px 22px -10px var(--type-color);
+}
+
+/* ------------------------------------------------------------ content */
+
+/* Fixed-height scroll area: switching tabs doesn't resize the dialog, and
+   the long Expense list scrolls inside while the tabs stay visible. */
+.content {
+  max-height: min(60vh, 32rem);
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+/* Type summary card, tinted with the type's colour. */
+.intro {
+  --type-color: #6366f1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--type-color) 40%, transparent);
+  border-left-width: 3px;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--type-color) 10%, transparent);
+}
+
+.intro__summary {
+  color: var(--x-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.intro__line {
+  color: var(--x-ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.intro__key {
+  display: inline-block;
+  min-width: 6.5rem;
+  margin-right: 0.5rem;
+  color: color-mix(in srgb, var(--type-color) 55%, white);
+  font-weight: 700;
+}
+
+.list-title {
+  margin: 1rem 0 0.5rem;
+  color: var(--x-ink-faint);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Two columns of category cards on a wide dialog, one on a phone. */
+.cats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cat {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--x-line);
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Icon badge in the category's configured colour, as in Insights. */
+.cat__badge {
+  --badge-color: #6366f1;
+  --slds-c-icon-color-foreground-default: var(--badge-color);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--badge-color) 20%, transparent);
+}
+
+.cat__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.cat__name {
+  color: var(--x-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.cat__use {
+  color: var(--x-ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.cat__eg {
+  color: var(--x-ink-faint);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.cat__note {
+  margin-top: 0.25rem;
+  color: var(--x-separate);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- tips */
+
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tip {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--x-line);
+  border-left: 3px solid #a78bfa;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tip__title {
+  color: var(--x-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.tip__text {
+  margin-top: 0.125rem;
+  color: var(--x-ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.empty {
+  margin-top: 1rem;
+  color: var(--x-ink-faint);
+}

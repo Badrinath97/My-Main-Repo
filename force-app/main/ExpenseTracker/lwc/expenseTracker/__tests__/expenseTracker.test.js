@@ -7,6 +7,7 @@ import getAccounts from "@salesforce/apex/ExpenseTrackerController.getAccounts";
 import getTags from "@salesforce/apex/ExpenseTrackerController.getTags";
 import deleteTransaction from "@salesforce/apex/ExpenseTrackerController.deleteTransaction";
 import ExpenseTransactionForm from "c/expenseTransactionForm";
+import ExpenseGuide from "c/expenseGuide";
 import LightningConfirm from "lightning/confirm";
 
 jest.mock(
@@ -60,6 +61,11 @@ jest.mock(
 );
 jest.mock(
   "c/expenseAccountForm",
+  () => ({ __esModule: true, default: { open: jest.fn() } }),
+  { virtual: true }
+);
+jest.mock(
+  "c/expenseGuide",
   () => ({ __esModule: true, default: { open: jest.fn() } }),
   { virtual: true }
 );
@@ -212,6 +218,19 @@ describe("c-expense-tracker", () => {
       includeInactive: true
     });
     expect(shadow(element, "c-savings-month-picker").value).toBe("2024-03");
+  });
+
+  it("opens the type and category guide from the info button", async () => {
+    const element = render();
+    await flush();
+    shadow(element, '[data-id="guide"]').click();
+    expect(ExpenseGuide.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({
+          transactionTypes: expect.any(Array)
+        })
+      })
+    );
   });
 
   it("applies instance scope to every request", async () => {

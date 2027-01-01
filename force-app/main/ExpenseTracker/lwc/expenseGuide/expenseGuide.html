@@ -1,0 +1,105 @@
+<template>
+  <!-- Same dark panel as the transaction form (expenseTrackerDialogStyles). -->
+  <lightning-modal-body>
+    <div class="panel">
+      <header>
+        <h2 class="head__title">Which type and category should I use?</h2>
+        <p class="head__sub">
+          Pick a type to see when to use it and what each of its categories is
+          for.
+        </p>
+      </header>
+
+      <div class="types" role="tablist" aria-label="Transaction types">
+        <template for:each={tabs} for:item="tab">
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            class={tab.className}
+            style={tab.style}
+            data-key={tab.key}
+            aria-selected={tab.pressed}
+            onclick={handleTab}
+          >
+            <lightning-icon
+              icon-name={tab.iconName}
+              size="xx-small"
+            ></lightning-icon>
+            {tab.label}
+          </button>
+        </template>
+      </div>
+
+      <div class="content" role="tabpanel">
+        <template lwc:if={isTips}>
+          <ul class="tips">
+            <template for:each={tips} for:item="tip">
+              <li key={tip.key} class="tip">
+                <p class="tip__title">{tip.title}</p>
+                <p class="tip__text">{tip.text}</p>
+              </li>
+            </template>
+          </ul>
+        </template>
+
+        <template lwc:elseif={section}>
+          <!-- What the type is for and where its amounts show up. -->
+          <section class="intro" style={section.style}>
+            <p class="intro__summary">{section.summary}</p>
+            <template lwc:if={section.use}>
+              <p class="intro__line">
+                <span class="intro__key">Use it for</span>{section.use}
+              </p>
+            </template>
+            <template lwc:if={section.tiles}>
+              <p class="intro__line">
+                <span class="intro__key">On the tiles</span>{section.tiles}
+              </p>
+            </template>
+          </section>
+
+          <template lwc:if={section.hasCategories}>
+            <p class="list-title">Categories for {section.label}</p>
+            <ul class="cats">
+              <template for:each={section.categories} for:item="cat">
+                <li key={cat.key} class="cat" data-category={cat.key}>
+                  <span class="cat__badge" style={cat.badgeStyle}>
+                    <lightning-icon
+                      icon-name={cat.iconName}
+                      size="x-small"
+                    ></lightning-icon>
+                  </span>
+                  <span class="cat__body">
+                    <span class="cat__name">{cat.label}</span>
+                    <span class="cat__use">{cat.use}</span>
+                    <template lwc:if={cat.examples}>
+                      <span class="cat__eg">e.g. {cat.examples}</span>
+                    </template>
+                    <template lwc:if={cat.tileNote}>
+                      <span class="cat__note">{cat.tileNote}</span>
+                    </template>
+                  </span>
+                </li>
+              </template>
+            </ul>
+          </template>
+          <template lwc:else>
+            <p class="empty">No categories are set up for {section.label}.</p>
+          </template>
+        </template>
+      </div>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="gloss gbtn gloss_primary"
+          data-id="close"
+          onclick={handleClose}
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  </lightning-modal-body>
+</template>
