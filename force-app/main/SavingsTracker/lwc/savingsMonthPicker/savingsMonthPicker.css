@@ -240,7 +240,9 @@
   margin: 0;
 }
 
+/* margin-left: auto keeps the button on the right even without the key. */
 .mp__link {
+  margin-left: auto;
   padding: 0.35rem 0.9rem;
 }
 

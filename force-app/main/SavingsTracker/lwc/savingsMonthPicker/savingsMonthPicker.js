@@ -28,6 +28,8 @@ const MIN_YEAR = 1900;
  * - `value` / `max`: "YYYY-MM"; months after `max` can't be picked.
  * - `marked`: "YYYY-MM" keys that get a dot.
  * - `caption`: small line under the month ("This month", "Looking back").
+ * - `legend`: text of the dot key in the footer (default "Has savings").
+ *   Blank hides the key - for pages that mark no months (Expense Tracker).
  * - Fires `change` with detail { year, month } (month 1-12).
  *
  * Keyboard: Enter / Space / ArrowDown open it, Tab moves through the grid,
@@ -38,6 +40,8 @@ export default class SavingsMonthPicker extends LightningElement {
   @api max;
   @api caption;
   @api marked = [];
+  /** Dot key text in the footer and screen-reader suffix; "" hides the key. */
+  @api legend = "Has savings";
 
   isOpen = false;
   /** 'months' | 'years' */
@@ -142,7 +146,7 @@ export default class SavingsMonthPicker extends LightningElement {
         pressed: String(selected),
         disabled:
           !!max && this.cursorYear * 12 + month > max.year * 12 + max.month,
-        ariaLabel: `${name} ${this.cursorYear}${hasSavings ? ", has savings" : ""}`
+        ariaLabel: `${name} ${this.cursorYear}${this.markSuffix(hasSavings)}`
       };
     });
   }
@@ -166,10 +170,15 @@ export default class SavingsMonthPicker extends LightningElement {
         className: classes.join(" "),
         pressed: String(year === selYear),
         disabled: year < MIN_YEAR || (!!maxYear && year > maxYear),
-        ariaLabel: `${year}${hasSavings ? ", has savings" : ""}`
+        ariaLabel: `${year}${this.markSuffix(hasSavings)}`
       });
     }
     return result;
+  }
+
+  /** ", has savings" for marked cells (from legend), read out after the name. */
+  markSuffix(marked) {
+    return marked && this.legend ? `, ${this.legend.toLowerCase()}` : "";
   }
 
   get yearPageStart() {

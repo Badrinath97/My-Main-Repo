@@ -38,8 +38,24 @@
                 size="x-small"
               ></lightning-icon>
             </button>
-            <!-- aria-live: screen readers announce the new month after prev/next. -->
-            <h2 class="period-label" aria-live="polite">{periodLabel}</h2>
+            <!-- Month views: the month title is the Savings Tracker's month
+                 picker (month grid + 12-year grid, no days), so any month is
+                 a few clicks away instead of many arrow clicks. No months are
+                 marked, so its dot key is hidden (legend blank). The Year
+                 view keeps a plain year label: the arrows step a year. -->
+            <template lwc:if={isYearView}>
+              <!-- aria-live: screen readers announce the new year after prev/next. -->
+              <h2 class="period-label" aria-live="polite">{periodLabel}</h2>
+            </template>
+            <template lwc:else>
+              <c-savings-month-picker
+                class="period-picker"
+                data-id="month-picker"
+                value={monthKey}
+                legend={pickerLegend}
+                onchange={handlePickMonth}
+              ></c-savings-month-picker>
+            </template>
             <button
               class="gloss"
               data-id="next"

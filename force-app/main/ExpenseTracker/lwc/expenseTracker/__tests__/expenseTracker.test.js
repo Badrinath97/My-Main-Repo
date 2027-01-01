@@ -174,7 +174,7 @@ describe("c-expense-tracker", () => {
       month: 9,
       includeInactive: true
     });
-    expect(shadow(element, ".period-label").textContent).toBe("September 2026");
+    expect(shadow(element, "c-savings-month-picker").value).toBe("2026-09");
     expect(shadow(element, "c-expense-month-summary").summary).toEqual(
       MONTH.summary
     );
@@ -190,8 +190,28 @@ describe("c-expense-tracker", () => {
     await flush();
 
     expect(lastFilter()).toMatchObject({ year: 2025, month: 12 });
-    expect(shadow(element, ".period-label").textContent).toBe("December 2025");
+    expect(shadow(element, "c-savings-month-picker").value).toBe("2025-12");
     expect(shadow(element, '[data-id="today"]').disabled).toBe(false);
+  });
+
+  it("jumps to a month chosen in the month picker", async () => {
+    const element = render();
+    await flush();
+    const picker = shadow(element, "c-savings-month-picker");
+    expect(picker.legend).toBe("");
+
+    picker.dispatchEvent(
+      new CustomEvent("change", { detail: { year: 2024, month: 3 } })
+    );
+    await flush();
+
+    expect(lastFilter()).toMatchObject({ year: 2024, month: 3 });
+    expect(getAccounts).toHaveBeenLastCalledWith({
+      year: 2024,
+      month: 3,
+      includeInactive: true
+    });
+    expect(shadow(element, "c-savings-month-picker").value).toBe("2024-03");
   });
 
   it("applies instance scope to every request", async () => {

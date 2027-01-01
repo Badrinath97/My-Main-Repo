@@ -22,6 +22,11 @@
                 <label>Groceries</label>
             </value>
             <value>
+                <fullName>Meat &amp; Eggs</fullName>
+                <default>false</default>
+                <label>Meat &amp; Eggs</label>
+            </value>
+            <value>
                 <fullName>Fuel</fullName>
                 <default>false</default>
                 <label>Fuel</label>
@@ -40,6 +45,11 @@
                 <fullName>Shopping</fullName>
                 <default>false</default>
                 <label>Shopping</label>
+            </value>
+            <value>
+                <fullName>Stationery</fullName>
+                <default>false</default>
+                <label>Stationery</label>
             </value>
             <value>
                 <fullName>Bills</fullName>

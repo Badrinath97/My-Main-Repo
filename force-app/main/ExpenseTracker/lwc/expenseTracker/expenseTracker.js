@@ -217,6 +217,16 @@ export default class ExpenseTracker extends LightningElement {
       : formatMonthLabel(this.year, this.month);
   }
 
+  /** Selected month as "YYYY-MM", the month picker's value format. */
+  get monthKey() {
+    return `${this.year}-${String(this.month).padStart(2, "0")}`;
+  }
+
+  /** Blank: the Expense Tracker marks no months, so the picker hides its key. */
+  get pickerLegend() {
+    return "";
+  }
+
   get previousLabel() {
     return this.isYearView ? "Previous year" : "Previous month";
   }
@@ -535,6 +545,15 @@ export default class ExpenseTracker extends LightningElement {
       ));
       this.loadMonth();
     }
+    // Monthly in/out on the account cards follows the selected month.
+    this.loadAccounts();
+  }
+
+  /** Month picker: jump straight to the chosen month (detail { year, month }). */
+  handlePickMonth(event) {
+    this.year = event.detail.year;
+    this.month = event.detail.month;
+    this.loadMonth();
     // Monthly in/out on the account cards follows the selected month.
     this.loadAccounts();
   }

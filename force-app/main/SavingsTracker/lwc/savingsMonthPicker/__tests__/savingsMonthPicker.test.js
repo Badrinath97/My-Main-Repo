@@ -189,4 +189,20 @@ describe("c-savings-month-picker", () => {
     expect(handler).not.toHaveBeenCalled();
     expect(byId(el, "popover")).toBeNull();
   });
+
+  it("shows the Has savings key by default and hides it with a blank legend", async () => {
+    const withKey = mount();
+    await open(withKey);
+    expect(withKey.shadowRoot.querySelector(".mp__key").textContent).toContain(
+      "Has savings"
+    );
+
+    const noKey = mount({ legend: "", marked: [] });
+    await open(noKey);
+    expect(noKey.shadowRoot.querySelector(".mp__key")).toBeNull();
+    expect(q(noKey, '[data-key="2026-12"]').getAttribute("aria-label")).toBe(
+      "December 2026"
+    );
+    expect(byId(noKey, "this-month")).not.toBeNull();
+  });
 });

@@ -88,6 +88,15 @@ lightning-card {
   gap: 0.5rem;
 }
 
+/* The month picker comes from the Savings Tracker, whose accent is green.
+   Its colours are CSS variables, and rules on the host element here beat
+   the picker's own :host defaults, so this turns it violet like the rest
+   of the Expense Tracker. */
+.period-picker {
+  --accent: #a78bfa;
+  --accent-rgb: 167, 139, 250;
+}
+
 .period-label {
   min-width: 9.5rem;
   color: var(--x-ink);

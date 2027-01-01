@@ -134,10 +134,13 @@
         </template>
 
         <footer class="mp__foot">
-          <span class="mp__key">
-            <span class="mp__dot mp__dot_key" aria-hidden="true"></span>
-            Has savings
-          </span>
+          <!-- Key only when a legend is set (Expense Tracker passes none). -->
+          <template lwc:if={legend}>
+            <span class="mp__key">
+              <span class="mp__dot mp__dot_key" aria-hidden="true"></span>
+              {legend}
+            </span>
+          </template>
           <button
             type="button"
             class="glass glass_small glass_primary mp__link"
