@@ -232,3 +232,19 @@ lightning-card {
   vertical-align: middle;
   --slds-c-icon-color-foreground-default: #c4b5fd;
 }
+
+/*
+ * Filter bar always above the ledger. Its dropdowns open downward over the
+ * day cards, which are glass (backdrop-filter = their own stacking layer)
+ * and come later in the page, so they sat on top: the list was visible but
+ * a click on any option over a card landed on the card and just closed the
+ * list. The old fix (.glass:focus-within) lifted the bar only while it had
+ * focus, and pressing an option drops that focus for a moment - too late.
+ * A fixed layer here doesn't depend on focus. z-index 6 beats the ledger's
+ * cards (auto) and any focused card (5); nothing sits on the bar itself.
+ */
+c-expense-filter-bar {
+  display: block;
+  position: relative;
+  z-index: 6;
+}
