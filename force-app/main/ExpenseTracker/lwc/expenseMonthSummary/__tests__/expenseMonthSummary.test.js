@@ -271,9 +271,9 @@ describe("c-expense-month-summary left over", () => {
     ]);
   });
 
-  it("shows the share of income left when positive", () => {
+  it("says what a positive Left over means", () => {
     const element = render({ summary: { ...SUMMARY, income: 1000, net: 420 } });
-    expect(netHints(element)[0]).toBe("42% of income left");
+    expect(netHints(element)[0]).toBe("Not yet spent or saved");
   });
 
   it("explains on hover what Left over and Spent include", () => {
@@ -290,5 +290,128 @@ describe("c-expense-month-summary left over", () => {
     expect(element.shadowRoot.querySelector(".tile_spent").title).toContain(
       "Credit card spending is on its own tile"
     );
+  });
+});
+
+describe("c-expense-month-summary share of salary", () => {
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+  });
+
+  // Income 1000 = salary 800 + other 200; spent 300 of which 100 on card;
+  // saved 150; Home-Salary 250; left over 1000 - 300 - 150 - 250 = 300.
+  const MONTH = {
+    income: 1000,
+    incomeByCategory: [{ key: "Salary", label: "Salary", amount: 800 }],
+    spent: 300,
+    spentExcludingCredit: 200,
+    creditSpent: 100,
+    saved: 150,
+    separate: 250,
+    separateTiles: [
+      {
+        key: "Home-Salary",
+        label: "Home-Salary",
+        amount: 250,
+        color: "#0d9488"
+      }
+    ],
+    net: 300,
+    transactionCount: 9
+  };
+
+  const badge = (element, cls) =>
+    element.shadowRoot.querySelector(`.${cls} .tile-share`)?.textContent;
+
+  it("shows each tile's share of the salary", () => {
+    const element = render({ summary: MONTH });
+    expect(badge(element, "tile_spent")).toBe("25%");
+    expect(badge(element, "tile_saved")).toBe("19%");
+    expect(badge(element, "tile_separate")).toBe("31%");
+    expect(badge(element, "tile_credit")).toBe("13%");
+    expect(badge(element, "tile_net")).toBe("38%");
+    expect(badge(element, "tile_income")).toBeUndefined();
+    expect(
+      element.shadowRoot.querySelector(".tile_spent .tile-share").title
+    ).toBe("25% of salary ($800)");
+  });
+
+  it("falls back to income without salary and hides badges for zero", () => {
+    const element = render({
+      summary: { ...MONTH, incomeByCategory: [], saved: 0 }
+    });
+    expect(badge(element, "tile_spent")).toBe("20%");
+    expect(badge(element, "tile_saved")).toBeUndefined();
+  });
+
+  const legend = (element) =>
+    [...element.shadowRoot.querySelectorAll(".alloc-item")].map((li) => [
+      li.querySelector(".alloc-name").textContent,
+      li.querySelector(".alloc-pct").textContent
+    ]);
+
+  it("gives every part as a share of the salary, matching the badges", () => {
+    const element = render({ summary: MONTH });
+    expect(legend(element)).toEqual([
+      ["Spent", "25%"],
+      ["Credit card spending", "13%"],
+      ["Saved & invested", "19%"],
+      ["Home-Salary", "31%"],
+      ["Left over", "38%"]
+    ]);
+    const shadow = element.shadowRoot;
+    expect(shadow.querySelector(".alloc-title").textContent).toBe(
+      "Where your salary went"
+    );
+    expect(shadow.querySelector(".alloc-sub").textContent).toBe(
+      "Salary $800 + other income $200 = $1,000 in"
+    );
+    expect(shadow.querySelector(".alloc-total").textContent).toBe(
+      "Total out $700 · 88% of salary"
+    );
+    const note = shadow.querySelector(".alloc-note");
+    expect(note.textContent).toBe("$300 left");
+    expect(note.className).toContain("alloc-note_ok");
+    expect(shadow.querySelector(".alloc-over")).toBeNull();
+    // Only the salary line: the bar ends exactly at all income.
+    const marks = shadow.querySelectorAll(".alloc-mark");
+    expect(marks).toHaveLength(1);
+    expect(marks[0].style.left).toBe("80%");
+  });
+
+  it("stripes only the shortfall and never lists an Over salary row", () => {
+    // Out 1,100 vs salary 800 and income 1,000: short by 100.
+    const element = render({
+      summary: { ...MONTH, saved: 550, net: -100 }
+    });
+    const shadow = element.shadowRoot;
+    const names = legend(element).map((r) => r[0]);
+    expect(names).not.toContain("Over salary");
+    expect(names).not.toContain("Left over");
+    expect(shadow.querySelector(".alloc-total").textContent).toBe(
+      "Total out $1,100 · 138% of salary"
+    );
+    const note = shadow.querySelector(".alloc-note");
+    expect(note.textContent).toBe("$100 short");
+    expect(note.className).toContain("alloc-note_over");
+    // Lines at salary (800) and all income (1,000) on an 1,100 bar; the
+    // stripes start where income ends.
+    expect(shadow.querySelectorAll(".alloc-mark")).toHaveLength(2);
+    expect(
+      parseFloat(shadow.querySelector(".alloc-over").style.left)
+    ).toBeCloseTo(90.909, 2);
+  });
+
+  it("notes when other income covers the overspend on salary", () => {
+    // Out 900 vs salary 800, income 1,000.
+    const element = render({
+      summary: { ...MONTH, saved: 350, net: 100 }
+    });
+    const note = element.shadowRoot.querySelector(".alloc-note");
+    expect(note.textContent).toBe("$100 over salary, covered by other income");
+    expect(note.className).toContain("alloc-note_warn");
+    expect(element.shadowRoot.querySelector(".alloc-over")).toBeNull();
   });
 });

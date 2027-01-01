@@ -88,10 +88,37 @@
   --tile-accent: #38bdf8;
 }
 
+/* Full width so the share badge can sit in the top-right corner. */
 .tile-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Amount and its share badge on one line; the amount can still shrink
+   (ellipsis) so the badge always stays visible. */
+.tile-value-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+/* "22%" of salary: a small pill tinted with the tile's own colour. */
+.tile-share {
+  flex: none;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--tile-accent) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tile-accent) 16%, transparent);
+  color: color-mix(in srgb, var(--tile-accent) 60%, white);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .tile-icon {
@@ -105,7 +132,12 @@
   background: color-mix(in srgb, var(--tile-accent) 20%, transparent);
 }
 
+/* Ellipsis so a long label ("On credit cards") never pushes the badge out. */
 .tile-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--x-ink-soft);
   font-size: 0.75rem;
   font-weight: 700;
@@ -147,6 +179,184 @@
   display: block;
 }
 
+/* Soft glow of the tile's colour in the top-right corner, behind the
+   content: gives each tile its own identity beyond the thin top strip. */
+.tile::after {
+  content: "";
+  position: absolute;
+  top: -2.5rem;
+  right: -2.5rem;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tile-accent) 22%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.tile > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* --------------------------------------------- where the income went */
+
+.alloc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+}
+
+.alloc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.alloc-title {
+  color: var(--x-ink);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.alloc-sub {
+  margin-top: -0.375rem;
+  color: var(--x-ink-faint);
+  font-size: 0.75rem;
+}
+
+/* Status on the right: red when short (same as a negative Left over),
+   amber when over salary but covered by other income, green when left. */
+.alloc-note {
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.alloc-note_over {
+  color: var(--x-spent);
+}
+
+.alloc-note_warn {
+  color: #fcd34d;
+}
+
+.alloc-note_ok {
+  color: var(--x-income);
+}
+
+/* Legend on the left, "Total out" on the right, wrapping on narrow cards. */
+.alloc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+.alloc-total {
+  color: var(--x-ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bar: segments sit side by side, widths set inline as a share of the
+   bar (income or money out, whichever is larger). A 2px gap (the track
+   showing through) separates neighbours. The over-salary band and the
+   salary mark are laid on top (absolute), so the bar is positioned. */
+.alloc-bar {
+  position: relative;
+  height: 0.875rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--x-track);
+}
+
+.alloc-segs {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+}
+
+/* Red diagonal stripes over the shortfall (money out beyond all income). */
+.alloc-over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(239, 68, 68, 0.85) 0 5px,
+    rgba(239, 68, 68, 0.35) 5px 10px
+  );
+}
+
+/* White lines where the salary and all income end. */
+.alloc-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+}
+
+.alloc-seg {
+  min-width: 3px;
+  height: 100%;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.35),
+    rgba(255, 255, 255, 0) 60%
+  );
+  background-blend-mode: overlay;
+  transition: width 0.4s ease;
+}
+
+.alloc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alloc-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+}
+
+.alloc-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 3px;
+}
+
+.alloc-name {
+  color: var(--x-ink-soft);
+}
+
+.alloc-amount {
+  color: var(--x-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.alloc-pct {
+  color: var(--x-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Amber warning tucked under the tiles (negative margin offsets their gap). */
 .partial {
   margin: -0.5rem 0 1rem;
@@ -154,7 +364,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile {
+  .tile,
+  .alloc-seg {
     transition: none;
   }
+}
+
+/* Lets a long amount shrink (ellipsis) beside the badge instead of
+   pushing it out of the tile. */
+.tile-value-row .tile-value {
+  min-width: 0;
 }

@@ -24,7 +24,17 @@
           </span>
           <span class="tile-label">{tile.label}</span>
         </span>
-        <span class={tile.valueClass}>{tile.value}</span>
+        <!-- Amount with its share of the salary beside it ("78%"). Next to the
+             amount rather than in the header, so labels like "On credit
+             cards" keep their full width. -->
+        <span class="tile-value-row">
+          <span class={tile.valueClass}>{tile.value}</span>
+          <template lwc:if={tile.sharePercent}>
+            <span class="tile-share" title={tile.shareTitle}
+              >{tile.sharePercent}</span
+            >
+          </template>
+        </span>
         <!-- Spent with budgets: the budget bar replaces the first hint row. -->
         <template lwc:if={tile.showBar}>
           <span
@@ -49,6 +59,63 @@
       </button>
     </template>
   </div>
+
+  <!-- One bar of where the month's money went. Percentages are of the
+       salary, like the tile badges. Lines mark where the salary and all
+       income end; red stripes cover only the shortfall (= negative Left
+       over). -->
+  <template lwc:if={allocation}>
+    <section class="alloc glass" aria-label={allocation.title}>
+      <header class="alloc-head">
+        <span class="alloc-title">{allocation.title}</span>
+        <template lwc:if={allocation.note}>
+          <span class={allocation.noteClass}>{allocation.note}</span>
+        </template>
+      </header>
+      <p class="alloc-sub">{allocation.moneyIn}</p>
+      <div class="alloc-bar" aria-hidden="true">
+        <span class="alloc-segs">
+          <template for:each={allocation.segments} for:item="seg">
+            <span
+              key={seg.key}
+              class="alloc-seg"
+              style={seg.style}
+              title={seg.title}
+            ></span>
+          </template>
+        </span>
+        <template lwc:if={allocation.shortStyle}>
+          <span
+            class="alloc-over"
+            style={allocation.shortStyle}
+            title={allocation.shortTitle}
+          ></span>
+        </template>
+        <template for:each={allocation.marks} for:item="mark">
+          <span
+            key={mark.key}
+            class="alloc-mark"
+            style={mark.style}
+            title={mark.title}
+          ></span>
+        </template>
+      </div>
+      <div class="alloc-foot">
+        <ul class="alloc-legend">
+          <template for:each={allocation.legend} for:item="item">
+            <li key={item.key} class="alloc-item">
+              <span class="alloc-swatch" style={item.swatchStyle}></span>
+              <span class="alloc-name">{item.label}</span>
+              <span class="alloc-amount">{item.amountText}</span>
+              <span class="alloc-pct">{item.percentText}</span>
+            </li>
+          </template>
+        </ul>
+        <span class="alloc-total">{allocation.totalText}</span>
+      </div>
+    </section>
+  </template>
+
   <template lwc:if={showPartialWarning}>
     <p class="partial slds-text-body_small">
       This month has more transactions than can be loaded at once, so these

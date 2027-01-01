@@ -73,6 +73,7 @@ export default class ExpenseMonthSummary extends LightningElement {
         label: "Spent",
         iconName: "utility:cart",
         value: money(s.spentExcludingCredit ?? s.spent),
+        shareAmount: s.spentExcludingCredit ?? s.spent,
         hint: `${money(s.averageDailySpendExcludingCredit ?? s.averageDailySpend)} / day`,
         // Its own row (subHint) so it stays visible when the budget bar
         // replaces the "/ day" hint.
@@ -91,6 +92,7 @@ export default class ExpenseMonthSummary extends LightningElement {
         label: "Saved & invested",
         iconName: "utility:trending",
         value: money(s.saved),
+        shareAmount: s.saved,
         hint: "Savings, shares, funds"
       },
       // Category tiles (Summary Tile in configuration): amounts Apex keeps out
@@ -101,6 +103,7 @@ export default class ExpenseMonthSummary extends LightningElement {
         label: tile.label,
         iconName: tile.iconName || "utility:home",
         value: money(tile.amount),
+        shareAmount: tile.amount,
         hint: "Not counted as spent",
         style: tile.color ? `--tile-accent: ${tile.color};` : "",
         cssKey: "separate"
@@ -119,6 +122,7 @@ export default class ExpenseMonthSummary extends LightningElement {
           label: tag,
           iconName: "utility:user",
           value: money(bucket?.amount),
+          shareAmount: bucket?.amount,
           hint: `Spent · ${count === 1 ? "1 entry" : `${count} entries`}`,
           cssKey: "tag"
         };
@@ -128,6 +132,7 @@ export default class ExpenseMonthSummary extends LightningElement {
         label: "On credit cards",
         iconName: "utility:identity",
         value: money(s.creditSpent),
+        shareAmount: s.creditSpent,
         hint: "Paid by credit",
         explain: "Not in Spent, but still deducted from Left over"
       },
@@ -140,6 +145,7 @@ export default class ExpenseMonthSummary extends LightningElement {
         label: "Left over",
         iconName: "utility:currency",
         value: money(net),
+        shareAmount: net,
         hint: this.netHint(net, Number(s.income) || 0, money),
         subHint: `${s.transactionCount || 0} transactions`,
         valueClass: net < 0 ? "tile-value amount_negative" : "tile-value",
@@ -148,6 +154,7 @@ export default class ExpenseMonthSummary extends LightningElement {
       }
     ].map((tile) => {
       const active = Boolean(tile.key) && tile.key === this.activeFocus;
+      const share = this.shareOf(tile.shareAmount, s);
       const action = tile.isNet
         ? "Click to show everything"
         : active
@@ -160,12 +167,188 @@ export default class ExpenseMonthSummary extends LightningElement {
         className: `tile glass tile_${tile.cssKey || tile.key || "net"}${active ? " tile_active" : ""}`,
         style: tile.style || "",
         pressed: active ? "true" : "false",
+        // Share-of-salary badge in the tile's corner ("22%"); none for Income
+        // itself or amounts that are zero / negative.
+        sharePercent: share?.text || "",
+        shareTitle: share?.title || "",
         // Tooltip: what the figure includes (if it needs saying), then what a
         // click does - the totals deliberately differ (e.g. Spent leaves out
         // credit, Left over does not), so the tile explains itself on hover.
         title: tile.explain ? `${tile.explain}.\n${action}` : action
       };
     });
+  }
+
+  /**
+   * What the percentages are measured against: the month's salary, as asked
+   * ("how much of my salary went where"); months without salary fall back
+   * to total income so the badges still mean something.
+   */
+  shareBase(summary) {
+    const salary = this.salaryAmount(summary);
+    return salary > 0
+      ? { amount: salary, name: "salary" }
+      : { amount: Number(summary.income) || 0, name: "income" };
+  }
+
+  /** { text: "22%", title: "22% of salary (₹1,33,777)" } or null. */
+  shareOf(amount, summary) {
+    const value = Number(amount) || 0;
+    const base = this.shareBase(summary);
+    if (value <= 0 || base.amount <= 0) {
+      return null;
+    }
+    const percent = (value / base.amount) * 100;
+    const text = percent > 0 && percent < 1 ? "<1%" : formatPercent(percent);
+    return {
+      text,
+      title: `${text} of ${base.name} (${formatCurrency(base.amount, this.currencyCode)})`
+    };
+  }
+
+  /**
+   * "Where your salary went": one bar showing what the month's money was
+   * used for - spending (cash / UPI / bank), credit card spending, savings,
+   * each category tile (Home-Salary) and what is left.
+   *
+   * Every percentage is of the salary (shareBase), the same as the tile
+   * badges, so the two always agree. The bar is drawn to the larger of
+   * income and money out so every part fits, with lines where the salary
+   * and all income end. Red stripes cover only what income could not pay
+   * for, which is the same amount as a negative Left over.
+   *
+   * The parts are all the money out (plus Left over in a good month), so
+   * when more than the salary went out they add up to over 100% of salary;
+   * a "Total out" line gives that figure directly.
+   */
+  get allocation() {
+    const s = this.summary || {};
+    const income = Number(s.income) || 0;
+    const spentAll = Number(s.spent) || 0;
+    const spentCash = Math.min(
+      Number(s.spentExcludingCredit ?? s.spent) || 0,
+      spentAll
+    );
+    const outParts = [
+      {
+        key: "spent",
+        label: "Spent",
+        amount: spentCash,
+        color: "var(--x-spent)"
+      },
+      {
+        key: "credit",
+        label: "Credit card spending",
+        amount: spentAll - spentCash,
+        color: "var(--x-credit)"
+      },
+      {
+        key: "saved",
+        label: "Saved & invested",
+        amount: Number(s.saved) || 0,
+        color: "var(--x-saved)"
+      },
+      ...(s.separateTiles || []).map((t) => ({
+        key: `tile-${t.key}`,
+        label: t.label,
+        amount: Number(t.amount) || 0,
+        color: t.color || "var(--x-separate)"
+      }))
+    ].filter((p) => p.amount > 0);
+    const out = outParts.reduce((sum, p) => sum + p.amount, 0);
+    const left = Math.max(Number(s.net) || 0, 0);
+    const base = this.shareBase(s);
+    // Bar length: all money in or all money out, whichever is bigger.
+    const scale = Math.max(income, out, base.amount);
+    if (scale <= 0 || base.amount <= 0) {
+      return null;
+    }
+    const money = (v) => formatCurrency(v, this.currencyCode);
+    const pctOfBase = (amount) => {
+      const p = (amount / base.amount) * 100;
+      return p > 0 && p < 1 ? "<1%" : formatPercent(p);
+    };
+    const overSalary = out - base.amount;
+    const shortfall = out - income;
+    const isSalary = base.name === "salary";
+    const otherIncome = isSalary ? Math.max(income - base.amount, 0) : 0;
+    const pos = (amount) => `${(amount / scale) * 100}%`;
+
+    const segments = [
+      ...outParts,
+      ...(left > 0
+        ? [{ key: "left", label: "Left over", amount: left, color: "#38bdf8" }]
+        : [])
+    ];
+    // Only real amounts in the legend: the money out plus Left over. An
+    // overspend is shown by the summary line and the striped band, never as
+    // a row, so the rows never add an amount that did not happen.
+    const legend = segments.map((p) => ({
+      key: p.key,
+      label: p.label,
+      amountText: money(p.amount),
+      percentText: pctOfBase(p.amount),
+      swatchStyle: `background: ${p.color};`
+    }));
+
+    // "Salary ₹1,34,561 + other income ₹12,959.68 = ₹1,47,520.68 in".
+    const moneyIn = otherIncome
+      ? `Salary ${money(base.amount)} + other income ${money(otherIncome)} = ${money(income)} in`
+      : `${isSalary ? "Salary" : "Income"} ${money(income)} in`;
+
+    // Status: short (red, = the Left over tile), over salary but covered by
+    // other income (amber), or what is left (green).
+    let note = "";
+    let noteTone = "";
+    if (shortfall > 0) {
+      note = `${money(shortfall)} short`;
+      noteTone = "over";
+    } else if (overSalary > 0) {
+      note = `${money(overSalary)} over salary, covered by other income`;
+      noteTone = "warn";
+    } else if (left > 0) {
+      note = `${money(left)} left`;
+      noteTone = "ok";
+    }
+
+    // Lines on the bar where the salary ends and where all income ends,
+    // drawn only when the bar continues past them.
+    const marks = [];
+    if (isSalary && scale > base.amount) {
+      marks.push({
+        key: "salary",
+        style: `left: ${pos(base.amount)};`,
+        title: `Salary ends: ${money(base.amount)}`
+      });
+    }
+    // Skipped when income is just the salary: the salary line already marks it.
+    if (scale > income && income > 0 && !(isSalary && !otherIncome)) {
+      marks.push({
+        key: "income",
+        style: `left: ${pos(income)};`,
+        title: `${otherIncome ? "All income" : "Income"} ends: ${money(income)}`
+      });
+    }
+
+    return {
+      title: isSalary ? "Where your salary went" : "Where your income went",
+      moneyIn,
+      note,
+      noteClass: noteTone ? `alloc-note alloc-note_${noteTone}` : "alloc-note",
+      totalText: `Total out ${money(out)} · ${pctOfBase(out)} of ${base.name}`,
+      segments: segments.map((p) => ({
+        key: p.key,
+        style: `width: ${pos(p.amount)}; background: ${p.color};`,
+        title: `${p.label}: ${money(p.amount)} (${pctOfBase(p.amount)} of ${base.name})`
+      })),
+      // Red stripes only over what all income could not cover - the same
+      // amount as a negative Left over.
+      shortStyle:
+        shortfall > 0 ? `left: ${pos(income)}; width: ${pos(shortfall)};` : "",
+      shortTitle: shortfall > 0 ? `Short: ${money(shortfall)}` : "",
+      marks,
+      legend
+    };
   }
 
   /**
@@ -223,9 +406,9 @@ export default class ExpenseMonthSummary extends LightningElement {
     if (net < 0) {
       return `${money(-net)} more out than in`;
     }
-    return income > 0
-      ? `${formatPercent((net / income) * 100)} of income left`
-      : "No money in yet";
+    // The share of salary is now the badge in the corner, so the hint says
+    // what the amount means instead of repeating the percentage.
+    return income > 0 ? "Not yet spent or saved" : "No money in yet";
   }
 
   /** Tooltip spelling out the Left over formula, naming this instance's tiles. */
