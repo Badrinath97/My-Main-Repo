@@ -1,0 +1,135 @@
+<template>
+  <section class="shell" aria-label={cardTitle}>
+    <header>
+      <h1 class="title">{cardTitle}</h1>
+      <p class="sub">Check a property's price against the rent it earns.</p>
+    </header>
+
+    <div class="layout">
+      <div class="inputs">
+        <div class="chips" role="group" aria-label="Property type">
+          <template for:each={typeOptions} for:item="t">
+            <button
+              key={t.value}
+              type="button"
+              class={t.className}
+              data-type={t.value}
+              aria-pressed={t.pressed}
+              onclick={handleType}
+            >
+              {t.label}
+            </button>
+          </template>
+        </div>
+
+        <div class={rentFieldClass}>
+          <label class="label" for="rent">Monthly rent (₹)</label>
+          <input
+            id="rent"
+            class="input"
+            type="number"
+            min="1"
+            step="any"
+            inputmode="decimal"
+            data-id="rent"
+            value={rent}
+            aria-invalid={isRentInvalid}
+            aria-describedby="rent-help"
+            oninput={handleRent}
+          />
+          <div id="rent-help">
+            <p lwc:if={isRentInvalid} class="error" data-id="rent-error">
+              Enter a monthly rent above 0.
+            </p>
+            <p lwc:else class="hint">{rentHint}</p>
+          </div>
+        </div>
+
+        <div class={priceFieldClass}>
+          <label class="label" for="price">Property price (₹)</label>
+          <input
+            id="price"
+            class="input"
+            type="number"
+            min="1"
+            step="any"
+            inputmode="decimal"
+            data-id="price"
+            value={price}
+            aria-invalid={isPriceInvalid}
+            aria-describedby="price-help"
+            oninput={handlePrice}
+          />
+          <div id="price-help">
+            <p lwc:if={isPriceInvalid} class="error" data-id="price-error">
+              Enter a property price above 0.
+            </p>
+            <p lwc:else class="hint" data-id="price-hint">{priceHint}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="output" aria-live="polite">
+        <template lwc:if={result}>
+          <div class={result.className} data-id="result">
+            <p class="result__label">Rental yield</p>
+            <p class="result__yield" data-id="yield">{result.yieldText}</p>
+            <p class="result__verdict" data-id="verdict">{result.verdict}</p>
+            <p class="sub">{result.meaning}</p>
+            <div class="gauge" aria-hidden="true">
+              <template for:each={bands} for:item="b">
+                <span key={b.tone} class={b.className} style={b.style}></span>
+              </template>
+              <span class="gauge__marker" style={result.markerStyle}></span>
+            </div>
+          </div>
+
+          <dl class="steps">
+            <div class="step">
+              <dt>
+                Annual rent
+                <span class="step__sum">{result.annualSum}</span>
+              </dt>
+              <dd data-id="annual">{result.annual}</dd>
+            </div>
+            <div class="step">
+              <dt>
+                Rental yield
+                <span class="step__sum">{result.yieldSum}</span>
+              </dt>
+              <dd>{result.yieldText}</dd>
+            </div>
+            <div class="step">
+              <dt>
+                Fair price
+                <span class="step__sum">For this rent</span>
+              </dt>
+              <dd data-id="fair">{result.fairPrice}</dd>
+            </div>
+          </dl>
+        </template>
+        <p lwc:else class="empty" data-id="empty">
+          Enter the rent and the price to see the result.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="rules__title">How the yield is judged</h2>
+      <ul class="rules">
+        <template for:each={rules} for:item="r">
+          <li
+            key={r.tone}
+            class={r.className}
+            data-rule={r.tone}
+            aria-current={r.isCurrent}
+          >
+            <p class="rule__range">{r.range}</p>
+            <p class="rule__verdict">{r.verdict}</p>
+            <p class="sub">{r.meaning}</p>
+          </li>
+        </template>
+      </ul>
+    </div>
+  </section>
+</template>
