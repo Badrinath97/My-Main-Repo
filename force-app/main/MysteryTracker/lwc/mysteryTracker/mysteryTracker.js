@@ -16,7 +16,7 @@ import {
 } from "c/mysteryReports";
 
 const VIEWS = [
-  { value: "beings", label: "Beings" },
+  { value: "beings", label: "Beings & theories" },
   { value: "timeline", label: "Timeline" },
   { value: "map", label: "Map" },
   { value: "log", label: "My sightings" }
@@ -32,15 +32,16 @@ const ERAS = [
   { until: 1800, label: "1500 to 1799" },
   { until: 1900, label: "1800s" },
   { until: 2000, label: "1900s" },
-  { until: Infinity, label: "2000 to today" }
+  { until: new Date().getFullYear() + 1, label: "2000 to today" },
+  { until: Infinity, label: "Predicted for the future" }
 ];
 
 const plural = (n, word) =>
   `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
 /**
- * Recorded sightings of mysterious beings, in three views of one filtered
- * catalogue (cards, timeline, map), plus the user's own log.
+ * Mysterious beings, conspiracy theories and predictions, in three views of
+ * one filtered catalogue (cards, timeline, map), plus the user's own log.
  * The notable accounts are bundled (c/mysteryCatalog) and the large public
  * databases are static resources (c/mysteryReports). Only the log calls
  * Apex, so the rest still works if the user has no access to the log.
@@ -112,7 +113,7 @@ export default class MysteryTracker extends LightningElement {
   }
 
   get originChips() {
-    return [{ value: "", label: "All traditions" }, ...ORIGINS].map((o) =>
+    return [{ value: "", label: "Everything" }, ...ORIGINS].map((o) =>
       toggle(o, o.value === this.origin, "chip")
     );
   }
@@ -144,7 +145,7 @@ export default class MysteryTracker extends LightningElement {
     const notable = beings.reduce((n, b) => n + b.records.length, 0);
     const reports = beings.reduce((n, b) => n + b.reports, 0);
     return [
-      plural(beings.length, "being"),
+      plural(beings.length, "topic"),
       plural(notable, "notable account"),
       reports && plural(reports, "witness report")
     ]

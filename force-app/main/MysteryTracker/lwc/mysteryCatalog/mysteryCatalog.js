@@ -1,5 +1,5 @@
 /**
- * The built-in catalogue of beings and recorded accounts.
+ * The built-in catalogue of beings, theories and recorded accounts.
  *
  * Kept in code rather than in records: it is reference data, the same for
  * everyone, and needs no import step or storage after a deploy. To add a
@@ -11,6 +11,8 @@ import { FOLKLORE } from "./folklore";
 import { GREEK } from "./greek";
 import { NORSE } from "./norse";
 import { INDIAN } from "./indian";
+import { CONSPIRACY } from "./conspiracy";
+import { PROPHECY } from "./prophecy";
 import moreLand from "./moreLand";
 import moreLand2 from "./moreLand2";
 import moreLand3 from "./moreLand3";
@@ -33,8 +35,14 @@ export const ORIGINS = [
   { value: "folklore", label: "Creatures & spirits" },
   { value: "greek", label: "Greek" },
   { value: "norse", label: "Norse" },
-  { value: "indian", label: "Indian" }
+  { value: "indian", label: "Indian" },
+  { value: "conspiracy", label: "Conspiracy theories", isTheory: true },
+  { value: "prophecy", label: "Predictions", isTheory: true }
 ];
+
+/** Theories and predictions are not something a user can log a sighting of. */
+export const isTheory = (being) =>
+  ORIGINS.some((o) => o.value === being.origin && o.isTheory);
 
 /**
  * How each account stands today. `hint` is shown in the key. `color` is for
@@ -82,6 +90,42 @@ export const STATUSES = [
     label: "Fiction",
     hint: "Made up as entertainment",
     color: "#f472b6"
+  },
+  {
+    value: "proven",
+    label: "On record",
+    hint: "A documented event, shown by official records, courts or science",
+    color: "#f4f4f5"
+  },
+  {
+    value: "claim",
+    label: "No evidence",
+    hint: "Claimed as true, but nothing reliable supports it",
+    color: "#fb923c"
+  },
+  {
+    value: "matched",
+    label: "Said to have happened",
+    hint: "A prediction that believers or fans match to a real event, usually afterwards",
+    color: "#a3e635"
+  },
+  {
+    value: "awaited",
+    label: "Yet to happen",
+    hint: "A prediction that is still expected",
+    color: "#818cf8"
+  },
+  {
+    value: "missed",
+    label: "Date passed",
+    hint: "A prediction whose own date went by without it",
+    color: "#a8a29e"
+  },
+  {
+    value: "named",
+    label: "Named in files",
+    hint: "Has a documented link in files or reports. This is not proof of a crime",
+    color: "#e9d5ff"
   }
 ];
 
@@ -127,7 +171,9 @@ export const BEINGS = [
   ...withOrigin(FOLKLORE, "folklore"),
   ...withOrigin(GREEK, "greek"),
   ...withOrigin(NORSE, "norse"),
-  ...withOrigin(INDIAN, "indian")
+  ...withOrigin(INDIAN, "indian"),
+  ...withOrigin(CONSPIRACY, "conspiracy"),
+  ...withOrigin(PROPHECY, "prophecy")
 ];
 
 export const labelOf = (list, value) =>

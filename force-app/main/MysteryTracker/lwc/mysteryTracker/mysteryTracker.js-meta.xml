@@ -4,7 +4,7 @@
     <isExposed>true</isExposed>
     <masterLabel>Mystery Tracker</masterLabel>
     <description
-  >Recorded sightings of mysterious creatures and beings, from folklore and Greek, Norse and Indian mythology, plus a log of your own.</description>
+  >Recorded sightings of mysterious creatures and beings, from folklore and Greek, Norse and Indian mythology, with conspiracy theories, predictions and a log of your own.</description>
     <targets>
         <target>lightning__AppPage</target>
         <target>lightning__HomePage</target>

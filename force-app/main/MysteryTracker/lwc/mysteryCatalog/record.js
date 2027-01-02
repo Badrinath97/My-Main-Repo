@@ -6,8 +6,18 @@
  * place  [name] or [name, latitude, longitude] (approximate; enables the map)
  * status one of STATUSES in mysteryCatalog.js
  * source where the account comes from
+ * url    optional link to that source
  */
-export const record = (year, when, place, status, title, text, source) => ({
+export const record = (
+  year,
+  when,
+  place,
+  status,
+  title,
+  text,
+  source,
+  url
+) => ({
   year,
   when,
   place: place[0],
@@ -16,7 +26,8 @@ export const record = (year, when, place, status, title, text, source) => ({
   status,
   title,
   text,
-  source
+  source,
+  url
 });
 
 export const being = (id, name, emoji, look, about, records, aka = "") => ({
@@ -28,3 +39,19 @@ export const being = (id, name, emoji, look, about, records, aka = "") => ({
   records,
   aka
 });
+
+/** Year of predictions that have no date. Sorts them last. */
+export const UNDATED = 9999;
+
+/** record() for several accounts from one source. */
+export const from =
+  (source, url) =>
+  (...fields) =>
+    record(...fields, source, url);
+
+/** from() for a Wikipedia article, by the last part of its address. */
+export const wiki = (page) =>
+  from(
+    `Wikipedia, ${decodeURIComponent(page).replace(/_/g, " ")}`,
+    `https://en.wikipedia.org/wiki/${page}`
+  );

@@ -51,6 +51,12 @@ describe("c-mystery-detail", () => {
     document.body.replaceChildren();
   });
 
+  it("does not offer to log a sighting of a theory", async () => {
+    const el = await create("illuminati");
+    expect(el.shadowRoot.querySelector('[data-id="log"]')).toBeNull();
+    expect(el.shadowRoot.querySelector('[data-id="close"]')).not.toBeNull();
+  });
+
   it("lists every notable account, and can start a log", async () => {
     const el = await create("loch-ness-monster");
     const closed = jest.fn();

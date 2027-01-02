@@ -91,12 +91,12 @@
         <input
           type="search"
           class="input search"
-          placeholder="Search a being, place or year"
-          aria-label="Search beings and accounts"
+          placeholder="Search a being, theory, place or year"
+          aria-label="Search beings, theories and accounts"
           value={search}
           oninput={handleSearch}
         />
-        <div class="chips" role="group" aria-label="Tradition">
+        <div class="chips" role="group" aria-label="Group">
           <template for:each={originChips} for:item="o">
             <button
               key={o.key}
@@ -169,7 +169,7 @@
         <template lwc:if={isTimeline}>
           <p class="summary">
             Notable accounts only. Open a being to read its full witness
-            reports.
+            reports. Predictions are placed by the event they are matched to.
           </p>
           <template for:each={eras} for:item="era">
             <section key={era.label} class="era">

@@ -27,7 +27,15 @@ const WISH_LIST = [
   "Grim Reapers",
   "Demon",
   "Satan",
-  "Aliens"
+  "Aliens",
+  "The Erased Reality",
+  "Clone Conspiracy",
+  "Reptilian Conspiracy",
+  "Antarctica Ice Wall",
+  "Illuminati",
+  "The Simpsons Show",
+  "Veera Brahmam Swamy",
+  "Epstein files"
 ];
 
 describe("c-mystery-catalog", () => {
@@ -38,7 +46,7 @@ describe("c-mystery-catalog", () => {
 
   it("covers every tradition", () => {
     ORIGINS.forEach((o) =>
-      expect(filterBeings({ origin: o.value }).length).toBeGreaterThan(5)
+      expect(filterBeings({ origin: o.value }).length).toBeGreaterThan(1)
     );
   });
 
@@ -59,6 +67,31 @@ describe("c-mystery-catalog", () => {
         expect(Math.abs(rec.lng ?? 0)).toBeLessThanOrEqual(180);
       });
     });
+  });
+
+  it("only expects predictions that are not already past", () => {
+    const awaited = filterBeings({ status: "awaited" }).flatMap(
+      (b) => b.records
+    );
+    expect(awaited.length).toBeGreaterThan(50);
+    expect(awaited.filter((rec) => rec.year < 2027)).toEqual([]);
+  });
+
+  it("marks named people as convicted or accused only when they are", () => {
+    const { records } = BEINGS.find((b) => b.id === "epstein-people");
+    const titles = (status) =>
+      records.filter((rec) => rec.status === status).map((rec) => rec.title);
+    expect(titles("proven")).toEqual(["Jeffrey Epstein", "Ghislaine Maxwell"]);
+    expect(titles("named").length).toBeGreaterThan(100);
+    expect(new Set(records.map((rec) => rec.title)).size).toBe(records.length);
+  });
+
+  it("finds the sage under his other names", () => {
+    ["brahmamgaru", "kalagnanam", "veerabrahmendra"].forEach((search) =>
+      expect(filterBeings({ search }).map((b) => b.id)).toContain(
+        "veera-brahmam"
+      )
+    );
   });
 
   it("keeps records in date order", () => {

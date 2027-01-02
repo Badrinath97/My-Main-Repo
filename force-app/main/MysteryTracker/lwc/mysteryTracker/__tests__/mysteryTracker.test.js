@@ -142,7 +142,10 @@ describe("c-mystery-tracker", () => {
     const el = await create({ defaultView: "timeline" });
     const eras = all(el, ".era__title").map((h) => h.textContent);
     expect(eras[0]).toBe("Ancient world");
-    expect(eras[eras.length - 1]).toBe("2000 to today");
+    expect(eras.slice(-2)).toEqual([
+      "2000 to today",
+      "Predicted for the future"
+    ]);
   });
 
   describe("map", () => {

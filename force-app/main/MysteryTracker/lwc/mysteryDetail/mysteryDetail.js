@@ -1,6 +1,12 @@
 import { api } from "lwc";
 import LightningModal from "lightning/modal";
-import { ORIGINS, STATUSES, labelOf, searchRecords } from "c/mysteryCatalog";
+import {
+  ORIGINS,
+  STATUSES,
+  isTheory,
+  labelOf,
+  searchRecords
+} from "c/mysteryCatalog";
 import {
   DATABASES,
   loadReports,
@@ -91,6 +97,10 @@ export default class MysteryDetail extends LightningModal {
   get originLine() {
     const origin = labelOf(ORIGINS, this.being.origin);
     return this.being.aka ? `${origin}. Also: ${this.being.aka}` : origin;
+  }
+
+  get canLog() {
+    return !isTheory(this.being);
   }
 
   get hasPlaces() {

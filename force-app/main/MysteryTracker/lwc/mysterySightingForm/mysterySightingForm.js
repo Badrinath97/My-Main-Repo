@@ -42,7 +42,7 @@ export default class MysterySightingForm extends LightningModal {
   }
 
   get creatureGroups() {
-    return ORIGINS.map((o) => ({
+    return ORIGINS.filter((o) => !o.isTheory).map((o) => ({
       ...o,
       options: BEINGS.filter((b) => b.origin === o.value).map((b) => ({
         value: b.name,

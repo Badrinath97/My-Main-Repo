@@ -44,6 +44,24 @@ p {
 .verdict_fiction {
   --verdict: #f472b6;
 }
+.verdict_proven {
+  --verdict: #f4f4f5;
+}
+.verdict_claim {
+  --verdict: #fb923c;
+}
+.verdict_matched {
+  --verdict: #a3e635;
+}
+.verdict_awaited {
+  --verdict: #818cf8;
+}
+.verdict_missed {
+  --verdict: #a8a29e;
+}
+.verdict_named {
+  --verdict: #e9d5ff;
+}
 
 .verdict {
   padding: 0.15rem 0.6rem;
