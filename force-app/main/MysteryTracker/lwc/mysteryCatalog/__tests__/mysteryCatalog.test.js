@@ -94,6 +94,27 @@ describe("c-mystery-catalog", () => {
     );
   });
 
+  it("lists each Purana on its own, with the chapter of every passage", () => {
+    ["vishnu", "garuda", "brahma"].forEach((name) => {
+      const purana = BEINGS.find((b) => b.id === `${name}-purana`);
+      expect(purana.origin).toBe("prophecy");
+      expect(purana.records.length).toBeGreaterThan(100);
+      purana.records.forEach((rec) => {
+        expect(rec.source).toMatch(/Purana (Saroddhara )?[IVX\d]/);
+        expect(rec.url).toMatch(/^https:/);
+      });
+    });
+    expect(
+      filterBeings({ search: "kalki", origin: "prophecy" }).map((b) => b.id)
+    ).toEqual(
+      expect.arrayContaining([
+        "vishnu-purana",
+        "garuda-purana",
+        "brahma-purana"
+      ])
+    );
+  });
+
   it("keeps records in date order", () => {
     BEINGS.forEach((b) => {
       const years = b.records.map((rec) => rec.year);

@@ -55,3 +55,7 @@ export const wiki = (page) =>
     `Wikipedia, ${decodeURIComponent(page).replace(/_/g, " ")}`,
     `https://en.wikipedia.org/wiki/${page}`
   );
+
+/** Records that share everything but their title and text. */
+export const passages = (make, year, when, place, status, ...lines) =>
+  lines.map(([title, text]) => make(year, when, place, status, title, text));

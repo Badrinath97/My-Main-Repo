@@ -13,6 +13,9 @@ import { NORSE } from "./norse";
 import { INDIAN } from "./indian";
 import { CONSPIRACY } from "./conspiracy";
 import { PROPHECY } from "./prophecy";
+import { VISHNU_PURANA } from "./vishnuPurana";
+import { GARUDA_PURANA } from "./garudaPurana";
+import { BRAHMA_PURANA } from "./brahmaPurana";
 import moreLand from "./moreLand";
 import moreLand2 from "./moreLand2";
 import moreLand3 from "./moreLand3";
@@ -173,7 +176,10 @@ export const BEINGS = [
   ...withOrigin(NORSE, "norse"),
   ...withOrigin(INDIAN, "indian"),
   ...withOrigin(CONSPIRACY, "conspiracy"),
-  ...withOrigin(PROPHECY, "prophecy")
+  ...withOrigin(
+    [...PROPHECY, VISHNU_PURANA, GARUDA_PURANA, BRAHMA_PURANA],
+    "prophecy"
+  )
 ];
 
 export const labelOf = (list, value) =>

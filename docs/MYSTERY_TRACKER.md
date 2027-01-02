@@ -64,6 +64,7 @@ The dialogs and the main component also import `c/ageTrackerDialogStyles`, so th
 `conspiracy.js` and `prophecy.js` in `lwc/mysteryCatalog/` hold these two groups. They have no "Log a sighting" button.
 
 - **Kalagnanam**: texts differ between sources. "Said to have happened" and "Yet to happen" follow the cited page. Exact dates from the devotional blog are that author's own calculation. Undated predictions use the year `UNDATED`, so they come last. When a dated prediction passes, change `awaited` to `matched` or `missed`; a unit test looks for this up to 2027.
+- **Vishnu, Garuda and Brahma Purana** (`vishnuPurana.js`, `garudaPurana.js`, `brahmaPurana.js`): what each book says about the future and life after death, in our own words, from full English translations. `source` gives the chapter in that edition; other editions number differently. "Said to have happened" marks kings known from history, whom historians think were added after they ruled. The years shown for them are history's, not the book's.
 - **Epstein files**: what courts and officials put on record, plus the main open questions.
 - **Epstein files: people named** (`epsteinPeople.js`): public figures with a documented link, with their answer where known. Never add victims or private individuals, and check the court cases from time to time, as they change.
 
