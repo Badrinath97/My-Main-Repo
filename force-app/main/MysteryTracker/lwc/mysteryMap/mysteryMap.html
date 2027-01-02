@@ -1,0 +1,41 @@
+<template>
+  <div class="frame" lwc:ref="frame">
+    <canvas
+      lwc:ref="canvas"
+      tabindex="0"
+      role="img"
+      aria-label="Map of sightings. Arrow keys move, plus and minus zoom, Enter lists what is in the middle."
+      onpointerdown={handlePointerDown}
+      onpointermove={handlePointerMove}
+      onpointerup={handlePointerUp}
+      onpointercancel={handlePointerCancel}
+      ondblclick={handleDoubleClick}
+      onwheel={handleWheel}
+      onkeydown={handleKeyDown}
+    ></canvas>
+    <div class="buttons">
+      <button
+        type="button"
+        data-id="in"
+        aria-label="Zoom in"
+        onclick={handleZoomIn}
+      >
+        +
+      </button>
+      <button
+        type="button"
+        data-id="out"
+        aria-label="Zoom out"
+        onclick={handleZoomOut}
+      >
+        &minus;
+      </button>
+      <button type="button" class="all" data-id="reset" onclick={handleReset}>
+        Show all
+      </button>
+    </div>
+  </div>
+  <template lwc:if={failed}>
+    <p class="note">Country outlines could not be loaded.</p>
+  </template>
+</template>

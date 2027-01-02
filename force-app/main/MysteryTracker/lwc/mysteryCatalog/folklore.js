@@ -240,7 +240,7 @@ export const FOLKLORE = [
     "Krakken",
     "🦑",
     "A sea creature so large that sailors mistook it for an island.",
-    "The one being here with a real animal behind it. Giant squid grow to around 12 metres and were probably the source of many tales.",
+    "The one being here with a real animal behind it. Giant squid grow to around 12 metres and were probably the source of many tales. Most accounts here are real squid that were found, caught or filmed.",
     [
       r(
         1250,

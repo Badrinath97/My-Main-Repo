@@ -6,10 +6,28 @@
  * being or an account, edit the file for its tradition. The user's own
  * sightings are records (Creature_Sighting__c).
  */
+import { DATABASES } from "c/mysteryReports";
 import { FOLKLORE } from "./folklore";
 import { GREEK } from "./greek";
 import { NORSE } from "./norse";
 import { INDIAN } from "./indian";
+import moreLand from "./moreLand";
+import moreLand2 from "./moreLand2";
+import moreLand3 from "./moreLand3";
+import moreWaterSky from "./moreWaterSky";
+import moreWaterSky2 from "./moreWaterSky2";
+import moreWaterSky3 from "./moreWaterSky3";
+import moreWaterSky4 from "./moreWaterSky4";
+import moreWaterSky5 from "./moreWaterSky5";
+import moreWaterSky6 from "./moreWaterSky6";
+import moreWaterSky7 from "./moreWaterSky7";
+import moreSpirits from "./moreSpirits";
+import moreSpirits2 from "./moreSpirits2";
+import moreSpirits3 from "./moreSpirits3";
+import moreMyth from "./moreMyth";
+import moreMyth2 from "./moreMyth2";
+import newBeings from "./newBeings";
+import newBeings2 from "./newBeings2";
 
 export const ORIGINS = [
   { value: "folklore", label: "Creatures & spirits" },
@@ -18,37 +36,83 @@ export const ORIGINS = [
   { value: "indian", label: "Indian" }
 ];
 
-/** How each account stands today. `hint` is shown in the key. */
+/**
+ * How each account stands today. `hint` is shown in the key. `color` is for
+ * the map and must match mysteryTrackerStyles.css.
+ */
 export const STATUSES = [
   {
     value: "unresolved",
     label: "Unresolved",
-    hint: "Reported as real, and never settled"
+    hint: "Reported as real, and never settled",
+    color: "#fbbf24"
+  },
+  {
+    value: "reported",
+    label: "Witness report",
+    hint: "Sent in by the public to a sightings database, not checked one by one",
+    color: "#22d3ee"
   },
   {
     value: "explained",
     label: "Explained",
-    hint: "A natural or human cause is known or very likely"
+    hint: "A natural or human cause is known or very likely",
+    color: "#4ade80"
   },
-  { value: "hoax", label: "Hoax", hint: "Faked, or almost certainly faked" },
+  {
+    value: "hoax",
+    label: "Hoax",
+    hint: "Faked, or almost certainly faked",
+    color: "#f87171"
+  },
   {
     value: "folklore",
     label: "Folklore",
-    hint: "Traditional or historical belief, told as true"
+    hint: "Traditional or historical belief, told as true",
+    color: "#60a5fa"
   },
   {
     value: "myth",
     label: "Myth & scripture",
-    hint: "From a sacred text, epic or myth"
+    hint: "From a sacred text, epic or myth",
+    color: "#c084fc"
   },
-  { value: "fiction", label: "Fiction", hint: "Made up as entertainment" }
+  {
+    value: "fiction",
+    label: "Fiction",
+    hint: "Made up as entertainment",
+    color: "#f472b6"
+  }
 ];
 
+// more-accounts
+const MORE_FILES = [
+  moreLand,
+  moreLand2,
+  moreLand3,
+  moreWaterSky,
+  moreWaterSky2,
+  moreWaterSky3,
+  moreWaterSky4,
+  moreWaterSky5,
+  moreWaterSky6,
+  moreWaterSky7,
+  moreSpirits,
+  moreSpirits2,
+  moreSpirits3,
+  moreMyth,
+  moreMyth2
+];
+const NEW_BEINGS = [...newBeings, ...newBeings2];
+// end-more-accounts
+
 const withOrigin = (list, origin) =>
-  list.map((b) => ({
+  [...list, ...NEW_BEINGS.filter((b) => b.origin === origin)].map((b) => ({
     ...b,
     origin,
-    records: b.records
+    /** Size of the being's public database, if it has one. */
+    reports: DATABASES[b.id]?.total || 0,
+    records: [...b.records, ...MORE_FILES.flatMap((file) => file[b.id] || [])]
       .map((rec, i) => ({
         ...rec,
         key: `${b.id}-${i}`,
@@ -81,10 +145,21 @@ const matches = (parts, words) => {
   return words.every((w) => text.includes(w));
 };
 
+/** Records of one being that contain every word. */
+export function searchRecords(records, search) {
+  const words = fold(search || "")
+    .split(/\s+/)
+    .filter(Boolean);
+  return records.filter((rec) =>
+    matches([rec.title, rec.place, rec.when, rec.text], words)
+  );
+}
+
 /**
  * Beings that fit the filters, each with only its fitting records. When the
  * being itself matches the search, all of its records stay; otherwise only
- * the records that match.
+ * the records that match. `reports` is 0 when the filters rule out the
+ * being's database; its contents are not searched here.
  */
 export function filterBeings({ origin, status, search } = {}) {
   const words = fold(search || "")
@@ -102,7 +177,8 @@ export function filterBeings({ origin, status, search } = {}) {
               words
             ))
       );
-      return { ...b, records };
+      const withReports = whole && (!status || status === "reported");
+      return { ...b, records, reports: withReports ? b.reports : 0 };
     })
-    .filter((b) => b.records.length);
+    .filter((b) => b.records.length || b.reports);
 }

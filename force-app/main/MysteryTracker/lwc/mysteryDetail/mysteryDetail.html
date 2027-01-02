@@ -14,22 +14,70 @@
         <p>{being.about}</p>
       </div>
 
-      <ol class="records">
-        <template for:each={records} for:item="r">
-          <li key={r.key} class="record" data-record={r.key}>
-            <div class="record__top">
-              <span class="record__when">{r.when}</span>
-              <span class={r.statusClass} title={r.statusHint}
-                >{r.statusLabel}</span
-              >
-            </div>
-            <h3 class="record__title">{r.title}</h3>
-            <p class="record__meta">{r.place}</p>
-            <p class="record__text">{r.text}</p>
-            <p class="record__meta">Source: {r.source}</p>
-          </li>
-        </template>
-      </ol>
+      <input
+        type="search"
+        class="input"
+        placeholder="Search by place, year or word"
+        aria-label="Search these accounts"
+        value={search}
+        oninput={handleSearch}
+      />
+
+      <template lwc:if={hasPlaces}>
+        <div>
+          <c-mystery-map class="map" onpick={handlePick}></c-mystery-map>
+          <p class="note">
+            Click a dot to read about it. Positions are approximate, and
+            accounts without an exact place are only in the lists.
+          </p>
+        </div>
+      </template>
+
+      <template lwc:if={hasPicked}>
+        <section class="picked" data-id="picked">
+          <h3 class="section__title">{pickedTitle}</h3>
+          <c-mystery-accounts accounts={picked}></c-mystery-accounts>
+        </section>
+      </template>
+
+      <template lwc:if={hasNotable}>
+        <section data-id="notable">
+          <h3 class="section__title">{notableTitle}</h3>
+          <c-mystery-accounts accounts={notable}></c-mystery-accounts>
+        </section>
+      </template>
+
+      <template lwc:if={database}>
+        <section data-id="reports">
+          <h3 class="section__title">{reportsTitle}</h3>
+          <p class="note">
+            From&nbsp;<a
+              href={database.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              >{database.source}</a
+            >, {database.scope}. Sent in by the public and not checked one by
+            one.
+          </p>
+          <template lwc:if={isLoading}>
+            <p class="note" role="status">Loading reports...</p>
+          </template>
+          <template lwc:if={loadError}>
+            <div class="alert" role="alert">{loadError}</div>
+          </template>
+          <c-mystery-accounts accounts={reports}></c-mystery-accounts>
+          <template lwc:if={hasMore}>
+            <button
+              type="button"
+              class="glass"
+              data-id="more"
+              onclick={handleMore}
+            >
+              {moreLabel}
+            </button>
+          </template>
+        </section>
+      </template>
 
       <div class="actions">
         <button

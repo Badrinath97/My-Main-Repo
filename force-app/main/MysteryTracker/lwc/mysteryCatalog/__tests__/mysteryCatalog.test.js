@@ -79,7 +79,13 @@ describe("c-mystery-catalog", () => {
 
   it("combines filters", () => {
     const hoaxes = filterBeings({ origin: "greek", status: "hoax" });
-    expect(hoaxes.map((b) => b.id)).toEqual(["centaur", "phoenix", "hydra"]);
+    expect(hoaxes.map((b) => b.id)).toEqual(
+      expect.arrayContaining(["centaur", "phoenix", "hydra"])
+    );
+    hoaxes.forEach((b) => {
+      expect(b.origin).toBe("greek");
+      expect(b.records.every((rec) => rec.status === "hoax")).toBe(true);
+    });
     expect(filterBeings({ search: "zzz" })).toEqual([]);
   });
 });

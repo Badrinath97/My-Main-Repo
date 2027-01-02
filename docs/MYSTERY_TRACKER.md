@@ -1,6 +1,11 @@
 # Mystery Tracker
 
-Browse recorded sightings of mysterious creatures and beings, and keep a private log of your own. The catalogue has 67 beings and 156 accounts: creatures and spirits from folklore, and beings from Greek, Norse and Indian mythology.
+Browse recorded sightings of mysterious creatures and beings, and keep a private log of your own. There are two kinds of account:
+
+- **Notable accounts**: cases from folklore, history and Greek, Norse and Indian mythology, each with a verdict and a source.
+- **Witness reports**: over 96,000 reports from three public databases, for Bigfoot, Ghosts and Aliens.
+
+No list of sightings is ever complete. Most were never recorded, and some registers (such as the Loch Ness one) are not published as open data.
 
 ## Folder layout
 
@@ -12,7 +17,11 @@ force-app/main/MysteryTracker/
   lwc/mysteryTracker/             the main component (App Builder)
   lwc/mysteryDetail/              dialog with one being and its accounts
   lwc/mysterySightingForm/        dialog to log or edit a sighting
-  lwc/mysteryCatalog/             the built-in beings and accounts
+  lwc/mysteryCatalog/             the beings and their notable accounts
+  lwc/mysteryReports/             loads and searches the public databases
+  lwc/mysteryMap/                 world map for any number of points
+  lwc/mysteryAccounts/            a list of accounts
+  staticresources/                the databases and the map outlines
   lwc/mysteryTrackerStyles/       accent and verdict colours (CSS only)
   flexipages, layouts, permissionsets, tabs
 ```
@@ -27,9 +36,9 @@ The dialogs and the main component also import `c/ageTrackerDialogStyles`, so th
 
 ## Views
 
-- **Beings**: a card for each being. Open one to read its accounts.
-- **Timeline**: every account, oldest first.
-- **Map**: accounts with a known place. Salesforce maps allow 100 markers, so with no filter only the 100 most recent are shown. Positions are approximate.
+- **Beings**: a card for each being. Open one for its map, notable accounts and witness reports, all searchable by place, year or word.
+- **Timeline**: every notable account, oldest first.
+- **Map**: every account with a known place. Drag to move, use the buttons, double click or Ctrl + wheel to zoom, and click a dot to read about it. Positions are approximate.
 - **My sightings**: your own log. Only you can see it here.
 
 ## Verdicts
@@ -37,12 +46,25 @@ The dialogs and the main component also import `c/ageTrackerDialogStyles`, so th
 | Verdict          | Meaning                                          |
 | ---------------- | ------------------------------------------------ |
 | Unresolved       | Reported as real, and never settled              |
+| Witness report   | Sent in by the public, not checked one by one    |
 | Explained        | A natural or human cause is known or very likely |
 | Hoax             | Faked, or almost certainly faked                 |
 | Folklore         | Traditional or historical belief, told as true   |
 | Myth & scripture | From a sacred text, epic or myth                 |
 | Fiction          | Made up as entertainment                         |
 
+## The public databases
+
+| Being   | Source                           | Reports | Covers                                  |
+| ------- | -------------------------------- | ------- | --------------------------------------- |
+| Bigfoot | BFRO (bfro.net)                  | 5,021   | USA and Canada, to November 2021        |
+| Ghosts  | Shadowlands Haunted Places Index | 10,955  | USA, undated                            |
+| Aliens  | NUFORC (nuforc.org)              | 80,332  | Worldwide, mostly USA, 1906 to May 2014 |
+
+They were compiled by Timothy Renner and Sigmond Axel and shared through TidyTuesday. Country outlines are from Natural Earth (public domain). The reports belong to the organisations that collected them, so check their terms before using them outside this org.
+
+To rebuild the files, run `node scripts/mystery-data/build.js`. It removes entries the index withdrew, and clears positions that fall far outside the report's own US state. If a total changes, update it in `mysteryReports.js`; a unit test checks this.
+
 ## Adding a being or an account
 
-Edit the file for its tradition in `lwc/mysteryCatalog/` (`folklore.js`, `greek.js`, `norse.js` or `indian.js`) and copy an existing entry. Use a negative year for BCE. Leave out the coordinates if the place is unknown. The unit tests check that every entry is complete.
+Edit the files in `lwc/mysteryCatalog/`. The `more*.js` files hold further accounts by being id, and `newBeings*.js` holds further mythological beings. Use a negative year for BCE. Leave out the coordinates if the place is unknown. Keep each file under 128 KB. The unit tests check that every entry is complete.

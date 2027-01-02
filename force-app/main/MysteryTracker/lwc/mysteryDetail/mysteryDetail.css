@@ -14,35 +14,31 @@
   line-height: 1.5;
 }
 
-.record {
-  padding: 1rem 0;
-  border-top: 1px solid var(--line);
+.map {
+  --map-height: 24rem;
 }
 
-.record__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.record__when,
-.record__meta {
+.note {
+  margin-top: 0.5rem;
   color: var(--ink-soft);
   font-size: 0.8125rem;
 }
 
-.record__when {
-  font-weight: 600;
+.note a {
+  color: var(--accent);
 }
 
-.record__title {
+.section__title {
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 
-.record__text {
-  max-width: 65ch;
-  margin: 0.375rem 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
+/* The accounts behind a clicked dot must not push the lists far away. */
+.picked {
+  overflow-y: auto;
+  max-height: 22rem;
+  padding: 1rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.5);
+  border-radius: 0.875rem;
 }

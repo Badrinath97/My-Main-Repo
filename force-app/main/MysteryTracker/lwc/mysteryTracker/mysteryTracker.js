@@ -7,6 +7,13 @@ import deleteSighting from "@salesforce/apex/MysteryTrackerController.deleteSigh
 import MysteryDetail from "c/mysteryDetail";
 import MysterySightingForm from "c/mysterySightingForm";
 import { ORIGINS, STATUSES, filterBeings, labelOf } from "c/mysteryCatalog";
+import {
+  DATABASES,
+  loadReports,
+  positionOf,
+  searchReports,
+  toAccount
+} from "c/mysteryReports";
 
 const VIEWS = [
   { value: "beings", label: "Beings" },
@@ -15,8 +22,9 @@ const VIEWS = [
   { value: "log", label: "My sightings" }
 ];
 
-/** lightning-map accepts at most 100 markers that have coordinates. */
-const MAX_MARKERS = 100;
+/** Waits for a pause in typing: a search can go through 96,000 reports. */
+const SEARCH_DELAY = 200;
+const COLORS = Object.fromEntries(STATUSES.map((s) => [s.value, s.color]));
 
 const ERAS = [
   { until: 500, label: "Ancient world" },
@@ -27,13 +35,15 @@ const ERAS = [
   { until: Infinity, label: "2000 to today" }
 ];
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n, word) =>
+  `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * Recorded sightings of mysterious beings, in three views of one filtered
  * catalogue (cards, timeline, map), plus the user's own log.
- * The catalogue is bundled (c/mysteryCatalog); only the log calls Apex, so
- * the catalogue still works if the user has no access to the log.
+ * The notable accounts are bundled (c/mysteryCatalog) and the large public
+ * databases are static resources (c/mysteryReports). Only the log calls
+ * Apex, so the rest still works if the user has no access to the log.
  */
 export default class MysteryTracker extends LightningElement {
   @api cardTitle = "Mystery Tracker";
@@ -47,7 +57,13 @@ export default class MysteryTracker extends LightningElement {
   sightings = [];
   logError;
   isLoading = true;
-  mapCenter = { location: { Latitude: 25, Longitude: 15 } };
+  mapNote = "";
+  mapError;
+  picked = [];
+  pickedTotal = 0;
+  /** What each point on the map stands for: a record, or [beingId, line]. */
+  _points = [];
+  _mapStale = true;
 
   @wire(getEvidenceOptions)
   wiredEvidence({ data }) {
@@ -119,16 +135,21 @@ export default class MysteryTracker extends LightningElement {
   }
 
   get hasResults() {
-    return this.beings.length > 0;
+    // The map also searches the public databases, so it decides for itself.
+    return this.isMap || this.beings.length > 0;
   }
 
   get summary() {
     const beings = this.beings;
-    const accounts = beings.reduce((n, b) => n + b.records.length, 0);
-    return `${plural(beings.length, "being")}, ${plural(
-      accounts,
-      "recorded account"
-    )}`;
+    const notable = beings.reduce((n, b) => n + b.records.length, 0);
+    const reports = beings.reduce((n, b) => n + b.reports, 0);
+    return [
+      plural(beings.length, "being"),
+      plural(notable, "notable account"),
+      reports && plural(reports, "witness report")
+    ]
+      .filter(Boolean)
+      .join(", ");
   }
 
   // --------------------------------------------------------------- views
@@ -140,9 +161,11 @@ export default class MysteryTracker extends LightningElement {
       emoji: b.emoji,
       look: b.look,
       origin: labelOf(ORIGINS, b.origin),
-      count: plural(b.records.length, "account"),
-      dots: STATUSES.filter((s) =>
-        b.records.some((r) => r.status === s.value)
+      count: plural(b.records.length + b.reports, "account"),
+      dots: STATUSES.filter(
+        (s) =>
+          b.records.some((r) => r.status === s.value) ||
+          (s.value === "reported" && b.reports)
       ).map((s) => ({
         key: s.value,
         label: s.label,
@@ -154,12 +177,7 @@ export default class MysteryTracker extends LightningElement {
   get eras() {
     const records = this.beings
       .flatMap((b) => b.records)
-      .sort((a, b) => a.year - b.year)
-      .map((r) => ({
-        ...r,
-        statusLabel: labelOf(STATUSES, r.status),
-        statusClass: `verdict verdict_${r.status}`
-      }));
+      .sort((a, b) => a.year - b.year);
     let from = -Infinity;
     return ERAS.map(({ until, label }) => {
       const start = from;
@@ -171,32 +189,111 @@ export default class MysteryTracker extends LightningElement {
     }).filter((era) => era.records.length);
   }
 
-  /** Newest first, so dated reports win if the map has to leave some out. */
-  get locatedRecords() {
-    return this.beings
+  renderedCallback() {
+    if (this.isMap && this._mapStale) {
+      this._mapStale = false;
+      this.refreshMap();
+    }
+  }
+
+  /**
+   * Puts every account with coordinates on the map: the filtered notable
+   * ones, plus the public databases those filters allow.
+   */
+  async refreshMap() {
+    const run = {};
+    this._run = run;
+    this.picked = [];
+    this.pickedTotal = 0;
+    this.mapError = undefined;
+    const points = this.beings
       .flatMap((b) => b.records)
-      .filter((r) => r.lat !== undefined)
-      .sort((a, b) => b.year - a.year);
+      .filter((r) => r.lat !== undefined);
+    let unplaced =
+      this.beings.reduce((n, b) => n + b.records.length, 0) - points.length;
+
+    const allowed = filterBeings({ origin: this.origin }).filter(
+      (b) => b.reports && (!this.status || this.status === "reported")
+    );
+    if (allowed.length) {
+      this.mapNote = "Loading the public databases...";
+      const whole = new Set(
+        this.beings.filter((b) => b.reports).map((b) => b.id)
+      );
+      const results = await Promise.allSettled(
+        allowed.map((b) => loadReports(b.id))
+      );
+      // The filters changed while loading: a newer run takes over.
+      if (this._run !== run) {
+        return;
+      }
+      results.forEach((result, i) => {
+        const { id, name } = allowed[i];
+        if (result.status === "rejected") {
+          this.mapError = `The ${name} reports could not be loaded.`;
+          return;
+        }
+        const lines = whole.has(id)
+          ? result.value
+          : searchReports(result.value, this.search);
+        lines.forEach((line) => {
+          if (positionOf(line)) {
+            points.push([id, line]);
+          } else {
+            unplaced++;
+          }
+        });
+      });
+    }
+
+    this._points = points;
+    const coordinates = new Float64Array(points.length * 2);
+    const colors = points.map((p, i) => {
+      const fromDatabase = Array.isArray(p);
+      const [lat, lng] = fromDatabase ? positionOf(p[1]) : [p.lat, p.lng];
+      coordinates[2 * i] = lat;
+      coordinates[2 * i + 1] = lng;
+      return COLORS[fromDatabase ? "reported" : p.status];
+    });
+    this.mapNote = `${plural(points.length, "account")} on the map. ${
+      unplaced
+        ? `${unplaced.toLocaleString("en-US")} more ${
+            unplaced === 1 ? "has" : "have"
+          } no exact place. `
+        : ""
+    }Click a dot to read about it. Positions are approximate.`;
+    this.template
+      .querySelector("c-mystery-map")
+      ?.setPoints(coordinates, colors);
   }
 
-  get markers() {
-    return this.locatedRecords.slice(0, MAX_MARKERS).map((r) => ({
-      value: r.key,
-      location: { Latitude: r.lat, Longitude: r.lng },
-      title: `${r.beingName}: ${r.title}`,
-      description: `${r.when}, ${r.place}. ${labelOf(STATUSES, r.status)}. ${r.text}`
-    }));
+  handlePick(event) {
+    const names = Object.fromEntries(filterBeings().map((b) => [b.id, b.name]));
+    this.pickedTotal = event.detail.total;
+    this.picked = event.detail.indexes.map((index) => {
+      const point = this._points[index];
+      return Array.isArray(point)
+        ? {
+            ...toAccount(point[0], point[1], `point-${index}`),
+            beingName: names[point[0]]
+          }
+        : point;
+    });
   }
 
-  get hasMarkers() {
-    return this.locatedRecords.length > 0;
+  get pickedTitle() {
+    const shown = this.picked.length;
+    return this.pickedTotal > shown
+      ? `Nearest ${shown} of ${this.pickedTotal.toLocaleString("en-US")} accounts here. Zoom in to separate them.`
+      : `${plural(shown, "account")} here`;
   }
 
-  get mapNote() {
-    const total = this.locatedRecords.length;
-    return total > MAX_MARKERS
-      ? `Showing the ${MAX_MARKERS} most recent of ${total} places. Pick a tradition or verdict to see the rest. Positions are approximate.`
-      : "Positions are approximate.";
+  get hasPicked() {
+    return this.picked.length > 0;
+  }
+
+  get databases() {
+    return Object.values(DATABASES);
   }
 
   get logRows() {
@@ -216,32 +313,50 @@ export default class MysteryTracker extends LightningElement {
 
   handleView(event) {
     this._view = event.currentTarget.dataset.value;
+    this._mapStale = true;
   }
 
   handleOrigin(event) {
     this.origin = event.currentTarget.dataset.value;
+    this._mapStale = true;
   }
 
   handleStatus(event) {
     this.status = event.currentTarget.dataset.value;
+    this._mapStale = true;
   }
 
   handleSearch(event) {
-    this.search = event.target.value;
+    const { value } = event.target;
+    clearTimeout(this._searchTimer);
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    this._searchTimer = setTimeout(() => {
+      this.search = value;
+      this._mapStale = true;
+    }, SEARCH_DELAY);
   }
 
   handleClear() {
+    clearTimeout(this._searchTimer);
     this.origin = "";
     this.status = "";
     this.search = "";
+    this._mapStale = true;
   }
 
-  async handleOpen(event) {
-    const { id } = event.currentTarget.dataset;
+  handleOpen(event) {
+    return this.openBeing(event.currentTarget.dataset.id);
+  }
+
+  handleOpenAccount(event) {
+    return this.openBeing(event.detail);
+  }
+
+  async openBeing(id) {
     // The dialog always shows every account, whatever the filters are.
     const being = filterBeings().find((b) => b.id === id);
     const result = await MysteryDetail.open({
-      size: "medium",
+      size: "large",
       label: being.name,
       being
     });

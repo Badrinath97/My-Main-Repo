@@ -167,52 +167,50 @@
         </template>
 
         <template lwc:if={isTimeline}>
+          <p class="summary">
+            Notable accounts only. Open a being to read its full witness
+            reports.
+          </p>
           <template for:each={eras} for:item="era">
             <section key={era.label} class="era">
               <h2 class="era__title">{era.label}</h2>
-              <ul class="list">
-                <template for:each={era.records} for:item="r">
-                  <li key={r.key} class="entry" data-record={r.key}>
-                    <p class="entry__when">{r.when}</p>
-                    <div class="entry__body">
-                      <h3 class="entry__title">{r.title}</h3>
-                      <p class="entry__meta">
-                        <button
-                          type="button"
-                          class="link"
-                          data-id={r.beingId}
-                          onclick={handleOpen}
-                        >
-                          {r.beingName}</button
-                        >, {r.place}
-                      </p>
-                      <p class="entry__text">{r.text}</p>
-                      <p class="entry__source">Source: {r.source}</p>
-                    </div>
-                    <span class={r.statusClass}>{r.statusLabel}</span>
-                  </li>
-                </template>
-              </ul>
+              <c-mystery-accounts
+                accounts={era.records}
+                show-being
+                onopen={handleOpenAccount}
+              ></c-mystery-accounts>
             </section>
           </template>
         </template>
 
         <template lwc:if={isMap}>
-          <template lwc:if={hasMarkers}>
-            <p class="summary">{mapNote}</p>
-            <div class="map">
-              <lightning-map
-                map-markers={markers}
-                center={mapCenter}
-                zoom-level="2"
-                list-view="visible"
-                markers-title="Recorded accounts"
-              ></lightning-map>
-            </div>
+          <c-mystery-map onpick={handlePick}></c-mystery-map>
+          <p class="summary" role="status">{mapNote}</p>
+          <template lwc:if={mapError}>
+            <div class="alert" role="alert">{mapError}</div>
           </template>
-          <template lwc:else>
-            <p class="empty">None of these accounts has a known place.</p>
+          <template lwc:if={hasPicked}>
+            <section class="picked">
+              <h2 class="picked__title">{pickedTitle}</h2>
+              <c-mystery-accounts
+                accounts={picked}
+                show-being
+                onopen={handleOpenAccount}
+              ></c-mystery-accounts>
+            </section>
           </template>
+          <div class="summary">
+            <p>Where the witness reports come from:</p>
+            <ul>
+              <template for:each={databases} for:item="d">
+                <li key={d.url}>
+                  <a href={d.url} target="_blank" rel="noopener noreferrer"
+                    >{d.source}</a
+                  >: {d.scope}
+                </li>
+              </template>
+            </ul>
+          </div>
         </template>
       </template>
 

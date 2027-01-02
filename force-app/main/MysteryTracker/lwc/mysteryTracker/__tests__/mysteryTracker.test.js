@@ -2,6 +2,9 @@ import { createElement } from "lwc";
 import MysteryTracker from "c/mysteryTracker";
 import MysteryDetail from "c/mysteryDetail";
 import MysterySightingForm from "c/mysterySightingForm";
+import { mapCalls } from "c/mysteryMap";
+import { filterBeings } from "c/mysteryCatalog";
+import { loadReports } from "c/mysteryReports";
 import LightningConfirm from "lightning/confirm";
 import getSightings from "@salesforce/apex/MysteryTrackerController.getSightings";
 import deleteSighting from "@salesforce/apex/MysteryTrackerController.deleteSighting";
@@ -40,6 +43,32 @@ jest.mock(
   { virtual: true }
 );
 
+// Stand-in for the canvas map (it has its own tests): records setPoints().
+jest.mock("c/mysteryMap", () => {
+  const { LightningElement, registerDecorators } = require("lwc");
+  const calls = [];
+  class MapStub extends LightningElement {
+    setPoints(...args) {
+      calls.push(args);
+    }
+  }
+  registerDecorators(MapStub, { publicMethods: ["setPoints"] });
+  return { __esModule: true, default: MapStub, mapCalls: calls };
+});
+jest.mock("c/mysteryReports", () => ({
+  ...jest.requireActual("c/mysteryReports"),
+  loadReports: jest.fn()
+}));
+
+const LINES = {
+  bigfoot: [
+    "19741020\tPike County, Ohio\t39.1\t-83.1\tA\tSeen by a hunter\t12",
+    "\tCook County, Georgia\t\t\tB\t\t13"
+  ],
+  ghosts: ["\tAda, Michigan\t42.9\t-85.5\tAda Cemetery\tA misty figure"],
+  aliens: ["19491010\tSan Marcos, TX, USA\t29.88\t-97.94\tcylinder\t45 minutes"]
+};
+
 const MINE = {
   id: "a01",
   title: "Lights",
@@ -54,6 +83,13 @@ const flush = async () => {
     // eslint-disable-next-line no-await-in-loop
     await Promise.resolve();
   }
+};
+
+// Longer than the delay before a search runs.
+const pause = async () => {
+  // eslint-disable-next-line @lwc/lwc/no-async-operation
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  await flush();
 };
 
 async function create(props = {}) {
@@ -73,6 +109,7 @@ async function click(el, sel) {
 describe("c-mystery-tracker", () => {
   beforeEach(() => {
     getSightings.mockResolvedValue([MINE]);
+    loadReports.mockImplementation(async (id) => LINES[id]);
   });
   afterEach(() => {
     document.body.replaceChildren();
@@ -94,7 +131,7 @@ describe("c-mystery-tracker", () => {
     const search = one(el, ".search");
     search.value = "no such thing";
     search.dispatchEvent(new CustomEvent("input"));
-    await flush();
+    await pause();
     expect(all(el, ".card")).toHaveLength(0);
 
     await click(el, '[data-id="clear"]');
@@ -108,12 +145,54 @@ describe("c-mystery-tracker", () => {
     expect(eras[eras.length - 1]).toBe("2000 to today");
   });
 
-  it("never gives the map more than 100 markers, and says so", async () => {
-    const el = await create({ defaultView: "map" });
-    expect(one(el, "lightning-map").mapMarkers).toHaveLength(100);
-    expect(el.shadowRoot.textContent).toContain("100 most recent");
-    await click(el, '[data-origin="greek"]');
-    expect(one(el, "lightning-map").mapMarkers.length).toBeLessThan(100);
+  describe("map", () => {
+    /** How many points the map was last given. */
+    const lastCount = () => mapCalls[mapCalls.length - 1][1].length;
+
+    it("maps every account with a place, databases included", async () => {
+      await create({ defaultView: "map" });
+      const placed = filterBeings()
+        .flatMap((b) => b.records)
+        .filter((r) => r.lat !== undefined).length;
+      // Three of the four database lines have coordinates.
+      expect(lastCount()).toBe(placed + 3);
+    });
+
+    it("leaves the databases out when a filter rules them out", async () => {
+      const el = await create({ defaultView: "map" });
+      loadReports.mockClear();
+      await click(el, '[data-origin="greek"]');
+      expect(loadReports).not.toHaveBeenCalled();
+      await click(el, '[data-origin="all"]');
+      await click(el, '[data-status="reported"]');
+      const notable = filterBeings({ status: "reported" })
+        .flatMap((b) => b.records)
+        .filter((r) => r.lat !== undefined).length;
+      expect(lastCount()).toBe(notable + 3);
+    });
+
+    it("searches inside the databases and lists a clicked dot", async () => {
+      const el = await create({ defaultView: "map" });
+      const search = one(el, ".search");
+      search.value = "pike ohio 1974";
+      search.dispatchEvent(new CustomEvent("input"));
+      await pause();
+      expect(lastCount()).toBe(1);
+      one(el, "c-mystery-map").dispatchEvent(
+        new CustomEvent("pick", { detail: { indexes: [0], total: 1 } })
+      );
+      await flush();
+      const [account] = one(el, "c-mystery-accounts").accounts;
+      expect(account.title).toBe("Seen by a hunter");
+      expect(account.beingName).toBe("Bigfoot");
+    });
+
+    it("still maps the rest when a database fails", async () => {
+      loadReports.mockRejectedValue(new Error("offline"));
+      const el = await create({ defaultView: "map" });
+      expect(one(el, '[role="alert"]').textContent).toContain("not be loaded");
+      expect(lastCount()).toBeGreaterThan(100);
+    });
   });
 
   it("opens a being and carries its name into the form", async () => {

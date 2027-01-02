@@ -1,0 +1,40 @@
+<template>
+  <ul>
+    <template for:each={rows} for:item="r">
+      <li key={r.key} class="entry" data-record={r.key}>
+        <p class="entry__when">{r.when}</p>
+        <div class="entry__body">
+          <h3 class="entry__title">{r.title}</h3>
+          <p class="entry__meta">
+            <template lwc:if={showBeing}>
+              <button
+                type="button"
+                class="link"
+                data-id={r.beingId}
+                onclick={handleOpen}
+              >
+                {r.beingName}</button
+              >,&nbsp;
+            </template>
+            {r.place}
+          </p>
+          <template lwc:if={r.text}>
+            <p class="entry__text">{r.text}</p>
+          </template>
+          <template lwc:if={r.url}>
+            <p class="entry__source">
+              Source:
+              <a href={r.url} target="_blank" rel="noopener noreferrer"
+                >{r.linkLabel}</a
+              >
+            </p>
+          </template>
+          <template lwc:elseif={r.source}>
+            <p class="entry__source">Source: {r.source}</p>
+          </template>
+        </div>
+        <span class={r.statusClass} title={r.statusHint}>{r.statusLabel}</span>
+      </li>
+    </template>
+  </ul>
+</template>
